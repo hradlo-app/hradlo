@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hradlo: komplexní program pro řízení modelové železnice</title>
+<meta name="description" content="Hradlo je komplexní program pro řízení modelové železnice: pokročilá automatizace provozu, ruční řízení, jízdní cesty, dekodéry a simulátor. Zdarma pro Windows, macOS a Linux.">
+<meta property="og:title" content="Hradlo: komplexní program pro řízení modelové železnice">
+<meta property="og:description" content="Hradlo je komplexní program pro řízení modelové železnice: pokročilá automatizace provozu, ruční řízení, jízdní cesty, dekodéry a simulátor. Zdarma pro Windows, macOS a Linux.">
+<meta property="og:image" content="https://hradlo-app.github.io/hradlo/images/cs/poster.jpg">
+<link rel="icon" href="../theme/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../theme/home.css">
+</head>
+<body>
+<header class="top wide">
+  <a class="name" href="index.html"><svg viewBox="90 90 844 844" aria-hidden="true"><rect x="90" y="90" width="844" height="844" rx="190" fill="#182129"/><g fill="none" stroke-width="64"><path d="M190 640H834" stroke="#8d9ba6"/><path d="M330 640L500 390H834" stroke="#ff5200"/></g><circle cx="330" cy="640" r="74" fill="#182129" stroke="#52c98b" stroke-width="30"/></svg>Hradlo</a>
+  <a href="guide/first-steps.html">Příručka</a>
+  <a href="command-stations.html">Centrály</a>
+  <a href="https://github.com/hradlo-app/hradlo"><svg class="github" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>GitHub</a>
+  <span class="languages"><a href="../index.html" hreflang="en" lang="en">English</a> <a href="../cs/index.html" hreflang="cs" lang="cs" aria-current="true">Čeština</a> <a href="../de/index.html" hreflang="de" lang="de">Deutsch</a></span>
+</header>
+<main>
+<div class="hero"><div class="wide">
+  <h1>Komplexní program <em>pro&nbsp;řízení modelové železnice</em></h1>
+  <p>V jednom programu máte pokročilou automatizaci provozu, ruční řízení, kreslení plánku, nastavení dekodérů i simulátor. Vlaky jezdí podle jízdních řádů, samy si staví cesty a čekají na sebe.</p>
+  <div class="buttons"><a class="button main" href="#download">Stáhnout</a><a class="button" href="guide/first-steps.html">Příručka</a></div>
+  <p class="free">Zdarma a s otevřeným kódem, pro Windows, macOS a Linux</p>
+  <div class="frame"><video src="../images/cs/promo.mp4" poster="../images/cs/poster.jpg" width="1600" height="1000" controls muted playsinline preload="metadata" aria-label="Ukázka Hradla, asi minuta bez zvuku"></video></div>
+</div></div>
+<section><div class="wide pair">
+  <div class="words"><h2>Automatický provoz <em>podle jízdních řádů</em></h2>
+    <p>Zastávky každého vlaku naklikejte v plánku. U každé zastávky vyberte dobu čekání nebo odjezd podle modelového času. Výhybky, návěstidla a rychlost řídí Hradlo.</p>
+    <p>Zastávka může mít více kolejí. Vlak použije první volnou. Vlaky na sebe čekají, takže si nezablokují trať.</p>
+    <p>Po poruše zastaví jen vlak, který má poruchu. Ostatní vlaky jedou dál.</p>
+  </div>
+  <img src="../images/cs/timetable.webp" width="1650" height="1043" alt="Úprava jízdního řádu, jízda vlaku je v plánku zvýrazněná" loading="lazy">
+</div></section>
+<section><div class="wide pair back">
+  <div class="words"><h2>Klikněte, <em>kam má vlak dojet</em></h2>
+    <p>Hradlo najde trasu, přestaví výhybky, povolí jízdu na návěstidlech a v cíli vlak zastaví.</p>
+    <p>Vlak může cestou zastavit nebo změnit směr. Když na trase něco stojí, vlak čeká.</p>
+  </div>
+  <img src="../images/cs/send.webp" width="1500" height="1000" alt="Trasa vlaku zvýrazněná v plánku před odjezdem" loading="lazy">
+</div></section>
+<section><div class="wide">
+  <h2>Vypadá jako <em>skutečný pult</em></h2>
+  <p>Obsazená kolej je červená. Postavená cesta má svou barvu. Plánek ukazuje jména vlaků. Vyberte vzhled, který znáte ze své dráhy.</p>
+  <div class="looks">
+    <input type="radio" name="look" id="jop" checked><label for="jop">České JOP</label>
+    <input type="radio" name="look" id="desk"><label for="desk">Reléový pult</label>
+    <input type="radio" name="look" id="estw"><label for="estw">Německé ESTW</label>
+    <input type="radio" name="look" id="iecc"><label for="iecc">Britské IECC</label>
+    <img class="jop" src="../images/cs/jop.webp" width="1800" height="938" alt="Plánek kolejiště se dvěma stanicemi a třemi vlaky, vzhled: České JOP" loading="lazy">
+    <img class="desk" src="../images/cs/desk.webp" width="1800" height="938" alt="Plánek kolejiště se dvěma stanicemi a třemi vlaky, vzhled: Reléový pult" loading="lazy">
+    <img class="estw" src="../images/cs/estw.webp" width="1800" height="938" alt="Plánek kolejiště se dvěma stanicemi a třemi vlaky, vzhled: Německé ESTW" loading="lazy">
+    <img class="iecc" src="../images/cs/iecc.webp" width="1800" height="938" alt="Plánek kolejiště se dvěma stanicemi a třemi vlaky, vzhled: Britské IECC" loading="lazy">
+  </div>
+</div></section>
+<section><div class="wide pair">
+  <div class="words"><h2>Nastavte lokomotivu <em>bez hledání v tabulkách</em></h2>
+    <p>Zrychlení, nejvyšší rychlost, světla a zvuky nastavíte posuvníky a zaškrtnutím. Správná CV zapíše Hradlo.</p>
+    <p>Staré hodnoty Hradlo uchová, takže každou změnu můžete vzít zpět. Katalog obsahuje asi 3 900 modelů dekodérů.</p>
+  </div>
+  <img src="../images/cs/decoder.webp" width="1200" height="1000" alt="Nastavení dekodéru přečtené z lokomotivy" loading="lazy">
+</div></section>
+<section><div class="wide">
+  <h2>Hradlo umí také</h2>
+  <ul class="more">
+    <li>nakreslit plánek vašeho kolejiště</li>
+    <li>postavit cestu po kliknutí na návěstidlo a kolej</li>
+    <li>posunout vlak na jinou kolej ve stanici</li>
+    <li>počítat najeté hodiny a připomenout čištění kol</li>
+    <li>jezdit na vašem plánu v simulátoru, i bez kolejiště</li>
+    <li>rozsvítit světla nebo zahoukat, když přijede vlak</li>
+    <li>řídit několik lokomotiv jako jeden vlak</li>
+    <li>rozsvítit osvětlení ve vagonech s dekodérem</li>
+    <li>otáčet točnou a posouvat přesuvnu</li>
+    <li>ukázat odjezdy na jiné obrazovce</li>
+    <li>ukázat panel v telefonu ve stejné síti</li>
+    <li>změřit skutečnou rychlost lokomotivy</li>
+  </ul>
+</div></section>
+<section class="quiet"><div class="wide">
+  <h2>Centrály</h2>
+    <p>LocoNet, Roco Z21, Lenz XpressNet, DCC-EX, NCE, ESU ECoS a Märklin Central Station.</p>
+    <p>Na skutečném kolejišti jsme vyzkoušeli jen LocoNet po síti. Ostatní jsme zkoušeli s napodobeninami. Začněte proto jednou výhybkou a jednou lokomotivou. <a href="https://github.com/hradlo-app/hradlo/issues">Napište nám</a>, jestli vaše centrála funguje, klidně česky.</p>
+    <p><a href="command-stations.html">Jak připojit kterou centrálu</a></p>
+</div></section>
+<section id="download"><div class="wide">
+  <h2>Stáhnout</h2>
+  <table>
+    <tr><td>Windows 10 a 11</td><td><a href="https://github.com/hradlo-app/hradlo/releases/latest/download/Hradlo-Setup.exe">Hradlo-Setup.exe</a></td></tr>
+    <tr><td>macOS 11 a novější</td><td><a href="https://github.com/hradlo-app/hradlo/releases/latest/download/Hradlo.dmg">Hradlo.dmg</a></td></tr>
+    <tr><td>Ubuntu 22.04, Debian 12 a novější</td><td><a href="https://github.com/hradlo-app/hradlo/releases/latest/download/hradlo-linux-amd64.deb">hradlo-linux-amd64.deb</a></td></tr>
+    <tr><td>Jiný Linux</td><td><a href="https://github.com/hradlo-app/hradlo/releases/latest/download/hradlo-linux-x86_64.tar.gz">hradlo-linux-x86_64.tar.gz</a></td></tr>
+  </table>
+  <p>Windows a macOS při prvním spuštění ukážou varování, protože balíčky nemají placený certifikát. Viz <a href="guide/installation.html">Instalace a aktualizace</a>. Potom pokračujte na <a href="guide/first-steps.html">První kroky</a>.</p>
+</div></section>
+</main>
+<footer><div class="wide">
+  <a href="https://github.com/hradlo-app/hradlo">Zdrojový kód</a>
+  <a href="https://github.com/hradlo-app/hradlo/issues">Nahlásit závadu</a>
+  <a href="https://github.com/hradlo-app/hradlo/blob/main/LICENSE">Licence GPL 3</a>
+</div></footer>
+<script>
+// The promo starts by itself where the system allows motion, and only while it can be seen
+{
+  const video = document.querySelector("video");
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+    new IntersectionObserver(([e]) => e.isIntersecting ? video.play().catch(() => {}) : video.pause(), {threshold:.4}).observe(video);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+/* The guide. Colors and letters are the same as on the first page, see home.css */
+:root{--sans:ui-rounded,"SF Pro Rounded","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--content-max-width:760px;--sidebar-width:270px}
+html,.light{--bg:#fff;--fg:#2b2f33;--links:#c23e00;--sidebar-bg:#f7f6f4;--sidebar-fg:#3d4246;--sidebar-active:#c23e00;--sidebar-header-border-color:#c23e00;--quote-bg:#fff4ee;--quote-border:#ffd8c4;--table-border-color:#e6e3df;--table-header-bg:#f7f6f4;--table-alternate-bg:#fff;--inline-code-color:#2b2f33;--searchresults-header-fg:#666}
+.coal{--bg:#131517;--fg:#c8ccd0;--icons:#8b9298;--icons-hover:#c8ccd0;--links:#ff8a52;--sidebar-bg:#1a1d20;--sidebar-fg:#b9bec3;--sidebar-active:#ff8a52;--sidebar-header-border-color:#ff8a52;--quote-bg:#241a15;--quote-border:#4a2c1c;--table-border-color:#2c3034;--table-header-bg:#1a1d20;--table-alternate-bg:#131517}
+html{font-family:var(--sans)}
+.content{line-height:1.65}
+.content main{padding-bottom:40px}
+.content h1,.content h2,.content h3{letter-spacing:-.015em;line-height:1.2}
+.content h1{margin:28px 0 20px;font-size:2.5em;font-weight:700}.content h2{margin-top:2.2em;font-size:1.55em;font-weight:650}
+.content h1 a:link,.content h2 a:link{color:inherit}
+.content table{width:100%;font-size:.94em}.content td,.content th{padding:8px 12px;text-align:left}
+.content blockquote{margin:24px 0;padding:4px 20px;border-width:1px;border-style:solid;border-color:var(--quote-border);border-radius:12px}
+.content :not(pre)>code{padding:1px 5px;border-radius:5px}
+/* mdBook puts every picture into a label with a second one, which a click enlarges: that one keeps its size */
+.content .checkbox-label{margin:26px 0}
+.content .checkbox-label>img{display:block;box-sizing:border-box;width:auto;max-height:660px;margin:0 auto;border:1px solid var(--table-border-color);border-radius:10px}
+/* dialogs as big as they really are, the four looks side by side */
+.content .checkbox-label>img:is([src$="/update.webp"],[src$="/station.webp"],[src$="/devices.webp"],[src$="/profile.webp"],[src$="/commands.webp"]){width:440px}.content .checkbox-label>img[src$="/clock.webp"]{width:520px}
+.content p:has(>.checkbox-label+.checkbox-label){display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin:26px 0}.content p>.checkbox-label:is(:has(+.checkbox-label),.checkbox-label+.checkbox-label){margin:0}
+.sidebar{font-size:.92em}.chapter li.part-title{color:var(--sidebar-fg);font-weight:650}
+.menu-title,#mdbook-menu-bar a[href*="print.html"]{visibility:hidden}
+/* mdBook moves the page up by its own bar, which would take ours off the screen */
+.page{margin-block-start:0}
+#site{position:relative;z-index:102;margin-bottom:calc(0px - var(--menu-bar-height));display:flex;flex-wrap:wrap;align-items:center;gap:6px 22px;padding:14px 4px 12px;font-size:.92em}
+#site a{color:var(--fg);text-decoration:none}#site a:hover{color:var(--links)}
+#site .name{display:flex;align-items:center;gap:9px;font-size:1.15em;font-weight:700}#site .name svg{width:28px;height:28px}#site .github{width:17px;height:17px;margin-right:6px;vertical-align:-3px}
+#site .languages{display:flex;gap:14px;margin-left:auto}#site [aria-current]{color:var(--links);font-weight:650}

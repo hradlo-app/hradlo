@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-cs="Odjezdy" data-de="Abfahrt">Departures</title>
+<link rel="icon" href="/icon.svg">
+<style>
+/* A board seen from across the room: everything scales with the window */
+:root{color-scheme:dark;--unit:min(1.55vw,3vh)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:#071a33;color:#fff;font:calc(var(--unit)*1.5)/1.2 Arial,Helvetica,sans-serif;overflow:hidden}
+header{display:flex;align-items:center;gap:calc(var(--unit)*1.4);padding:calc(var(--unit)*.9) calc(var(--unit)*1.4);background:#0d2b54}
+h1{margin:0;font-size:calc(var(--unit)*2.6);font-weight:700}
+#station{font:inherit;font-size:calc(var(--unit)*2.6);color:#ffd84a;background:none;border:0;border-bottom:2px solid #ffd84a55;padding:0 .2em 0 0;cursor:pointer;max-width:45vw}
+#station option{color:#000;background:#fff;font-size:16px}
+#clock{margin-left:auto;font-size:calc(var(--unit)*3.2);font-weight:700;font-variant-numeric:tabular-nums}
+#clock.still{opacity:.45}
+#full{font:inherit;font-size:calc(var(--unit)*1.1);color:#cfe0ff;background:none;border:1px solid #cfe0ff66;border-radius:.6em;padding:.4em .8em;cursor:pointer}
+:focus-visible{outline:2px solid #ffd84a;outline-offset:3px}
+main{flex:1;min-height:0;overflow:hidden}
+table{width:100%;border-spacing:0}
+th{padding:.5em .9em .4em;text-align:left;font-weight:400;font-size:.72em;color:#a9c1e8}
+td{height:calc(var(--unit)*4.4);padding:0 .6em;border-top:1px solid #ffffff1f;white-space:nowrap}
+tr>:first-child{padding-left:calc(var(--unit)*1.4)}tr>:last-child{padding-right:calc(var(--unit)*1.4)}
+tbody tr:nth-child(odd){background:#0a2141}
+.time{font-size:1.35em;font-weight:700;font-variant-numeric:tabular-nums}
+.about .time{font-weight:400}
+.about .time::before{content:"~";font-size:.7em;margin-left:-.65em;margin-right:.066em}
+.to{font-size:1.35em;font-weight:700;color:#ffd84a}
+.via{width:100%;max-width:0;overflow:hidden;text-overflow:ellipsis;color:#cfe0ff}
+.track{font-size:1.35em;font-weight:700;text-align:center}
+.delay{color:#ff9d7a;text-align:right}
+.here .track{background:#ffd84a;color:#071a33;border-radius:.35em}
+p{margin:0;padding:calc(var(--unit)*3) calc(var(--unit)*1.4);color:#cfe0ff;line-height:1.5}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1 data-cs="Odjezdy" data-de="Abfahrt">Departures</h1>
+  <select id="station" aria-label="Station" data-cs-aria-label="Stanice" data-de-aria-label="Bahnhof"></select>
+  <span id="clock" aria-label="Model time" data-cs-aria-label="Modelový čas" data-de-aria-label="Modellzeit"></span>
+  <button id="full" data-cs="Celá obrazovka" data-de="Vollbild" hidden>Full screen</button>
+</header>
+<main>
+  <table hidden><thead><tr><th data-cs="Čas" data-de="Zeit">Time</th><th data-cs="Vlak" data-de="Zug">Train</th><th data-cs="Cíl" data-de="Nach">To</th><th data-cs="Přes" data-de="Über">Via</th><th data-cs="Kolej" data-de="Gleis">Track</th><th data-cs="Zpoždění" data-de="Verspätung">Delay</th></tr></thead><tbody></tbody></table>
+  <p id="note" role="status" data-cs="Načítám odjezdy…" data-de="Abfahrten werden geladen…">Loading departures…</p>
+</main>
+<script src="/lang.js"></script>
+<script>
+"use strict";
+translatePage();
+// The board only reads. It must not count as a control panel, which keeps the trains
+// going: nobody can stop them from here.
+const $ = s => document.querySelector(s);
+const time = m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
+const cell = (textContent, className) => Object.assign(document.createElement("td"), {textContent, className});
+// a cookie, because the window of the application uses a different port every time
+const remembered = () => { const m = document.cookie.match(/(?:^|; )board=([^;]*)/); return m ? decodeURIComponent(m[1]) : ""; };
+// as many as can be read from across the room
+const ROWS = 5;
+let chosen = decodeURIComponent(location.hash.slice(1)) || remembered(), last = "", failures = 0;
+
+function show(text) {
+  const {language, clock, stations, rows} = JSON.parse(text), list = $("#station");
+  if (language !== document.documentElement.lang) return location.reload();
+  stations.sort((a, b) => a.localeCompare(b, LOCALE));
+  const station = stations.includes(chosen) ? chosen : stations[0];
+  if (JSON.stringify(stations) !== list.dataset.key) {
+    list.dataset.key = JSON.stringify(stations);
+    list.replaceChildren(...stations.map(s => new Option(s, s)));
+  }
+  list.hidden = !stations.length;
+  if (station) list.value = station;
+  document.title = say("Departures", "Odjezdy", "Abfahrt") + (station ? ` – ${station}` : "");
+  $("#clock").textContent = time(clock.minute);
+  $("#clock").className = clock.running && !clock.held ? "" : "still";
+  $("#clock").title = clock.running && !clock.held ? say("Model time", "Modelový čas", "Modellzeit") : say("The model time is stopped", "Modelový čas stojí", "Die Modellzeit ist angehalten");
+  const here = rows.filter(r => r.station === station).slice(0, ROWS);
+  $("tbody").replaceChildren(...here.map(r => {
+    const tr = document.createElement("tr");
+    tr.classList.toggle("here", r.here);
+    tr.classList.toggle("about", r.about);
+    tr.title = [r.here && say("The train is already on the track", "Vlak už stojí na koleji", "Der Zug steht bereits auf dem Gleis"),
+      r.about && say("The time is estimated from the last ride", "Čas je odhad podle poslední jízdy", "Die Zeit ist nach der letzten Fahrt geschätzt")].filter(Boolean).join(". ");
+    tr.append(cell(time(r.time), "time"), cell(r.train, "train"), cell(r.to, "to"), cell(r.via.join(", "), "via"), cell(r.track || "", "track"), cell(r.delay ? `${r.delay} min` : "", "delay"));
+    return tr;
+  }));
+  $("table").hidden = !here.length;
+  $("#note").hidden = !!here.length;
+  $("#note").textContent = stations.length ? say("No departures. Only trains with the automatic operation turned on are shown.", "Žádné odjezdy. Zobrazují se jen vlaky se zapnutým automatickým provozem.", "Keine Abfahrten. Angezeigt werden nur Züge mit eingeschaltetem Automatikbetrieb.")
+    : say("No train runs by the clock yet. Set the times of departure on the panel: Automatic operation, Edit at a train, and tick Departure by the clock at a stop.",
+      "Žádný vlak zatím nejezdí podle hodin. Časy odjezdů nastavíte na panelu: Automatický provoz, u vlaku Upravit, a u zastávky zaškrtněte Odjezd podle hodin.", "Noch kein Zug fährt nach der Uhr. Stellen Sie die Abfahrtszeiten am Stellpult ein: Automatikbetrieb, beim Zug Bearbeiten, und haken Sie beim Halt Abfahrt nach der Uhr an.");
+}
+async function load() {
+  try {
+    const o = await fetch("/departures");
+    if (o.status === 401) return location.reload(); // signed out
+    const text = await o.text();
+    failures = 0;
+    if (text && text !== last) { show(text); last = text; }
+  } catch {
+    if (++failures < 3) return;
+    // an old board must not look like a valid one
+    last = "";
+    $("table").hidden = true; $("#note").hidden = false; $("#clock").textContent = "";
+    $("#note").textContent = say("Hradlo does not respond. When it runs again, the board comes back by itself.", "Hradlo neodpovídá. Až poběží, tabule se sama obnoví.", "Hradlo antwortet nicht. Sobald es wieder läuft, erscheint die Tafel von selbst.");
+  }
+}
+$("#station").onchange = e => {
+  chosen = e.target.value;
+  history.replaceState(null, "", `#${encodeURIComponent(chosen)}`);
+  document.cookie = `board=${encodeURIComponent(chosen)}; path=/; max-age=31536000; SameSite=Strict`;
+  if (last) show(last);
+};
+$("#full").hidden = !document.fullscreenEnabled;
+$("#full").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+document.addEventListener("fullscreenchange", () => $("#full").textContent = document.fullscreenElement ? say("Leave full screen", "Zpět z celé obrazovky", "Vollbild beenden") : say("Full screen", "Celá obrazovka", "Vollbild"));
+load();
+setInterval(load, 1000);
+</script>
+</body>
+</html>

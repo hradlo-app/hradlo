@@ -1,0 +1,48 @@
+# Makes the website https://hradlo-app.github.io/hradlo/ from the folder docs.
+name: Website
+
+on:
+  push:
+    branches: [main]
+    paths: ["docs/**", "tools/build_website.sh", ".github/workflows/docs.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  MDBOOK: "0.5.4"
+  MDBOOK_SHA256: 3f28de05dafca9d0f2eab99c662116b0e37b89b1d96a08f8f430b9eeae958cd7
+
+jobs:
+  website:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install mdBook
+        run: |
+          file="mdbook-v$MDBOOK-x86_64-unknown-linux-gnu.tar.gz"
+          curl -fsSLO "https://github.com/rust-lang/mdBook/releases/download/v$MDBOOK/$file"
+          echo "$MDBOOK_SHA256  $file" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/mdbook"
+          tar -xzf "$file" -C "$RUNNER_TEMP/mdbook"
+          rm "$file"
+      - run: tools/build_website.sh "$RUNNER_TEMP/mdbook/mdbook"
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: target/book
+      - id: publish
+        uses: actions/deploy-pages@v5

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hradlo: umfassendes Programm zur Modellbahnsteuerung</title>
+<meta name="description" content="Hradlo ist ein umfassendes Programm zur Modellbahnsteuerung: umfangreicher Automatikbetrieb, Fahren von Hand, Fahrstraßen, Decoder und ein Simulator. Kostenlos für Windows, macOS und Linux.">
+<meta property="og:title" content="Hradlo: umfassendes Programm zur Modellbahnsteuerung">
+<meta property="og:description" content="Hradlo ist ein umfassendes Programm zur Modellbahnsteuerung: umfangreicher Automatikbetrieb, Fahren von Hand, Fahrstraßen, Decoder und ein Simulator. Kostenlos für Windows, macOS und Linux.">
+<meta property="og:image" content="https://hradlo-app.github.io/hradlo/images/de/poster.jpg">
+<link rel="icon" href="../theme/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../theme/home.css">
+</head>
+<body>
+<header class="top wide">
+  <a class="name" href="index.html"><svg viewBox="90 90 844 844" aria-hidden="true"><rect x="90" y="90" width="844" height="844" rx="190" fill="#182129"/><g fill="none" stroke-width="64"><path d="M190 640H834" stroke="#8d9ba6"/><path d="M330 640L500 390H834" stroke="#ff5200"/></g><circle cx="330" cy="640" r="74" fill="#182129" stroke="#52c98b" stroke-width="30"/></svg>Hradlo</a>
+  <a href="guide/first-steps.html">Handbuch</a>
+  <a href="command-stations.html">Zentralen</a>
+  <a href="https://github.com/hradlo-app/hradlo"><svg class="github" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>GitHub</a>
+  <span class="languages"><a href="../index.html" hreflang="en" lang="en">English</a> <a href="../cs/index.html" hreflang="cs" lang="cs">Čeština</a> <a href="../de/index.html" hreflang="de" lang="de" aria-current="true">Deutsch</a></span>
+</header>
+<main>
+<div class="hero"><div class="wide">
+  <h1>Umfassendes Programm <em>zur Modellbahnsteuerung</em></h1>
+  <p>Ein Programm für umfangreichen Automatikbetrieb, Fahren von Hand, Gleisplan, Decoder und Simulator. Züge fahren nach Fahrplan, stellen ihre Fahrstraßen selbst und warten aufeinander.</p>
+  <div class="buttons"><a class="button main" href="#download">Herunterladen</a><a class="button" href="guide/first-steps.html">Handbuch</a></div>
+  <p class="free">Kostenlos und quelloffen, für Windows, macOS und Linux</p>
+  <div class="frame"><video src="../images/de/promo.mp4" poster="../images/de/poster.jpg" width="1600" height="1000" controls muted playsinline preload="metadata" aria-label="Hradlo im Überblick, etwa eine Minute ohne Ton"></video></div>
+</div></div>
+<section><div class="wide pair">
+  <div class="words"><h2>Automatikbetrieb <em>nach Fahrplan</em></h2>
+    <p>Klicken Sie die Halte jedes Zuges im Gleisplan an. Wählen Sie für jeden Halt eine Wartezeit oder eine Abfahrt nach der Modellzeit. Hradlo steuert die Weichen, die Signale und die Geschwindigkeit.</p>
+    <p>Ein Halt kann mehrere Gleise haben. Der Zug nimmt das erste freie Gleis. Die Züge warten aufeinander, damit sie die Strecke nicht blockieren.</p>
+    <p>Nach einer Störung hält nur der betroffene Zug an. Die anderen Züge fahren weiter.</p>
+  </div>
+  <img src="../images/de/timetable.webp" width="1650" height="1043" alt="Ein Fahrplan in Bearbeitung, die Fahrt des Zuges ist im Gleisplan hervorgehoben" loading="lazy">
+</div></section>
+<section><div class="wide pair back">
+  <div class="words"><h2>Klicken Sie, <em>wohin der Zug soll</em></h2>
+    <p>Hradlo sucht den Weg, stellt Weichen und Signale und hält den Zug am Ziel an.</p>
+    <p>Der Zug kann unterwegs halten oder die Richtung wechseln. Steht etwas auf dem Weg, wartet der Zug.</p>
+  </div>
+  <img src="../images/de/send.webp" width="1500" height="1000" alt="Weg eines Zuges, vor der Abfahrt im Gleisplan hervorgehoben" loading="lazy">
+</div></section>
+<section><div class="wide">
+  <h2>Wie in einem <em>echten Stellwerk</em></h2>
+  <p>Ein besetztes Gleis ist rot. Eine eingestellte Fahrstraße hat ihre eigene Farbe. Der Gleisplan zeigt die Namen der Züge. Wählen Sie das Aussehen, das Sie von Ihrer Bahn kennen.</p>
+  <div class="looks">
+    <input type="radio" name="look" id="jop" checked><label for="jop">Tschechisches JOP</label>
+    <input type="radio" name="look" id="desk"><label for="desk">Relaisstellpult</label>
+    <input type="radio" name="look" id="estw"><label for="estw">Deutsches ESTW</label>
+    <input type="radio" name="look" id="iecc"><label for="iecc">Britisches IECC</label>
+    <img class="jop" src="../images/de/jop.webp" width="1800" height="938" alt="Gleisplan mit zwei Bahnhöfen und drei Zügen, Aussehen: Tschechisches JOP" loading="lazy">
+    <img class="desk" src="../images/de/desk.webp" width="1800" height="938" alt="Gleisplan mit zwei Bahnhöfen und drei Zügen, Aussehen: Relaisstellpult" loading="lazy">
+    <img class="estw" src="../images/de/estw.webp" width="1800" height="938" alt="Gleisplan mit zwei Bahnhöfen und drei Zügen, Aussehen: Deutsches ESTW" loading="lazy">
+    <img class="iecc" src="../images/de/iecc.webp" width="1800" height="938" alt="Gleisplan mit zwei Bahnhöfen und drei Zügen, Aussehen: Britisches IECC" loading="lazy">
+  </div>
+</div></section>
+<section><div class="wide pair">
+  <div class="words"><h2>Loks einstellen, <em>ohne Tabellen zu wälzen</em></h2>
+    <p>Stellen Sie Beschleunigung, Höchstgeschwindigkeit, Licht und Geräusche mit Schiebereglern und Häkchen ein. Hradlo schreibt die richtigen CVs.</p>
+    <p>Hradlo behält die alten Werte, damit Sie jede Änderung zurücknehmen können. Der Katalog enthält etwa 3 900 Decodermodelle.</p>
+  </div>
+  <img src="../images/de/decoder.webp" width="1200" height="1000" alt="Aus einer Lok ausgelesene Einstellungen eines Decoders" loading="lazy">
+</div></section>
+<section><div class="wide">
+  <h2>Hradlo kann auch</h2>
+  <ul class="more">
+    <li>den Gleisplan Ihrer Anlage zeichnen</li>
+    <li>eine Fahrstraße nach Klick auf Signal und Gleis einstellen</li>
+    <li>einen Zug auf ein anderes Gleis des Bahnhofs rangieren</li>
+    <li>Betriebsstunden zählen und an die Reinigung der Räder erinnern</li>
+    <li>im Simulator auf Ihrem Gleisplan fahren, auch ohne Anlage</li>
+    <li>Licht oder Pfiff schalten, wenn ein Zug kommt</li>
+    <li>mehrere Loks als einen Zug steuern</li>
+    <li>das Licht in Wagen mit Decoder einschalten</li>
+    <li>Drehscheiben und Schiebebühnen bewegen</li>
+    <li>Abfahrten auf einem anderen Bildschirm zeigen</li>
+    <li>seine Bedienoberfläche auf einem Telefon im selben Netz zeigen</li>
+    <li>die wirkliche Geschwindigkeit einer Lok messen</li>
+  </ul>
+</div></section>
+<section class="quiet"><div class="wide">
+  <h2>Zentralen</h2>
+    <p>LocoNet, Roco Z21, Lenz XpressNet, DCC-EX, NCE, ESU ECoS und Märklin Central Station.</p>
+    <p>Auf einer echten Anlage haben wir nur LocoNet über das Netz erprobt. Die anderen haben wir mit Nachbildungen erprobt. Beginnen Sie daher mit einer Weiche und einer Lok. <a href="https://github.com/hradlo-app/hradlo/issues">Schreiben Sie uns</a>, ob Ihre Zentrale funktioniert, gern auf Deutsch.</p>
+    <p><a href="command-stations.html">So wird jede Zentrale angeschlossen</a></p>
+</div></section>
+<section id="download"><div class="wide">
+  <h2>Herunterladen</h2>
+  <table>
+    <tr><td>Windows 10 und 11</td><td><a href="https://github.com/hradlo-app/hradlo/releases/latest/download/Hradlo-Setup.exe">Hradlo-Setup.exe</a></td></tr>
+    <tr><td>macOS 11 und neuer</td><td><a href="https://github.com/hradlo-app/hradlo/releases/latest/download/Hradlo.dmg">Hradlo.dmg</a></td></tr>
+    <tr><td>Ubuntu 22.04, Debian 12 und neuer</td><td><a href="https://github.com/hradlo-app/hradlo/releases/latest/download/hradlo-linux-amd64.deb">hradlo-linux-amd64.deb</a></td></tr>
+    <tr><td>Anderes Linux</td><td><a href="https://github.com/hradlo-app/hradlo/releases/latest/download/hradlo-linux-x86_64.tar.gz">hradlo-linux-x86_64.tar.gz</a></td></tr>
+  </table>
+  <p>Windows und macOS zeigen beim ersten Start eine Warnung, weil die Pakete kein kostenpflichtiges Zertifikat haben. Siehe <a href="guide/installation.html">Installation und Updates</a>. Lesen Sie dann die <a href="guide/first-steps.html">ersten Schritte</a>.</p>
+</div></section>
+</main>
+<footer><div class="wide">
+  <a href="https://github.com/hradlo-app/hradlo">Quelltext</a>
+  <a href="https://github.com/hradlo-app/hradlo/issues">Problem melden</a>
+  <a href="https://github.com/hradlo-app/hradlo/blob/main/LICENSE">Lizenz GPL 3</a>
+</div></footer>
+<script>
+// The promo starts by itself where the system allows motion, and only while it can be seen
+{
+  const video = document.querySelector("video");
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+    new IntersectionObserver(([e]) => e.isIntersecting ? video.play().catch(() => {}) : video.pause(), {threshold:.4}).observe(video);
+}
+</script>
+</body>
+</html>

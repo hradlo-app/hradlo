@@ -1,0 +1,412 @@
+/* Look of a real JOP: thin white tracks on black, names of tracks and trains right in
+   the track and in its color, color only for state */
+:root{
+  color-scheme:dark;
+  --round:5px;--round-box:8px; /* corners of controls and of boxes, as in macOS */
+  --plan:#000;--bed:#000;--bg:#111;--panel:#1b1b1b;--raised:#2e2e2e;--edge:#4a4a4a;--text:#dcdcdc;--muted:#a3a3a3;
+  --heading:#d0d0d0;--label:#e6e6e6;--line:#363636;--hover:#3d3d3d;--edge2:#7a7a7a;--pressed:#181818;
+  --row:#242424;--own:#2d211a;--card:#222;--head:#333;--input:#101010;--toast:#111;
+  --accent:#ff5200;--accent-hover:#ff7433;--on-accent:#140700;--caution:#ffc61a; /* orange of the Czech railways */
+  --track:#e6e6e6;--unknown:#777;--occupied:#ff3a24;--free:#3dff4e;--select:#62bfd8;--pointed:#fff;--route:#3dff4e;--broken:#ff9d1e;--glow:#62bfd866;--shunt:#3dff4e;--signal:#e6e6e6;--error:#ff8a8a;--missing:#ffc61a;
+}
+/* Color only where it says something: red is occupied, stop and a fault, green is a route and
+   what is running, yellow asks for attention, --accent is what is chosen or can be pressed.
+   In the plan orange is a fault, so --select marks there what is chosen. Everything else is gray. */
+html{--stop:#b00;--stop-hover:#d40000;--warn:#6a4a00;--soft:var(--edge)}
+/* outlines of buttons are quieter than those of fields */
+@supports(color:color-mix(in srgb,red,red)){html{--soft:color-mix(in srgb,var(--edge) 55%,transparent)}}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:13px/1.35 -apple-system,"Segoe UI",system-ui,Arial,sans-serif;display:flex;flex-direction:column}
+button,input,select{font:inherit;color:inherit}
+button{min-height:28px;padding:0 11px;border:1px solid var(--soft);border-radius:var(--round);background:var(--raised);cursor:pointer}
+button:hover:not(:disabled){background:var(--hover);border-color:var(--edge2)}
+button:active:not(:disabled){background:var(--pressed)}
+button:disabled{opacity:.4;cursor:default}
+/* quick clicks must not select the text around; notices and messages can still be copied */
+button,h2,#plan,:is(#roster,#list),.banner,.card .head{-webkit-user-select:none;user-select:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+header{display:flex;align-items:center;gap:8px;padding:6px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex:none;flex-wrap:wrap}
+h1{font-size:14px;font-weight:600;margin:0 4px 0 0;color:var(--heading);display:flex;align-items:center;gap:7px}
+h1 img{width:24px;height:24px}
+#connection{color:var(--muted);margin-right:auto}
+.led{display:inline-block;width:9px;height:9px;border-radius:50%;border:1.5px solid #888;flex:none;vertical-align:-1px}
+.led.green{border-color:#2fa84a;background:#2fa84a}.led.red{border-color:var(--occupied);background:var(--occupied)}
+.led.warn{border-color:var(--caution);background:var(--caution)}.led.lit{border-color:#fff;background:#fff}.led.idle{border-color:var(--muted);background:var(--muted)}
+.popup{position:fixed;z-index:6;display:flex;flex-direction:column;gap:4px;box-sizing:border-box;width:230px;padding:8px;background:var(--card);border:1px solid var(--edge);border-radius:var(--round-box);box-shadow:0 4px 14px #0006}
+.popup button{min-height:34px;text-align:left;border-color:transparent;background:none}.popup button:hover:not(:disabled){background:var(--hover)}
+.popup label{display:grid;gap:4px;padding:6px 12px}.popup .check{display:flex;align-items:center;gap:8px;min-height:34px}
+#modelTime b{font-weight:600;margin-left:4px;font-variant-numeric:tabular-nums}#modelTime.still b{color:var(--muted)}
+#power{display:flex;align-items:center;gap:8px}
+#stop{background:var(--stop);border-color:var(--stop);color:#fff;font-weight:600;min-height:32px;padding:0 18px}
+#stop:hover:not(:disabled){background:var(--stop-hover)}
+.banner{padding:4px 12px;font-weight:600;flex:none;border-bottom:1px solid var(--line)}
+#simBar,#placesBar{background:var(--own);font-weight:400} #lostBar{background:var(--stop);color:#fff} #autoBar,#watchBar{background:var(--warn);color:#fff}
+#sensorBar{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;background:var(--card);color:var(--text)} #sensorBar[hidden]{display:none}
+#sensorBar progress{width:180px;accent-color:var(--accent)} #sensorBar small{font-weight:400}
+#simBar button{min-height:24px;margin-left:10px}
+main{flex:1;min-height:0;display:flex;flex-direction:column}
+.workspace{flex:1 1 0;min-height:120px;display:grid;grid-template-columns:minmax(0,1fr)}
+.workspace{position:relative}
+#routebar{position:absolute;left:12px;top:10px;z-index:2;display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:calc(100% - 24px);
+  padding:8px 10px;background:var(--toast);border:1px solid var(--accent);border-radius:var(--round-box)}
+#routebar .aspect{display:flex;align-items:center;gap:6px}
+#routebar [aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.lamps{display:inline-flex;gap:2px;padding:2px;border-radius:8px;background:#111;border:1px solid #666;vertical-align:middle}
+.lamps:empty{display:none}
+.lamps i{width:10px;height:10px;border-radius:50%}
+.lamps .red{background:#ff2a1a}.lamps .green{background:#2be04a}.lamps .yellow{background:#ffc61a}.lamps .white{background:#fff}.lamps .blue{background:#3d7bff}
+.lamps .flashing{animation:flashing 1.1s steps(2,jump-none) infinite}
+.lamps .fast{animation-duration:.55s}.lamps .stripe{width:12px;height:4px;align-self:center;border-radius:1px;background:#2be04a}
+@keyframes flashing{from{opacity:1}to{opacity:.15}}
+.aspects{border-collapse:collapse;width:100%}
+.aspects td{padding:2px 4px 2px 0;font-size:12px}.aspects td:last-child{padding-right:0}
+#properties .aspects input{width:52px;min-height:26px;padding:0 6px}#properties .aspects select{width:88px;min-height:26px;padding:0 2px}
+#plan,#zoom{grid-area:1/1}
+#plan{overflow:hidden;min-width:0;min-height:0;background:var(--plan);touch-action:pan-x pan-y}
+#plan svg{display:block;width:100%;height:100%;transition:opacity .25s,filter .25s}
+/* what the plan shows is not true yet */
+#plan.loading svg{opacity:.25;filter:grayscale(1)}
+#loading{grid-area:1/1;place-self:center;z-index:2;display:grid;justify-items:center;gap:8px;max-width:min(440px,90%);padding:18px 26px;text-align:center;pointer-events:none;background:var(--card);color:var(--text);border:1px solid var(--edge);border-radius:var(--round-box);box-shadow:0 4px 14px #0006}
+#plan.asking svg{opacity:.35}
+#ask{grid-area:1/1;place-self:center;z-index:3;display:grid;justify-items:center;gap:10px;box-sizing:border-box;width:max-content;max-width:min(480px,92%);padding:20px 28px;text-align:center;background:var(--card);color:var(--text);border:2px solid var(--error);border-radius:var(--round-box);box-shadow:0 4px 14px #0008}
+#ask.question{border-color:var(--caution)}
+#ask.floating{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%)}
+#ask b{font-size:17px} #ask span{font-size:14px} #ask div{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:4px} #ask button{min-height:40px;padding:0 18px;font-size:15px}
+#loading b{font-size:17px} #loading progress{width:260px;max-width:100%;accent-color:var(--accent)}
+#plan.zoomed{touch-action:none;cursor:grab}
+#plan.moving,#plan.moving *{cursor:grabbing!important}
+#zoom{place-self:end;z-index:1;display:flex;margin:10px}
+#zoom button{min-height:30px;min-width:38px;padding:0 9px} #zoomAll{margin-right:6px}
+#zoom svg{display:block;margin:auto;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+/* one button of two halves, as in macOS */
+#zoomOut{border-radius:var(--round) 0 0 var(--round)} #zoomIn{margin-left:-1px;border-radius:0 var(--round) var(--round) 0}
+#zoomOut:hover,#zoomIn:hover,#zoom button:focus-visible{z-index:1}
+.block path,.switch path{stroke-linejoin:round}
+.block path{fill:none;stroke:var(--state);stroke-width:3.5}
+.block .siding{stroke-dasharray:9 5}
+.block .hit{stroke:transparent;stroke-width:20}
+/* only in some looks, see looks.css */
+.tiles,.bed,.joints,.stem,.post,.desk{display:none}.bed{fill:none;stroke:var(--bed);stroke-linejoin:round}
+/* state of a section, for its track, number and train */
+.block,svg text,.switch{--state:var(--unknown)}
+.free,.nosensor{--state:var(--track)!important}
+.held{--state:var(--route)!important}.held.shunt{--state:var(--shunt)!important}.held.broken{--state:var(--broken)!important}
+.occupied{--state:var(--occupied)!important}
+.flicker{--state:var(--broken)!important}
+svg text{fill:var(--label);text-anchor:middle;dominant-baseline:central;font:700 17px "Courier New",Courier,monospace;pointer-events:none}
+svg .station{font-size:21px} svg .direction{font-size:15px}
+svg .track,svg .train{fill:var(--state);stroke:var(--state);stroke-width:.5}
+svg .backdrop{fill:var(--plan);pointer-events:none}
+.switch,.signal{cursor:pointer}
+.switch path{fill:none;stroke:var(--track);stroke-width:3.5}
+.switch .mask{stroke:var(--plan);stroke-width:7;pointer-events:none}
+.switch .touch,.signal .touch{fill:transparent;stroke:none}
+.turntable{--state:var(--track);cursor:pointer}.turntable.unknown{--state:var(--unknown)}
+.turntable .pit{fill:var(--plan);stroke:var(--unknown);stroke-width:1.5}
+.turntable .bridge{pointer-events:none}.turntable .bridge path{fill:none;stroke:var(--state);stroke-width:3.5}.turntable .bridge .end{fill:var(--state);stroke-width:1}
+.turntable.moving .bridge path:first-child{stroke-dasharray:6 5}
+.turntable .touch{fill:transparent;stroke:none}.turntable .port:hover .touch,.turntable .port:focus .touch{stroke:var(--pointed);stroke-width:1.5}.turntable .port:focus{outline:none}
+.turntable.selected .pit{stroke:var(--select)}
+.routes{pointer-events:none}
+.routes path{fill:none;stroke:var(--route);stroke-width:3.5;stroke-linejoin:round}
+.routes .setting,.routes .releasing{stroke-dasharray:3 4}
+.routes .shunt{stroke:var(--shunt)}
+.routes .broken{stroke:var(--broken)}
+.block.target{cursor:pointer}.block.target .hit{stroke:var(--glow)}
+.signal.start .mark{stroke:var(--select)!important;fill:var(--select)}.signal.start.shunting .mark{fill:none}
+.switch.locked .active{stroke:var(--route)}
+.locked.shunt .active{stroke:var(--shunt)}
+.switch.locked.broken .active{stroke:var(--broken)}
+.switch.occupied .active{stroke:var(--occupied)}
+.switch.flicker .active{stroke:var(--broken)}
+.switch:hover .active,.switch:focus .active{stroke:var(--pointed)}
+.signal .mark{fill:var(--signal);stroke:var(--signal)}
+.signal.unknown .mark{fill:var(--unknown);stroke:var(--unknown)}
+.signal.shunting .mark{fill:none;stroke-width:4;stroke-linejoin:miter}
+.signal.proceed .mark{fill:var(--free);stroke:var(--free)}
+.signal.shunting.proceed .mark{fill:none}
+.signal:hover .mark,.signal:focus .mark{stroke:var(--pointed)}
+.switch:focus,.signal:focus{outline:none}
+/* sizes are chosen by dragging the gaps, see sizes.js; the plan gives way first, then these;
+   the throttles are next to each other and take the width they need, the list has the rest */
+.bottom{position:relative;flex:0 1 var(--bottom,340px);min-height:60px;border-top:1px solid var(--edge);display:grid;grid-template-rows:minmax(0,1fr);
+  grid-template-columns:minmax(400px,1fr) 1px minmax(0,var(--left,max-content)) 1px minmax(0,var(--right))}
+:root:not(.notices) .bottom{grid-template-rows:minmax(0,1fr) auto;grid-template-columns:minmax(400px,1fr) 1px minmax(0,var(--left,max-content))}
+:root:not(.notices) .side{grid-column:1/-1}:root:not(.notices) :is(.side section,#size-right),.notices #openNotices{display:none}
+#openNotices{display:flex;align-items:center;gap:10px;min-width:0;min-height:27px;padding:0 10px;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;background:var(--panel)}
+#lastNotice{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}#openNotices i{font-style:normal;color:var(--muted)}
+#fault{flex:none;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 8px;border-radius:var(--round);background:var(--warn);color:#fff}
+.gap{position:relative;z-index:2;background:var(--line);touch-action:none;cursor:col-resize;-webkit-user-select:none;user-select:none}
+#size-bottom{position:absolute;inset:-1px 0 auto;height:1px;cursor:row-resize;background:none}
+/* the line is thin, the place to take it is wider */
+.gap::before{content:"";position:absolute;inset:0 -4px}#size-bottom::before{inset:-4px 0}
+.gap::after{content:"";position:absolute;inset:0 -1px}#size-bottom::after{inset:-1px 0}
+.gap:hover::after,.gap:active::after,.gap:focus-visible::after{background:var(--accent)}
+.gap:focus-visible{outline:none}
+section{background:var(--panel);overflow:hidden;min-width:0;min-height:0;display:flex;flex-direction:column}
+h2{font-size:13px;font-weight:600;margin:0;color:var(--heading)}
+.locos .bar,.throttles .bar{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;min-height:35px;padding:0 8px 0 12px;border-bottom:1px solid var(--line);flex:none}
+#running{color:var(--muted)}
+.bar .buttons{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 4px auto}.bar .buttons button{min-height:26px}
+.scroll{overflow:auto;flex:1;min-height:0}
+#roster{width:100%;border-collapse:collapse}
+:is(#roster,#list) th{position:sticky;top:0;z-index:1;background:var(--panel);text-align:left;color:var(--muted);font-weight:400;padding:4px 6px}
+:is(#roster,#list) td{padding:2px 6px;height:30px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+:is(#roster,#list) td:first-child,:is(#roster,#list) th:first-child{padding-left:12px;width:26px}
+:is(#roster,#list) .num{text-align:right;white-space:nowrap}:is(#roster,#list) th.num:nth-child(4),:is(#roster,#list) td.num:nth-child(4){min-width:64px}
+:is(#roster,#list) tbody tr:not(.more):hover{background:var(--row)}
+:is(#roster,#list) tr.own{background:var(--own)!important}
+:is(#roster,#list) .name{white-space:nowrap}#roster .name b{font-weight:600;vertical-align:middle}
+:is(#roster,#list) .what{width:100%}
+:is(#roster,#list) .quiet{color:var(--muted)}
+:is(#roster,#list) .tune{margin-left:10px;color:var(--muted);white-space:nowrap}
+:is(#roster,#list) button{min-height:22px;padding:0 8px;font-size:12px;white-space:nowrap}
+:is(#roster,#list) button:not(:hover,.on,[aria-pressed=true]){border-color:transparent}
+:is(#roster,#list) .tune button{min-height:20px;margin-left:4px;padding:0 6px}
+:is(#roster,#list) .buttons{display:flex;justify-content:flex-end;gap:4px}
+:is(#roster,#list) .buttons span{flex:none;width:72px}:lang(de) :is(#roster,#list) .buttons span{width:84px}:is(#roster,#list) .buttons span button{width:100%;padding:0}
+#roster .buttons .run{width:100px}:lang(de) #roster .buttons .run{width:108px}
+#roster .wagon .buttons [aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}#roster .wagon .buttons button{max-width:110px;overflow:hidden;text-overflow:ellipsis}
+#roster .open{flex:none;width:30px;padding:0;font-weight:700}
+/* a narrow list gives up the address and the speed, and buttons besides the usual ones get their own line */
+.locos{container-type:inline-size}
+@container(max-width:760px){#roster .buttons{flex-wrap:wrap;width:286px;margin-left:auto}:lang(de) #roster .buttons{width:302px}:lang(de) #roster .buttons span{width:76px}#roster .buttons>button:not(.open){flex:1}}
+@container(max-width:680px){#roster :is(th,td.num):nth-child(2),#roster :is(th,td.num):nth-child(4){display:none}
+  #roster .buttons{width:248px}#roster .buttons span{width:58px}#roster .buttons .run{width:90px}#roster td:last-child{padding-left:0}}
+@container(max-width:460px){#roster .buttons{width:115px;gap:3px}#roster .buttons span{width:56px}#roster .buttons .run{width:87px}#roster .open{width:25px}#roster td{padding-right:4px}
+  :lang(de) #roster .buttons{width:155px}}
+:is(#roster,#list) .more td{border-top:0;padding-bottom:6px}:is(#roster,#list) .fns{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
+.tabs{display:flex;flex:none;gap:0 14px;overflow:hidden;padding:0 8px 0 12px;border-bottom:1px solid var(--line)}
+.tabs button{flex:none;min-height:35px;padding:0;border:0;border-radius:0;background:none;color:var(--muted)}
+.tabs button:hover:not(:disabled),.tabs button:active:not(:disabled){background:none;color:var(--text)}.tabs button:focus-visible{outline-offset:-2px}
+.tabs #report{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-left:auto;font-weight:400}.tabs #closeNotices{padding:0 4px;font-size:16px}
+.bar .tabs{flex:0 1 auto;min-width:0;border:0;padding:0;flex-wrap:wrap}
+#list table{width:100%;border-collapse:collapse}#list select{min-height:22px;font-size:12px;max-width:130px}
+#list .ctl[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.tabs button[aria-selected]{position:relative}.tabs button[aria-selected]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--text);transform:scaleX(0)}
+.tabs button[aria-selected=true]{color:var(--text)}.tabs button[aria-selected=true]::after{transform:none}
+#autoBar button{min-height:24px;margin-left:10px;background:#0003}
+.others #decoders,.others #add,.others #service{display:none}
+#placesBar button{min-height:24px;margin-left:10px}
+.places{display:grid;grid-template-columns:auto auto 1fr;gap:9px 12px;align-items:center}
+.places label{display:contents}.places .where{color:var(--muted)}.places .problem{color:var(--error)}
+.names{pointer-events:none}
+svg .train.faulty{--state:var(--broken)!important}
+.timetable .block{cursor:pointer!important}.timetable .switch,.timetable .signal,.timetable .turntable{pointer-events:none}
+/* a timetable or a journey: the way and the train are orange, chosen tracks have a halo, so
+   that they are not taken for occupied ones; the train is much wider than they are */
+body.timetable #plan{--select:var(--accent);--glow:#ff520059}.timetable .block.picked .hit{stroke:var(--glow)}
+.editing.timetable #plan svg{background:none}
+.editing.timetable .workspace{--usual:360px}
+.block.way .hit{stroke:var(--glow)}
+.ride{pointer-events:none}.ride path{fill:none;stroke-width:14;stroke-linejoin:round}
+.ride .cars{stroke:var(--select)}.ride .loco{stroke:var(--pointed);stroke-width:16}
+.block.picked path:not(.hit){stroke:var(--select);stroke-width:4;stroke-dasharray:none}
+.stop{border:1px solid var(--edge);border-radius:var(--round-box);background:var(--card);padding:8px;display:grid;gap:6px}
+.points{display:grid;gap:10px}
+.stop.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.stop .head{display:flex;gap:6px;align-items:center}.stop .head b{margin-right:auto}
+.stop button{min-height:24px;padding:0 8px;font-size:12px}
+.stop .track{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.stop .track>span{flex:1}
+form .stop input:not([type=checkbox]){width:66px;height:26px}form .stop input[type=time]{width:92px}form .stop select{width:auto;height:26px}
+.functions{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin-top:4px}
+.between{display:flex;justify-content:space-between}
+form input[type=range]{padding:0!important;border:0!important;background:none!important;accent-color:var(--accent)}
+.result{position:sticky;bottom:-12px;margin:0 -12px -12px;padding:10px 12px;display:grid;gap:8px;background:var(--panel);border-top:1px solid var(--edge)}
+#cards{display:flex;overflow:auto;flex:1;min-width:278px;min-height:0}
+#cards:empty::after{content:"Press Control at a locomotive.";color:var(--muted);margin:auto}
+:lang(cs) #cards:empty::after{content:"Stiskněte Řídit u lokomotivy."}
+:lang(de) #cards:empty::after{content:"Drücken Sie Steuern bei einer Lok."}
+.card{flex:0 0 270px;height:max-content;min-height:100%;border-right:1px solid var(--line)}
+.card .head{display:flex;align-items:center;gap:4px;padding:7px 8px 0 12px}
+.card .head b{margin-right:auto;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .head button{min-height:22px;padding:0 7px;font-size:12px}
+.card .body{padding:8px 12px 10px}
+.card .readout{display:flex;align-items:baseline;justify-content:space-between;color:var(--muted)}
+.card .readout span{font-size:20px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
+.card input{width:100%;height:26px;accent-color:var(--accent);margin:2px 0 4px;display:block}
+.row{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:6px}
+.row button{padding:0}
+.halt,.danger{color:var(--error)}
+.halt:hover:not(:disabled),.danger:hover:not(:disabled),#decoder .halt{background:var(--stop);border-color:var(--stop);color:#fff}
+.on{background:var(--accent)!important;border-color:var(--accent)!important;color:var(--on-accent);opacity:1!important}
+.fns{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.fns button{min-height:26px;padding:0 4px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fns button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.fields>.more,.functions>.more{align-self:end}
+:not(.all)>.extra:not([aria-pressed=true]):not(:has(:checked)){display:none}
+.side{display:grid;gap:8px;grid-template-rows:minmax(0,1fr);min-height:0}
+#log,#messages{margin:0;padding:4px 10px;list-style:none}
+#log li{padding:2px 0}
+#traffic{display:flex;flex-direction:column;flex:1;min-height:0}#traffic[hidden]{display:none}
+#traffic .bar{display:flex;gap:7px;padding:6px 10px;align-items:center;color:var(--muted)}#traffic .bar input{margin:0}
+#messages{flex:1}#messages li{padding:3px 0;border-bottom:1px solid var(--line)}#messages .answer{color:var(--muted)}
+#messages code{display:block;color:var(--muted);font:11px/1.4 Menlo,Consolas,monospace;overflow-wrap:anywhere}
+#noMessages{margin:0;padding:0 10px;color:var(--muted)}
+#log time,#messages time{color:var(--muted);margin-right:8px;font-variant-numeric:tabular-nums}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:5;display:flex;gap:14px;align-items:center;
+  max-width:calc(100% - 24px);padding:10px 14px;background:var(--toast);border:1px solid var(--edge2);border-radius:var(--round-box)}
+[hidden]{display:none!important}
+.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.primary:hover:not(:disabled){background:var(--accent-hover)}.primary:active:not(:disabled){background:var(--accent)}
+#tools{display:flex;flex-wrap:wrap;gap:6px;padding:6px 12px;background:var(--panel);border-bottom:1px solid var(--line);align-items:center;flex:none}
+#tools .spacer{flex:1}
+#panels{display:flex;align-items:center;gap:14px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line);flex:none}#panels[hidden],.editing #panels{display:none}
+#panels .tabs{border:0;padding:0;flex-wrap:wrap}#panels>button{min-height:24px;flex:none;border-color:transparent;background:none;color:var(--muted)}#panels>button:hover{background:var(--hover);color:var(--text)}#panels .tabs button{min-height:31px}
+header select{min-height:28px;padding:0 6px;border:1px solid var(--edge);border-radius:var(--round);background:var(--raised)}
+#tools [aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.workspace{--usual:290px}.editing .workspace{grid-template-columns:minmax(0,1fr) min(var(--form,var(--usual)),60%)}
+#size-form{position:absolute;top:0;bottom:0;right:min(var(--form,var(--usual)),60%);width:1px}body:not(.editing) #size-form{display:none}
+.editing .bottom{display:none}
+.editing #plan svg{touch-action:none;background:radial-gradient(circle,var(--edge) 1px,transparent 1.2px) 0 0/14px 14px}
+.editing .drawing svg{cursor:crosshair}
+/* a track to which the user has not given a sensor yet */
+.editing:not(.timetable) .nosensor{--state:var(--missing)!important}
+.editing:not(.timetable) #plan .block.nosensor path:not(.hit){stroke:var(--missing)}
+/* a click on the number of a track means the track, only the editor of the plan moves texts */
+.editing:not(.timetable) svg text{pointer-events:auto}
+.editing .block,.editing svg text,.editing .switch,.editing .signal,.editing .turntable{cursor:move}
+.selected path:not(.hit):not(.mask):not(.touch){stroke:var(--select)!important}
+svg text.selected{fill:var(--select)}
+.handle{fill:var(--select);stroke:#000;stroke-width:1.5;cursor:move}
+.sketch{fill:none;stroke:var(--select);stroke-width:4;stroke-dasharray:6 4;pointer-events:none}
+form{display:grid;gap:10px;align-content:start}
+#properties{padding:12px;border-left:1px solid var(--edge);background:var(--panel);overflow:auto}
+form h3{margin:0;font-size:14px;font-weight:600;color:var(--heading)} form p{margin:0;color:var(--muted)}
+form label{display:grid;gap:3px}
+form label.inline{display:flex;align-items:center;gap:8px}
+form input:not([type=checkbox]),form select{width:100%;height:28px;padding:0 8px;border:1px solid var(--edge);border-radius:var(--round);background:var(--input)}
+form input[type=checkbox]{width:17px;height:17px;accent-color:var(--accent)}
+dialog{width:min(520px,94vw);max-height:92vh;overflow:auto;color:var(--text);background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:16px;box-shadow:0 8px 30px #0008}
+img.loco{display:inline-block;vertical-align:middle;object-fit:contain}img.loco[hidden]{display:none}
+#roster img.loco{height:22px;max-width:72px;margin-right:6px}.card img.loco{display:block;height:48px;max-width:100%;margin:0 auto 6px}.card img.loco[hidden]{display:none}
+@container(max-width:680px){#roster img.loco:not([hidden]){display:block;height:18px;max-width:60px;margin:2px 0 0}}
+.card .readout small{margin-left:auto;margin-right:8px;font-size:14px}
+.picture{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}.picture img.loco{height:64px;max-width:200px}.drawings{flex-basis:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px}.drawings[hidden],.colors[hidden]{display:none}.drawings button{padding:6px;height:46px}.drawings button[aria-pressed=true]{border-color:var(--accent);background:var(--own)}.drawings img{width:100%;height:100%;object-fit:contain}.colors{flex-basis:100%;display:grid;gap:6px}.paints{display:flex;flex-wrap:wrap;align-items:center;gap:4px}.paints span{flex:0 0 88px}.paints button{width:20px;height:20px;min-height:0;padding:0;border-color:var(--edge)}.paints button[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:1px}.paints input{width:36px!important;height:24px;margin-left:6px;padding:2px!important}
+.known{display:grid;gap:10px;justify-items:start}.known h3,.known h4,.known p{margin:0}.known .actions{justify-self:stretch}.known .track{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.known :is(input[type=number],select){height:32px;padding:0 8px;color:inherit;border:1px solid var(--edge);border-radius:var(--round);background:var(--input)}.known input[type=number]{width:84px}.known .inline{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.lengths .track{display:grid;grid-template-columns:1fr 96px auto;align-items:center;gap:8px;margin:0}.lengths .track input{width:100%}
+.speeds,.service{border-collapse:collapse}.service{width:100%}:is(.speeds,.service) :is(td,th){padding:3px 14px 3px 0;text-align:left;font-variant-numeric:tabular-nums}:is(.speeds,.service) .num{text-align:right}.service th{color:var(--muted);font-weight:400}
+.due{color:var(--caution)}#service.due{border-color:var(--caution)}
+dialog::backdrop{background:#0007}
+dialog .step{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding-bottom:8px;border-bottom:1px solid var(--line)}dialog .step b{flex:0 0 100%;font-weight:600}
+form .step :is(select,input:not([type=checkbox])){width:auto;flex:1 1 110px;min-width:0}form .step input[type=number]{flex:0 0 76px}.step button{min-height:28px;padding:0 9px}.step button:first-of-type{margin-left:auto}.coupling{display:grid;gap:8px}
+#properties .command{display:grid;grid-template-columns:1fr 64px 104px;gap:6px;align-items:center;color:var(--muted)}#properties .command>input:first-child{grid-column:2}
+#properties .port{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:end;padding-top:8px;border-top:1px solid var(--line)}
+dialog .fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}.actions .danger{margin-right:auto}
+.error{color:var(--error)!important}
+@media(pointer:coarse){button{min-height:40px}.row button,.fns button{min-height:40px}:is(#roster,#list) td{height:42px}.card input{height:38px}
+  :is(#roster,#list) button,.bar .buttons button,.card .head button{min-height:36px}.bottom{flex-basis:var(--bottom,400px)}.gap::before{inset:0 -8px}#size-bottom::before{inset:-10px 0 -4px}}
+@media(max-width:860px),(max-width:1050px) and (pointer:coarse){body{display:block;height:auto}.workspace{flex:1 1 auto}.workspace,#plan svg{min-height:260px}
+  .gap{display:none}:root:root .bottom{flex:none;gap:1px;background:var(--line);grid-template:none/minmax(0,1fr)}
+  section.locos{max-height:360px}.throttles{order:-1}.throttles:has(#cards:empty){display:none}.side section{max-height:220px}.editing .workspace{grid-template-columns:minmax(0,1fr)}
+  .editing.timetable .workspace{grid-template-columns:minmax(0,1fr)}
+  #properties{border-left:0;border-top:1px solid var(--edge)}}
+/* decoder */
+#decoder form{display:flex;flex-direction:column;gap:10px}
+#decoder form>*{flex:none}
+#decoder .head{position:sticky;top:-16px;z-index:1;margin:-16px -16px 0;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+#decoder .head h3{margin-right:auto}
+#decoder h3,#decoder h4,#decoder p{margin:0}
+#decoder h4{padding-top:10px;border-top:1px solid var(--line);font-size:13px;color:var(--heading)}
+#decoder p{color:var(--muted)}#decoder p.error{color:var(--error)}
+#decoder .head,#decoder .between{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#decoder .buttons,#decoder .value{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#decoder .value{flex-wrap:nowrap}#decoder .value button{white-space:nowrap;flex:none}#decoder .value input[type=range]{flex:1;min-width:0}
+#decoder .value input[type=number]{width:74px;flex:none}
+#decoder .single{align-items:flex-end}
+#decoder .single .wide{flex:1}
+#decoder .inline{display:flex;flex-direction:row;gap:7px;align-items:center}
+#decoder .inline input{width:auto;min-height:0;flex:none}
+#decoder .place{display:flex;gap:16px}
+#decoder .edited{color:var(--accent)}
+#decoder .progress:empty{display:none}
+#decoder .progress{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:8px 10px;border:1px solid var(--accent);border-radius:var(--round);background:var(--card)}
+#decoder progress{width:100%;accent-color:var(--accent)}
+#decoder .backup{display:flex;flex-direction:column;gap:6px;padding:8px 10px;border:1px solid var(--line);border-radius:var(--round)}
+#decoder .changes{margin:0;padding:0;list-style:none}
+#decoder .changes li{display:flex;gap:8px;align-items:center;padding:3px 0}
+#decoder .changes time{color:var(--muted)}#decoder .changes button{margin-left:auto;min-height:24px;padding:0 8px}
+#decoder:has(.pages){width:min(980px,96vw)}
+#decoder .parted{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;align-items:start}
+#decoder .part{display:flex;flex-direction:column;gap:10px;min-width:0}
+#decoder .pages{display:flex;flex-direction:column;gap:2px}
+#decoder .pages button{min-height:27px;padding:2px 9px;border:0;background:none;color:var(--muted);text-align:left}
+#decoder .pages button:hover{background:var(--hover)}
+#decoder .pages button[aria-selected=true]{color:var(--text);background:var(--head)}
+@media(max-width:700px){#decoder .parted{grid-template-columns:minmax(0,1fr)}#decoder .pages{flex-flow:row wrap}}
+#decoder .footer{position:sticky;bottom:-16px;display:flex;gap:8px;margin:0 -16px -16px;padding:10px 16px;background:var(--panel);border-top:1px solid var(--line)}
+#decoder [hidden]{display:none!important}
+#decoder .chooser select[size]{height:auto;padding:4px}
+#decoder .type{flex-wrap:wrap}
+#decoder .page,#decoder .column{display:flex;flex-direction:column;gap:8px;min-width:0}
+#decoder .column{flex:1 1 260px}
+#decoder .line{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:flex-start}
+#decoder .together{display:contents}
+#decoder .page hr{width:100%;height:0;margin:2px 0;border:0;border-top:1px solid var(--line)}
+#decoder .cells{display:grid;gap:6px 14px;align-items:center;overflow-x:auto}
+#decoder .cells>div{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0}
+#decoder .variable{display:flex;justify-content:space-between;align-items:center;gap:12px;min-width:0}
+#decoder .variable>span:first-child{min-width:0;overflow-wrap:anywhere}
+#decoder .variable.inline{justify-content:flex-start}
+#decoder .variable input[type=number],#decoder .variable input[type=text]{width:88px;flex:none}
+#decoder .variable input[type=text][maxlength]:not([maxlength="-1"]){width:200px}
+#decoder .variable select{width:auto;max-width:min(300px,60%);flex:0 1 auto}
+#decoder .variable>.value{flex:0 1 280px;display:flex}
+#decoder .cells .variable select{max-width:220px}
+#decoder .scrolled{overflow:auto;max-height:56vh;border:1px solid var(--line);border-radius:var(--round)}
+#decoder .outputs{border-collapse:collapse}
+#decoder .outputs th{padding:4px 8px;text-align:left;font-weight:400;white-space:nowrap;background:var(--card)}
+#decoder .outputs thead th{position:sticky;top:0;z-index:1;text-align:center;vertical-align:bottom;border-bottom:1px solid var(--line)}
+#decoder .outputs thead span{display:block;font-size:11px;color:var(--muted)}
+#decoder .outputs tbody th{position:sticky;left:0;border-right:1px solid var(--line)}
+#decoder .outputs td{padding:2px 8px;text-align:center;border-bottom:1px solid var(--line)}
+#decoder .outputs .edited{outline:2px solid var(--accent)}
+#decoder .speed{display:flex;flex-direction:column;gap:8px}
+#decoder .speed .value{flex-wrap:wrap}
+#decoder .curve{width:100%;height:170px;background:var(--input);border:1px solid var(--line);border-radius:var(--round);touch-action:none;cursor:pointer}
+#decoder .curve rect{fill:var(--muted)}#decoder .curve .chosen{fill:var(--accent)}#decoder .curve.unread{opacity:.4}
+#decoder .rules{display:flex;flex-direction:column;gap:4px}
+#decoder .rules details{border:1px solid var(--line);border-radius:var(--round)}
+#decoder .rules .edited:not(.variable),#decoder .speed.edited{color:inherit}#decoder .rules .edited>summary b,#decoder .speed.edited>b{color:var(--accent)}
+#decoder .rules summary{padding:5px 9px;cursor:pointer}#decoder .rules summary span{color:var(--muted)}
+#decoder .rule{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:8px 10px}
+#decoder .rule fieldset{width:100%;box-sizing:border-box;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:5px 14px;margin:0;border:1px solid var(--line);border-radius:var(--round)}
+/* model time */
+.clock .now{font-size:24px;margin-right:8px;font-variant-numeric:tabular-nums}
+.clock .between{align-items:center;gap:12px}.clock .set{display:flex;gap:8px}.clock .set input{width:120px!important}
+.tablet p:has(b){display:flex;align-items:baseline;gap:12px}.tablet p:has(b) span{width:60px;color:var(--muted)}.tablet b{font-size:22px;font-variant-numeric:tabular-nums;user-select:text;-webkit-user-select:text}
+.tablet .qr{display:block;width:min(240px,70vw);margin:4px auto;background:#fff;border-radius:var(--round);fill:#000}
+/* guide: a column on the right, in front of dialogs too; on a small screen under the page */
+.stage{flex:1;min-height:0;display:flex}.stage main{min-width:0}
+.guided{--guide:300px}.guided .stage{padding-right:var(--guide)}
+#guide{position:fixed;z-index:5;top:var(--guide-top,0);right:0;bottom:0;width:300px;overflow:auto;background:var(--panel);border-left:1px solid var(--edge);cursor:default}#guide[hidden]{display:none}
+#guide .top{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+#guide .top button{min-height:26px;padding:0 8px}
+#guide h2{margin:0;font-size:13px;font-weight:600;color:var(--heading)}#guide>h2{padding:12px 12px 6px}
+#guide p{margin:0 12px 10px;color:var(--text);line-height:1.45}#guide .real{margin-top:10px;padding-left:9px;border-left:3px solid var(--caution)}#guide .need{color:var(--caution)}
+#guide ol{margin:0;padding:0;list-style:none}#guide li{border-bottom:1px solid var(--line)}
+#guide .entry{display:flex;width:100%;min-height:32px;align-items:center;justify-content:space-between;gap:10px;padding:4px 12px;border:0;border-radius:0;background:none;text-align:left;color:var(--text)}
+#guide .entry:hover{background:var(--hover)}#guide :is(.count,.tick){flex:none;color:var(--muted);font-variant-numeric:tabular-nums}
+#guide .now{background:var(--card);box-shadow:inset 2px 0 var(--accent)}#guide .now .entry{font-weight:600}#guide .now>button:not(.entry){margin:0 12px 10px}
+#guide .actions{padding:0 12px 12px}#guide>.actions{padding-top:12px}
+#pointer{position:fixed;z-index:7;pointer-events:none;border:2px solid var(--accent);border-radius:var(--round)}#pointer[hidden]{display:none}
+.guided dialog{right:var(--guide);max-width:calc(100vw - var(--guide) - 16px)}
+@media(max-width:1000px){.guided{--guide:0px;padding-bottom:38vh}#guide{top:auto;left:0;width:auto;height:38vh;border-left:0;border-top:1px solid var(--edge)}
+  .guided dialog{max-height:58vh;margin-top:2vh}}
+
+/* short movements as in macOS; tracks, Stop and warnings change at once */
+@media(prefers-reduced-motion:no-preference){
+  button:not(#stop){transition:background-color .12s,border-color .12s,color .12s}
+  .tabs button::after{transition:transform .2s cubic-bezier(.3,.7,.2,1)}
+  dialog[open]{animation:unfold .18s cubic-bezier(.2,.8,.2,1)}dialog[open]::backdrop{animation:appear .18s}
+  .popup:not([hidden]){animation:slide .13s ease-out}
+  #ask:not([hidden]),#toast:not([hidden]),#routebar:not([hidden]),#properties:not([hidden]){animation:appear .15s ease-out}
+  #guide:not([hidden]),#trains:not([hidden]),#list:not([hidden]),#notices:not([hidden]),#traffic:not([hidden]){animation:appear .16s ease-out}
+  .card,.more:not([hidden]) .fns,.drawings:not([hidden]),.colors:not([hidden]){animation:slide .18s ease-out}
+}
+@keyframes appear{from{opacity:0}}
+@keyframes unfold{from{opacity:0;transform:scale(.96)}}
+@keyframes slide{from{opacity:0;transform:translateY(-6px)}}

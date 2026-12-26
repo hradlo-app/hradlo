@@ -1,0 +1,67 @@
+{
+  "name": "Example|Ukázka|Beispiel",
+  "command_station": "",
+  "sections": [
+    {"sensor": 1, "name": "South 1|Jih 1|Süd 1", "lines": [[[330, 400], [670, 400]]]},
+    {"sensor": 2, "name": "South 2|Jih 2|Süd 2", "lines": [[[280, 380], [290, 360], [710, 360], [720, 380]]]},
+    {"sensor": 3, "name": "South 3|Jih 3|Süd 3", "lines": [[[310, 420], [320, 440], [680, 440], [690, 420]]]},
+    {"sensor": 4, "name": "South, west throat|Jih, západní zhlaví|Süd, Westkopf", "lines": [[[240, 400], [330, 400]], [[270, 400], [280, 380]], [[300, 400], [310, 420]]]},
+    {"sensor": 5, "name": "South, east throat|Jih, východní zhlaví|Süd, Ostkopf", "lines": [[[670, 400], [760, 400]], [[730, 400], [720, 380]], [[700, 400], [690, 420]]]},
+    {"sensor": 6, "name": "East line, south part|Východní trať, jižní část|Oststrecke, Südteil", "lines": [[[760, 400], [860, 400], [900, 320], [900, 280]]]},
+    {"sensor": 7, "name": "East line, north part|Východní trať, severní část|Oststrecke, Nordteil", "lines": [[[900, 280], [900, 240], [860, 160], [760, 160]]]},
+    {"sensor": 8, "name": "North, east throat|Sever, východní zhlaví|Nord, Ostkopf", "lines": [[[690, 160], [760, 160]], [[730, 160], [720, 140]]]},
+    {"sensor": 9, "name": "North 1|Sever 1|Nord 1", "lines": [[[330, 160], [690, 160]]]},
+    {"sensor": 10, "name": "North 2|Sever 2|Nord 2", "lines": [[[280, 140], [290, 120], [710, 120], [720, 140]]]},
+    {"sensor": 11, "name": "North, west throat|Sever, západní zhlaví|Nord, Westkopf", "lines": [[[240, 160], [330, 160]], [[270, 160], [280, 140]], [[300, 160], [310, 180]]]},
+    {"sensor": 12, "name": "Engine shed|Depo|Lokschuppen", "lines": [[[310, 180], [320, 200], [520, 200]]], "dead_end": true},
+    {"sensor": 13, "name": "West line, north part|Západní trať, severní část|Weststrecke, Nordteil", "lines": [[[100, 280], [100, 240], [140, 160], [240, 160]]]},
+    {"sensor": 14, "name": "West line, south part|Západní trať, jižní část|Weststrecke, Südteil", "lines": [[[100, 280], [100, 320], [140, 400], [240, 400]]]}
+  ],
+  "switches": [
+    {"address": 1, "name": "Switch 1|Výhybka 1|Weiche 1", "symbols": [{"x": 270, "y": 400, "right": true, "down": false}], "sensors": [4]},
+    {"address": 2, "name": "Switch 2|Výhybka 2|Weiche 2", "symbols": [{"x": 300, "y": 400, "right": true, "down": true}], "sensors": [4]},
+    {"address": 3, "name": "Switch 3|Výhybka 3|Weiche 3", "symbols": [{"x": 700, "y": 400, "right": false, "down": true}], "sensors": [5]},
+    {"address": 4, "name": "Switch 4|Výhybka 4|Weiche 4", "symbols": [{"x": 730, "y": 400, "right": false, "down": false}], "sensors": [5]},
+    {"address": 5, "name": "Switch 5|Výhybka 5|Weiche 5", "symbols": [{"x": 730, "y": 160, "right": false, "down": false}], "sensors": [8]},
+    {"address": 6, "name": "Switch 6|Výhybka 6|Weiche 6", "symbols": [{"x": 270, "y": 160, "right": true, "down": false}], "sensors": [11]},
+    {"address": 7, "name": "Switch 7|Výhybka 7|Weiche 7", "symbols": [{"x": 300, "y": 160, "right": true, "down": true}], "sensors": [11]}
+  ],
+  "signals": [
+    {"name": "S-W", "x": 240, "y": 400, "left": false, "shunting": false, "stop": [101, false], "proceed": {"clear": [101, true], "caution": [102, true], "40_clear": [102, false], "40_caution": [103, true], "shunting": [103, false]}},
+    {"name": "S-E", "x": 760, "y": 400, "left": true, "shunting": false, "stop": [104, false], "proceed": {"clear": [104, true], "caution": [105, true], "40_clear": [105, false], "40_caution": [106, true], "shunting": [106, false]}},
+    {"name": "S-1W", "x": 351, "y": 400, "left": true, "shunting": false, "stop": [107, false], "proceed": {"clear": [107, true], "caution": [108, true], "shunting": [108, false]}},
+    {"name": "S-1E", "x": 649, "y": 400, "left": false, "shunting": false, "stop": [109, false], "proceed": {"clear": [109, true], "caution": [110, true], "shunting": [110, false]}},
+    {"name": "S-2W", "x": 311, "y": 360, "left": true, "shunting": false, "stop": [111, false], "proceed": {"40_clear": [111, true], "40_caution": [112, true], "shunting": [112, false]}},
+    {"name": "S-2E", "x": 689, "y": 360, "left": false, "shunting": false, "stop": [113, false], "proceed": {"40_clear": [113, true], "40_caution": [114, true], "shunting": [114, false]}},
+    {"name": "S-3W", "x": 341, "y": 440, "left": true, "shunting": false, "stop": [115, false], "proceed": {"40_clear": [115, true], "40_caution": [116, true], "shunting": [116, false]}},
+    {"name": "S-3E", "x": 659, "y": 440, "left": false, "shunting": false, "stop": [117, false], "proceed": {"40_clear": [117, true], "40_caution": [118, true], "shunting": [118, false]}},
+    {"name": "N-W", "x": 240, "y": 160, "left": false, "shunting": false, "stop": [119, false], "proceed": {"clear": [119, true], "caution": [120, true], "40_clear": [120, false], "40_caution": [121, true], "shunting": [121, false]}},
+    {"name": "N-E", "x": 760, "y": 160, "left": true, "shunting": false, "stop": [122, false], "proceed": {"clear": [122, true], "caution": [123, true], "40_clear": [123, false], "40_caution": [124, true], "shunting": [124, false]}},
+    {"name": "N-1W", "x": 351, "y": 160, "left": true, "shunting": false, "stop": [125, false], "proceed": {"clear": [125, true], "caution": [126, true], "shunting": [126, false]}},
+    {"name": "N-1E", "x": 669, "y": 160, "left": false, "shunting": false, "stop": [127, false], "proceed": {"clear": [127, true], "caution": [128, true], "shunting": [128, false]}},
+    {"name": "N-2W", "x": 311, "y": 120, "left": true, "shunting": false, "stop": [129, false], "proceed": {"40_clear": [129, true], "40_caution": [130, true], "shunting": [130, false]}},
+    {"name": "N-2E", "x": 689, "y": 120, "left": false, "shunting": false, "stop": [131, false], "proceed": {"40_clear": [131, true], "40_caution": [132, true], "shunting": [132, false]}},
+    {"name": "N-D", "x": 341, "y": 200, "left": true, "shunting": true, "stop": [133, false], "proceed": {"shunting": [133, true]}}
+  ],
+  "labels": [
+    {"x": 500, "y": 320, "text": "SOUTH|JIH|SÜD", "kind": "station"},
+    {"x": 500, "y": 80, "text": "NORTH|SEVER|NORD", "kind": "station"},
+    {"x": 500, "y": 400, "text": "1", "kind": "track"},
+    {"x": 500, "y": 360, "text": "2", "kind": "track"},
+    {"x": 500, "y": 440, "text": "3", "kind": "track"},
+    {"x": 500, "y": 160, "text": "1", "kind": "track"},
+    {"x": 500, "y": 120, "text": "2", "kind": "track"},
+    {"x": 420, "y": 200, "text": "D", "kind": "track"}
+  ],
+  "locomotives": [
+    {"address": 3, "name": "Express|Rychlík|Schnellzug", "functions": ["Lights|Světla|Licht", "Engine sound|Zvuk motoru|Motorgeräusch", "Horn|Houkačka|Horn", "Whistle|Píšťala|Pfeife", "", "", "", "", ""]},
+    {"address": 4, "name": "Local train|Osobní vlak|Personenzug", "functions": ["Lights|Světla|Licht", "Engine sound|Zvuk motoru|Motorgeräusch", "Horn|Houkačka|Horn", "Whistle|Píšťala|Pfeife", "", "", "", "", ""]},
+    {"address": 5, "name": "Freight train|Nákladní vlak|Güterzug", "functions": ["Lights|Světla|Licht", "Engine sound|Zvuk motoru|Motorgeräusch", "Horn|Houkačka|Horn", "Whistle|Píšťala|Pfeife", "", "", "", "", ""]},
+    {"address": 14, "name": "Shunter|Posunovačka|Rangierlok", "functions": ["Lights|Světla|Licht", "Engine sound|Zvuk motoru|Motorgeräusch", "Horn|Houkačka|Horn", "Whistle|Píšťala|Pfeife", "", "", "", "", ""]}
+  ],
+  "trains": [
+    {"address": 3, "stops": [{"tracks": [{"sensor": 1, "time": 6}], "departure": "right", "wait": 10}, {"tracks": [{"sensor": 9, "time": 6}, {"sensor": 10, "time": 7}], "departure": "left", "wait": 8}], "forward": true, "station_speed": 40, "line_speed": 80, "functions": [0], "give_way": 0},
+    {"address": 4, "stops": [{"tracks": [{"sensor": 2, "time": 7}], "departure": "left", "wait": 10}, {"tracks": [{"sensor": 10, "time": 7}, {"sensor": 9, "time": 6}], "departure": "right", "wait": 12}], "forward": true, "station_speed": 40, "line_speed": 60, "functions": [0], "give_way": 0},
+    {"address": 5, "stops": [{"tracks": [{"sensor": 3, "time": 7}], "departure": "right", "wait": 15}, {"tracks": [{"sensor": 9, "time": 7}, {"sensor": 10, "time": 8}], "departure": "left", "wait": 5}], "forward": true, "station_speed": 35, "line_speed": 50, "functions": [0], "give_way": 5}
+  ]
+}

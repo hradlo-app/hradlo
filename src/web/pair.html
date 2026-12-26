@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hradlo</title>
+<link rel="icon" href="/icon.svg">
+<style>
+:root{color-scheme:dark;--bg:#111;--panel:#1b1b1b;--edge:#4a4a4a;--text:#dcdcdc;--input:#101010;--error:#ff8a8a}
+*{box-sizing:border-box}
+body{min-height:100vh;margin:0;display:grid;place-items:center;padding:16px;background:var(--bg);color:var(--text);font:16px/1.45 -apple-system,"Segoe UI",system-ui,Arial,sans-serif}
+form{display:grid;gap:14px;width:min(380px,100%);padding:24px;background:var(--panel);border:1px solid var(--edge);border-radius:10px}
+h1{display:flex;align-items:center;gap:10px;margin:0;font-size:18px;font-weight:600}h1 img{width:28px}
+p{margin:0}label{display:grid;gap:6px}
+input,button{font:inherit;color:inherit;border:1px solid var(--edge);border-radius:6px}
+input{width:100%;height:56px;text-align:center;font-size:30px;letter-spacing:.2em;font-variant-numeric:tabular-nums;background:var(--input)}
+button{height:46px;background:#ff5200;border-color:#ff5200;color:#140700;cursor:pointer}button:disabled{opacity:.5}
+:focus-visible{outline:2px solid #ff5200;outline-offset:2px}
+#error{color:var(--error)}#error:empty{display:none}
+</style>
+</head>
+<body>
+<form>
+  <h1><img src="/icon.svg" alt="">Hradlo</h1>
+  <label><span data-cs="Kód" data-de="Code">Code</span><input id="code" inputmode="numeric" autocomplete="off" maxlength="7" required autofocus></label>
+  <p data-cs="Kód ukazuje počítač s Hradlem: na panelu pod tlačítkem Další zařízení a na úvodní obrazovce v Nastavení." data-de="Den Code zeigt der Computer mit Hradlo: am Stellpult unter der Schaltfläche Weitere Geräte und auf dem Startbildschirm in den Einstellungen.">The computer with Hradlo shows the code: on the panel under the button Other devices and on the start screen in Settings.</p>
+  <p id="error" role="alert"></p>
+  <button data-cs="Otevřít panel" data-de="Stellpult öffnen">Open the panel</button>
+</form>
+<script src="/lang.js"></script>
+<script>
+"use strict";
+translatePage();
+const code = document.querySelector("#code"), error = document.querySelector("#error"), button = document.querySelector("button");
+document.querySelector("form").onsubmit = async e => {
+  e.preventDefault();
+  error.textContent = ""; button.disabled = true;
+  try {
+    const o = await fetch("/pair", {method:"POST", headers:{"X-Hradlo-Panel":"1"}, body:code.value.trim()});
+    if (o.ok) return location.reload();
+    const t = await o.text();
+    error.textContent = t[0].toUpperCase() + t.slice(1);
+  } catch { error.textContent = say("The program does not respond.", "Program neodpovídá.", "Das Programm antwortet nicht."); }
+  button.disabled = false; code.select();
+};
+// from the QR code; it must not stay in the address
+const scanned = /^#code=(\d{6})$/.exec(location.hash);
+if (location.hash) history.replaceState(null, "", location.pathname);
+if (scanned) { code.value = scanned[1]; button.click(); }
+</script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+/* Looks of the plan besides the JOP, see src/looks.rs. Only colors and shapes inside #plan:
+   --track is a free track, --bed what lies right under it, --signal a signal at stop. */
+
+/* Desk of a relay interlocking made of tiles: lamps in black tracks, white for a route, red
+   for an occupied track, none for a free one. Numbers and trains are in dark windows. */
+[data-look=desk] #plan{
+  --plan:#b9c2b0;--bed:#1d211c;--label:#20261e;--edge:#6f7a69;
+  --track:#aeb6a6;--unknown:#6f776b;--occupied:#ff4a30;--free:#35e04c;--route:#fff;--shunt:#fff;--signal:#dfe4d8;
+  --select:#5cc8e6;--pointed:#ffe27a;--broken:#ffa020;--glow:#00607a66;
+}
+[data-look=desk] #plan :is(.tiles,.bed){display:inline}
+[data-look=desk] #plan .tiles{fill:url(#tile)}
+[data-look=desk] #plan #tile path{fill:none;stroke:#8f9a87;stroke-width:1.5}
+[data-look=desk] #plan .bed{stroke-width:10}
+[data-look=desk] #plan :is(.block path:not(.hit),.routes path){stroke-width:4;stroke-dasharray:13 7}
+[data-look=desk] #plan .block:not(.occupied,.flicker,.picked) path:not(.hit){stroke:#4b5347}
+[data-look=desk] #plan .block.reserved:not(.occupied,.flicker,.picked) path:not(.hit){stroke:none}
+[data-look=desk] #plan .routes :is(.setting,.releasing){stroke-dasharray:4 6}
+[data-look=desk] #plan .switch .mask{stroke:var(--bed);stroke-width:10}
+[data-look=desk] #plan .switch .idle{stroke:#4b5347;stroke-width:3}
+[data-look=desk] #plan .switch .active{stroke-width:4}
+[data-look=desk] #plan .backdrop{fill:var(--bed)}
+[data-look=desk] #plan .signal .flag,[data-look=desk] #plan .signal>.backdrop{display:none}
+[data-look=desk] #plan .desk{display:inline}
+[data-look=desk] #plan .signal .mark{fill:var(--signal);stroke:var(--bed);stroke-width:2}
+[data-look=desk] #plan .signal.unknown .mark{fill:var(--unknown)}
+[data-look=desk] #plan .signal.proceed .mark{fill:var(--free)}
+[data-look=desk] #plan .signal.start .mark{fill:var(--select)}
+[data-look=desk] #plan .plate{fill:var(--bed)}
+[data-look=desk] #plan .lamp{fill:#59625a;transition:fill .12s}
+[data-look=desk] #plan .lamp.lit.green{fill:var(--free)}[data-look=desk] #plan .lamp.lit.red{fill:var(--occupied)}
+[data-look=desk] #plan .lamp.lit.yellow{fill:#ffc61a}[data-look=desk] #plan .lamp.lit.white{fill:#fff}
+[data-look=desk] #plan .lamp.lit.flashing{animation:flashing 1.1s steps(2,jump-none) infinite}
+[data-look=desk] #plan .name{fill:var(--label);stroke:none;font-size:10px;font-weight:400}
+[data-look=desk] #plan .before{text-anchor:end}[data-look=desk] #plan .after{text-anchor:start}
+[data-look=desk] #plan .signal:is(:hover,:focus) .mark{stroke:var(--pointed)}
+[data-look=desk] #plan text{font-family:Arial,Helvetica,sans-serif}
+
+/* Screens with a signal as a lamp on a post beside the track */
+:is([data-look=estw],[data-look=iecc]) #plan .signal:not(.shunting) .flag{display:none}
+[data-look=estw] #plan .estw,[data-look=iecc] #plan .iecc{display:inline}
+:is([data-look=estw],[data-look=iecc]) #plan .stem{fill:none;stroke:var(--track);stroke-width:2}
+:is([data-look=estw],[data-look=iecc]) #plan .signal.proceed .stem{stroke:var(--route)}
+:is([data-look=estw],[data-look=iecc]) #plan text{font-family:Arial,Helvetica,sans-serif}
+
+/* German electronic interlocking: free tracks yellow, a train route green, a shunting one blue;
+   yellow can not mark a track without a sensor here */
+[data-look=estw] #plan{
+  --label:#d8d8d8;--track:#f2dc00;--unknown:#777;--occupied:#ff2a1a;--free:#2fe04a;--route:#2fe04a;--shunt:#4f9dff;--signal:#ff2a1a;
+  --select:#6fe0f5;--pointed:#fff;--broken:#ff6bdc;--missing:#fff;--glow:#6fe0f566;
+}
+[data-look=estw] #plan :is(.block path:not(.hit),.routes path,.switch path:not(.mask)){stroke-width:5}
+
+/* British signalling screens: free tracks gray, a route white, gaps between the sections */
+[data-look=iecc] #plan{
+  --label:#d8d8d8;--track:#8c8c8c;--unknown:#555;--occupied:#ff2a1a;--free:#2fe04a;--route:#fff;--shunt:#fff;--signal:#ff2a1a;
+  --select:#5fd8f0;--pointed:#ffe27a;--broken:#ff9d1e;--glow:#5fd8f066;
+}
+[data-look=iecc] #plan :is(.block path:not(.hit),.routes path,.switch path:not(.mask)){stroke-width:4.5}
+[data-look=iecc] #plan .joints{display:inline;fill:none;stroke:var(--plan);stroke-width:3}

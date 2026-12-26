@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hradlo</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/panel.css">
+<link rel="stylesheet" href="/looks.css">
+<script>
+// The choices are in cookies, because the application window uses a different port every time
+// and localStorage would be lost. The window passes on those from its settings.
+const passed = new URLSearchParams(location.hash.slice(1));
+// Look of the plan. In the head, so that the page does not flash in another one.
+const LOOKS = /*looks*/[];
+const chooseLook = id => {
+  const known = (LOOKS.find(l => l.id === id) || LOOKS[0]).id;
+  document.documentElement.dataset.look = known;
+  document.cookie = `look=${known}; path=/; max-age=31536000; SameSite=Strict`;
+};
+chooseLook(passed.get("look") || (document.cookie.match(/(?:^|; )look=(\w+)/) || [])[1]);
+// Sizes of the parts under the plan, see sizes.js
+const rememberSizes = () => document.cookie = `sizes=${sizes.join("-")}; path=/; max-age=31536000; SameSite=Strict`;
+const readSizes = t => /^\d{1,4}(-\d{1,4}){2,3}$/.test(t) ? [...t.split("-").map(Number), 0].slice(0, 4) : null;
+const sizes = readSizes(passed.get("sizes")) || readSizes((document.cookie.match(/(?:^|; )sizes=([\d-]+)/) || [])[1]) || [0, 0, 0, 0];
+const applySizes = () => {
+  ["--bottom", "--left", "--right", "--form"].forEach((name, i) =>
+    sizes[i] ? document.documentElement.style.setProperty(name, `${sizes[i]}px`) : document.documentElement.style.removeProperty(name));
+  document.documentElement.classList.toggle("notices", !!sizes[2]); // without a width they are only one line
+};
+const usualNotices = () => Math.round(Math.max(240, Math.min(330, innerWidth * .22)));
+const saveSizes = () => { rememberSizes(); if (window.hasBoard) window.ipc.postMessage(`sizes ${sizes.join("-")}`); };
+applySizes();
+if (passed.has("sizes")) rememberSizes();
+if (location.hash) history.replaceState(null, "", location.pathname);
+</script>
+</head>
+<body>
+<header>
+  <h1><img src="/icon.svg" alt="">Hradlo</h1>
+  <span id="connection" role="status" data-cs="připojuji…" data-de="Verbindung wird aufgebaut…">connecting…</span>
+  <button id="modelTime" title="Set the model time" data-cs-title="Nastavit modelový čas" data-de-title="Modellzeit stellen" hidden><span data-cs="Modelový čas" data-de="Modellzeit">Model time</span> <b></b></button>
+  <button id="tablet" data-cs="Další zařízení" data-de="Weitere Geräte" hidden>Other devices</button>
+  <button id="more" aria-haspopup="true" aria-expanded="false" aria-controls="moreMenu" data-cs="Více" data-de="Mehr">More</button>
+  <button id="power" class="ctl"><span class="led"></span><span data-cs="Napájení ?" data-de="Gleisspannung ?">Track power ?</span></button>
+  <button id="stop" class="ctl" data-cs="Stop všech vlaků" data-de="Alle Züge anhalten">Stop all trains</button>
+</header>
+<div id="rowMenu" class="popup" role="group" aria-label="Other choices" data-cs-aria-label="Další volby" data-de-aria-label="Weitere Optionen" hidden></div>
+<div id="moreMenu" class="popup" role="group" aria-label="More" data-cs-aria-label="Více" data-de-aria-label="Mehr" hidden>
+  <button id="edit" data-cs="Upravit plán" data-de="Gleisplan bearbeiten">Edit plan</button>
+  <button id="board" data-cs="Odjezdová tabule" data-de="Abfahrtstafel">Departure board</button>
+  <button id="firstSteps" data-cs="Průvodce" data-de="Einführung">Guide</button>
+  <label><span data-cs="Vzhled plánu" data-de="Aussehen des Gleisplans">Look of the plan</span> <select id="look"></select></label>
+  <label class="check"><input id="sounds" type="checkbox"> <span data-cs="Zvuky" data-de="Töne">Sounds</span></label>
+  <label><span data-cs="Jazyk" data-de="Sprache">Language</span> <select id="language"><option value="en" lang="en">English</option><option value="cs" lang="cs">Čeština</option><option value="de" lang="de">Deutsch</option></select></label>
+  <button id="leave" title="Key Esc" data-cs-title="Klávesa Esc" data-de-title="Taste Esc" data-cs="Úvodní obrazovka" data-de="Startbildschirm" hidden>Start screen</button>
+</div>
+<div id="lostBar" class="banner" role="alert" hidden></div>
+<div id="watchBar" class="banner" role="status" data-cs="Kolejiště řídí jiné Hradlo, tady ho jde jen sledovat. Až skončí, připojte se znovu." data-de="Ein anderes Hradlo steuert die Anlage, hier können Sie nur zusehen. Verbinden Sie sich neu, wenn es beendet ist." hidden>Another Hradlo controls the layout, here you can only watch it. Connect again after it ends.</div>
+<div id="simBar" class="banner" hidden><span data-cs="Simulátor, skutečné kolejiště se neovládá" data-de="Simulator, die echte Anlage wird nicht gesteuert">Simulator, the real layout is not controlled</span> <button id="home" data-cs="Vrátit vlaky domů" data-de="Züge nach Hause stellen">Return trains home</button></div>
+<div id="placesBar" class="banner" role="status" hidden><span></span> <button id="places" data-cs="Zkontrolovat polohy…" data-de="Positionen prüfen…">Check the positions…</button></div>
+<div id="autoBar" class="banner" role="status" hidden><span></span> <button id="resume" class="ctl" data-cs="Pokračovat" data-de="Weiter">Continue</button></div>
+<div id="sensorBar" class="banner" role="status" hidden><span></span> <progress></progress> <small></small></div>
+<div class="stage"><main>
+  <div id="tools" hidden></div>
+  <div id="panels" hidden><div class="tabs" role="tablist" aria-label="Panels" data-cs-aria-label="Panely" data-de-aria-label="Ansichten"></div><button id="addPanel" data-cs="+ Panel" data-de="+ Ansicht">+ Panel</button><button id="editPanel" data-cs="Upravit panel" data-de="Ansicht bearbeiten" hidden>Edit panel</button></div>
+  <div class="workspace"><div id="plan"></div>
+    <div id="zoom" role="group" aria-label="Zoom of the plan" data-cs-aria-label="Přiblížení plánu" data-de-aria-label="Vergrößerung des Gleisplans"><button id="zoomAll" title="Key 0" data-cs-title="Klávesa 0" data-de-title="Taste 0" data-cs="Celý plán" data-de="Ganzer Plan" hidden>Whole plan</button><button id="zoomOut" title="Zoom out (key -)" data-cs-title="Oddálit (klávesa -)" data-de-title="Verkleinern (Taste -)" aria-label="Zoom out" data-cs-aria-label="Oddálit" data-de-aria-label="Verkleinern"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.8 15.8l5.2 5.2M18 10.5a7.5 7.5 0 1 1-15 0a7.5 7.5 0 0 1 15 0zM7.3 10.5h6.4"/></svg></button><button id="zoomIn" title="Zoom in (key +, mouse wheel or two fingers)" data-cs-title="Přiblížit (klávesa +, kolečko myši nebo dva prsty)" data-de-title="Vergrößern (Taste +, Mausrad oder zwei Finger)" aria-label="Zoom in" data-cs-aria-label="Přiblížit" data-de-aria-label="Vergrößern"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.8 15.8l5.2 5.2M18 10.5a7.5 7.5 0 1 1-15 0a7.5 7.5 0 0 1 15 0zM7.3 10.5h6.4M10.5 7.3v6.4"/></svg></button></div>
+    <div id="loading" role="status" hidden><b data-cs="Načítám stav kolejiště" data-de="Zustand der Anlage wird gelesen">Reading the state of the layout</b><progress></progress><span></span><small></small></div>
+    <div id="ask" role="alert" hidden><b></b><span></span><div><button class="primary"></button><button></button></div></div>
+    <div id="routebar" role="status" hidden></div><form id="properties" hidden></form>
+    <div id="size-form" class="gap" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Width of the form" data-cs-aria-label="Šířka formuláře" data-de-aria-label="Breite des Formulars" title="Drag to resize, double click returns the usual size" data-cs-title="Tažením změníte velikost, dvojklik vrátí obvyklou" data-de-title="Ziehen ändert die Größe, Doppelklick stellt die übliche wieder her"></div></div>
+  <div class="bottom">
+    <div id="size-bottom" class="gap" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Height of the lower part" data-cs-aria-label="Výška spodní části" data-de-aria-label="Höhe des unteren Teils" title="Drag to resize, double click returns the usual size" data-cs-title="Tažením změníte velikost, dvojklik vrátí obvyklou" data-de-title="Ziehen ändert die Größe, Doppelklick stellt die übliche wieder her"></div>
+    <section class="locos">
+      <div class="bar">
+        <div class="tabs" role="tablist">
+          <button id="tab-trains" role="tab" aria-selected="true" aria-controls="trains" data-cs="Lokomotivy" data-de="Loks">Locomotives</button>
+          <button id="tab-switches" role="tab" aria-selected="false" aria-controls="list" data-cs="Výhybky" data-de="Weichen">Switches</button>
+          <button id="tab-sensors" role="tab" aria-selected="false" aria-controls="list" data-cs="Snímače" data-de="Melder">Sensors</button>
+          <button id="tab-signals" role="tab" aria-selected="false" aria-controls="list" data-cs="Návěstidla" data-de="Signale">Signals</button>
+          <button id="tab-lights" role="tab" aria-selected="false" aria-controls="list" data-cs="Osvětlení" data-de="Lichter">Lights</button>
+          <button id="tab-rules" role="tab" aria-selected="false" aria-controls="list" data-cs="Pravidla" data-de="Regeln">Rules</button>
+        </div>
+        <span id="running"></span>
+        <span class="buttons"><button id="pause" class="ctl" data-cs="Pozastavit provoz" data-de="Betrieb anhalten">Pause operation</button><button id="allHome" class="ctl" data-cs="Všechny poslat domů" data-de="Alle nach Hause schicken">Send all home</button><button id="service" data-cs="Servis" data-de="Wartung">Service</button><button id="decoders" data-cs="Programování" data-de="Programmierung">Programming</button><button id="add" data-cs="Přidat" data-de="Hinzufügen">Add</button><button id="addLight" data-cs="Přidat" data-de="Hinzufügen" hidden>Add</button><button id="addRule" data-cs="Přidat" data-de="Hinzufügen" hidden>Add</button></span></div>
+      <div id="trains" class="scroll" role="tabpanel" aria-labelledby="tab-trains"><table id="roster"><thead><tr><th></th><th class="num" data-cs="Adresa" data-de="Adresse">Address</th><th data-cs="Jméno" data-de="Name">Name</th><th class="num" data-cs="Rychlost" data-de="Tempo">Speed</th><th data-cs="Stav" data-de="Zustand">State</th><th></th></tr></thead><tbody></tbody></table></div>
+      <div id="list" class="scroll" role="tabpanel" aria-labelledby="tab-switches" hidden><table><thead><tr><th></th><th class="num" data-cs="Adresa" data-de="Adresse">Address</th><th data-cs="Název" data-de="Name">Name</th><th data-cs="Stav" data-de="Zustand">State</th><th></th></tr></thead><tbody id="listRows"></tbody></table></div>
+    </section>
+    <div id="size-left" class="gap" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Width of the throttles" data-cs-aria-label="Šířka ovladačů" data-de-aria-label="Breite der Fahrregler" title="Drag to resize, double click returns the usual size" data-cs-title="Tažením změníte velikost, dvojklik vrátí obvyklou" data-de-title="Ziehen ändert die Größe, Doppelklick stellt die übliche wieder her"></div>
+    <section class="throttles"><div class="bar"><h2 data-cs="Ovladače" data-de="Fahrregler">Throttles</h2></div><div id="cards"></div></section>
+    <div id="size-right" class="gap" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Width of the notices" data-cs-aria-label="Šířka hlášení" data-de-aria-label="Breite der Meldungen" title="Drag to resize, double click returns the usual size" data-cs-title="Tažením změníte velikost, dvojklik vrátí obvyklou" data-de-title="Ziehen ändert die Größe, Doppelklick stellt die übliche wieder her"></div>
+    <div class="side">
+      <button id="openNotices" title="Show all notices" data-cs-title="Ukázat všechna hlášení" data-de-title="Alle Meldungen zeigen"><b id="fault" hidden></b><span id="lastNotice"></span><i aria-hidden="true">▴</i></button>
+      <section>
+        <div class="tabs" role="tablist">
+          <button id="tab-notices" role="tab" aria-selected="true" aria-controls="notices" data-cs="Hlášení" data-de="Meldungen">Notices</button>
+          <button id="tab-traffic" role="tab" aria-selected="false" aria-controls="traffic" data-cs="Povely centrále" data-de="Gesendete Befehle">Sent commands</button>
+          <button id="report" data-cs="Uložit záznam" data-de="Aufzeichnung speichern" title="Saves a file with the record of the operation and the plan, for a bug report" data-cs-title="Uloží soubor se záznamem provozu a plánem, pro hlášení chyby" data-de-title="Speichert eine Datei mit der Betriebsaufzeichnung und dem Gleisplan, für eine Fehlermeldung">Save the record</button>
+          <button id="closeNotices" title="Leave only the last notice" data-cs-title="Nechat jen poslední hlášení" data-de-title="Nur die letzte Meldung zeigen" aria-label="Leave only the last notice" data-cs-aria-label="Nechat jen poslední hlášení" data-de-aria-label="Nur die letzte Meldung zeigen">▾</button>
+        </div>
+        <div id="notices" class="scroll" role="tabpanel" aria-labelledby="tab-notices"><ul id="log"></ul></div>
+        <div id="traffic" role="tabpanel" aria-labelledby="tab-traffic" hidden>
+          <label class="bar"><input id="answers" type="checkbox"> <span data-cs="Ukázat i odpovědi centrály" data-de="Auch Antworten der Zentrale zeigen">Show answers of the command station too</span></label>
+          <ul id="messages" class="scroll"></ul><p id="noMessages" hidden></p>
+        </div>
+      </section>
+    </div>
+  </div>
+</main></div>
+<aside id="guide" aria-label="Guide" data-cs-aria-label="Průvodce" data-de-aria-label="Einführung" hidden></aside>
+<div id="pointer" aria-hidden="true" hidden></div>
+<dialog id="decoder"><form></form></dialog>
+<dialog id="dialog"></dialog>
+<div id="toast" role="alert" hidden><span></span></div>
+<script src="/lang.js"></script>
+<script>translatePage();</script>
+<script src="/panel.js"></script>
+<script src="/zoom.js"></script>
+<script src="/sounds.js"></script>
+<script src="/panels.js"></script>
+<script src="/sizes.js"></script>
+<script src="/editor.js"></script>
+<script src="/ride.js"></script>
+<script src="/trains.js"></script>
+<script src="/journey.js"></script>
+<script src="/lists.js"></script>
+<script src="/rules.js"></script>
+<script src="/turntables.js"></script>
+<script src="/wagons.js"></script>
+<script src="/clock.js"></script>
+<script src="/drawings.js"></script>
+<script src="/service.js"></script>
+<script src="/tablet.js"></script>
+<script src="/signals.js"></script>
+<script src="/definitions.js"></script>
+<script src="/decoders.js"></script>
+<script src="/chapters.js"></script>
+<script src="/guide.js"></script>
+</body>
+</html>

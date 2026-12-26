@@ -1,0 +1,18 @@
+# The website https://hradlo-app.github.io/hradlo/, made by mdBook from the files in this folder.
+[book]
+title = "Hradlo"
+description = "Guide to Hradlo, an application for running a model railway"
+language = "en"
+src = "."
+
+[build]
+build-dir = "../target/book"
+create-missing = false
+
+[output.html]
+site-url = "/hradlo/"
+additional-css = ["theme/site.css"]
+default-theme = "light"
+preferred-dark-theme = "coal"
+no-section-label = true
+edit-url-template = "https://github.com/hradlo-app/hradlo/edit/main/docs/{path}"

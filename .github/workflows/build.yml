@@ -1,0 +1,143 @@
+# Tests the program and builds it for Windows, Linux and macOS. The results are at the
+# bottom of the page of every run. A tag such as v0.2.0 also makes a release of them.
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths-ignore: ["**.md", "docs/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RUSTUP_TOOLCHAIN: "1.95.0"
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  # smaller files, so that they fit into the cache
+  CARGO_PROFILE_DEV_DEBUG: 0
+  CARGO_PROFILE_TEST_DEBUG: 0
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # an older system, so that the program also runs on the newer ones
+          - {name: Linux, system: ubuntu-22.04, script: tools/build_linux.sh}
+          - {name: Windows, system: windows-latest, script: tools/build_windows.sh}
+          - {name: macOS, system: macos-latest, script: tools/build_dmg.sh}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Libraries for the window
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgtk-3-dev libwebkit2gtk-4.1-dev
+
+      - name: Rust
+        run: |
+          rustup toolchain install $RUSTUP_TOOLCHAIN --profile minimal --component clippy,rustfmt
+          if [ "$RUNNER_OS" = macOS ]; then rustup target add aarch64-apple-darwin x86_64-apple-darwin; fi
+
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: ${{ runner.os }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}
+
+      - name: Format and warnings
+        if: runner.os == 'Linux'
+        run: |
+          cargo fmt --check
+          cargo clippy --all-targets -- -D warnings
+
+      - name: Tests
+        run: cargo test --no-fail-fast
+
+      - name: Package
+        env:
+          MACOSX_DEPLOYMENT_TARGET: "11.0"
+        run: |
+          ${{ matrix.script }}
+          mkdir -p target/packages
+          case $RUNNER_OS in
+            macOS) mv target/Hradlo.dmg target/packages/;;
+            Windows) mv target/Hradlo-Setup.exe target/packages/;;
+            Linux) mv target/hradlo-linux-* target/packages/;;
+          esac
+          ls -l target/packages
+
+      # not the general one of Windows
+      - name: Icon of the program
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          $right = [System.Drawing.Icon]::new("$PWD/tools/icon.ico", 32, 32).ToBitmap()
+          foreach ($file in 'target/windows/Hradlo/Hradlo.exe', 'target/packages/Hradlo-Setup.exe') {
+            $icon = [System.Drawing.Icon]::ExtractAssociatedIcon("$PWD/$file").ToBitmap()
+            $other = 0
+            foreach ($x in 0..31) { foreach ($y in 0..31) {
+              $a = $icon.GetPixel($x, $y); $b = $right.GetPixel($x, $y)
+              if ([Math]::Abs($a.R - $b.R) + [Math]::Abs($a.G - $b.G) + [Math]::Abs($a.B - $b.B) -gt 90) { $other++ }
+            } }
+            "${file}: $other of 1024 points are different"
+            if ($other -gt 200) { exit 1 }
+          }
+
+      # the package has to replace an older version by itself
+      - name: Update with the package
+        run: |
+          package=$(ls target/packages/* | grep -v '\.deb$')
+          HRADLO_PACKAGE="$PWD/$package" cargo test --test updates -- --ignored --nocapture
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Hradlo-${{ matrix.name }}
+          path: target/packages/*
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: packages
+          merge-multiple: true
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but Cargo.toml has version $version"
+            exit 1
+          fi
+          notes="release_notes/$version.md"
+          if [ ! -f "$notes" ]; then
+            echo "::error::$notes is missing, describe the release there"
+            exit 1
+          fi
+          gh release create "$GITHUB_REF_NAME" packages/* --title "Hradlo $version" --notes-file "$notes"

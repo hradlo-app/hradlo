@@ -1,0 +1,19 @@
+# The guide in another language. Built after the English one, see tools/build_website.sh
+[book]
+title = "Hradlo"
+description = "Příručka k Hradlu, programu pro řízení modelového kolejiště"
+language = "cs"
+src = "."
+
+[build]
+build-dir = "../../target/book/cs"
+create-missing = false
+
+[output.html]
+site-url = "/hradlo/cs/"
+theme = "../theme"
+additional-css = ["../theme/site.css"]
+default-theme = "light"
+preferred-dark-theme = "coal"
+no-section-label = true
+edit-url-template = "https://github.com/hradlo-app/hradlo/edit/main/docs/cs/{path}"

@@ -1,0 +1,19 @@
+# The guide in another language. Built after the English one, see tools/build_website.sh
+[book]
+title = "Hradlo"
+description = "Handbuch zu Hradlo, einer Anwendung zum Steuern einer Modellbahn"
+language = "de"
+src = "."
+
+[build]
+build-dir = "../../target/book/de"
+create-missing = false
+
+[output.html]
+site-url = "/hradlo/de/"
+theme = "../theme"
+additional-css = ["../theme/site.css"]
+default-theme = "light"
+preferred-dark-theme = "coal"
+no-section-label = true
+edit-url-template = "https://github.com/hradlo-app/hradlo/edit/main/docs/de/{path}"

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Hradlo</title>
+<style>/*start.css*/</style></head><body><!--picture-->
+<main>
+<header><!--icon-->
+  <div><h1>Hradlo</h1><p data-cs="Řízení modelové železnice" data-de="Steuerung einer Modelleisenbahn">Control of a model railway</p><p id="version"></p></div>
+</header>
+
+<section id="update" role="status" hidden>
+  <p id="updateText"></p>
+  <div id="changes" tabindex="0" hidden></div>
+  <progress id="percent" max="100" hidden></progress>
+  <div class="row">
+    <button type="button" id="install" class="primary" data-cs="Nainstalovat a restartovat" data-de="Installieren und neu starten">Install and restart</button>
+    <button type="button" id="news"></button>
+  </div>
+</section>
+
+<section id="layouts" hidden>
+  <label for="layout" data-cs="Profil" data-de="Profil">Profile</label>
+  <div class="row">
+    <select id="layout"></select>
+    <button type="button" data-form="new" data-cs="Nový…" data-de="Neu…">New…</button>
+    <details id="more"><summary data-cs="Další" data-de="Mehr">More</summary>
+      <div>
+        <button type="button" data-form="rename" data-cs="Přejmenovat…" data-de="Umbenennen…">Rename…</button>
+        <button type="button" id="show" data-cs="Zobrazit soubory" data-de="Dateien anzeigen">Show files</button>
+        <button type="button" id="export" data-cs="Uložit do jednoho souboru" data-de="In eine Datei speichern" title="Plan, locomotives with pictures and backups of decoders, for another computer. The file is saved to Downloads." data-cs-title="Plán, lokomotivy s obrázky a zálohy dekodérů, pro jiný počítač. Soubor se uloží do Stažených souborů." data-de-title="Gleisplan, Loks mit Bildern und Sicherungen der Decoder, für einen anderen Computer. Die Datei wird im Ordner Downloads gespeichert.">Save to one file</button>
+        <button type="button" data-form="delete" data-cs="Smazat…" data-de="Löschen…">Delete…</button>
+      </div>
+    </details>
+  </div>
+</section>
+
+<section>
+  <button class="mode" data-mode="simulator" data-cs="Simulátor" data-de="Simulator">Simulator</button>
+</section>
+
+<section>
+  <h2 data-cs="Skutečné kolejiště" data-de="Echte Anlage">Real layout</h2>
+  <div class="row" id="station"><p><span id="stationName"></span><span id="stationAddress"></span></p><button type="button" id="change" data-cs="Změnit…" data-de="Ändern…">Change…</button></div>
+  <div id="fields">
+    <label for="system" data-cs="Centrála" data-de="Zentrale">Command station</label>
+    <select id="system"></select>
+    <div id="network">
+      <label for="address" data-cs="IP adresa centrály" data-de="IP-Adresse der Zentrale">IP address of the command station</label>
+      <input type="text" id="address" spellcheck="false" autocomplete="off">
+    </div>
+    <div id="cable" hidden>
+      <label for="serial" data-cs="Port, do kterého je centrála zapojená" data-de="Anschluss, an dem die Zentrale angeschlossen ist">Port to which the command station is connected</label>
+      <div class="row"><select id="serial"></select><button type="button" id="reload" data-cs="Najít znovu" data-de="Erneut suchen">Search again</button></div>
+      <label for="speed" data-cs="Rychlost" data-de="Tempo">Speed</label>
+      <select id="speed"></select>
+    </div>
+  </div>
+  <button class="mode primary" id="control" data-mode="control" data-cs="Řídit kolejiště" data-de="Anlage steuern">Control the layout</button>
+</section>
+<p class="error" id="error" role="alert"></p>
+
+<footer class="row">
+  <select id="language" aria-label="Language" data-cs-aria-label="Jazyk" data-de-aria-label="Sprache"><option value="en" lang="en">English</option><option value="cs" lang="cs">Čeština</option><option value="de" lang="de">Deutsch</option></select>
+  <button type="button" id="settings" data-cs="Nastavení…" data-de="Einstellungen…">Settings…</button>
+</footer>
+</main>
+
+<dialog id="dialog" aria-labelledby="formTitle"><form id="form">
+  <h2 id="formTitle"></h2>
+  <p id="question"></p>
+  <div id="kinds"><label for="kind" data-cs="Začít s" data-de="Beginnen mit">Begin with</label><select id="kind"></select></div>
+  <div id="files"><label for="file" data-cs="Soubor s profilem (.hradlo) nebo s plánem (.json)" data-de="Datei mit einem Profil (.hradlo) oder einem Gleisplan (.json)">File with a profile (.hradlo) or a plan (.json)</label><input type="file" id="file" accept=".hradlo,.json,application/json"></div>
+  <div id="names"><label for="name" data-cs="Název" data-de="Name">Name</label><input type="text" id="name" maxlength="60" spellcheck="false" autocomplete="off"></div>
+  <p class="error" id="formError" role="alert"></p>
+  <div class="row"><button type="button" id="cancel" data-cs="Zrušit" data-de="Abbrechen">Cancel</button><button id="ok" class="primary"></button></div>
+</form></dialog>
+
+<dialog id="settingsDialog" aria-labelledby="settingsTitle"><form method="dialog">
+  <h2 id="settingsTitle" data-cs="Nastavení" data-de="Einstellungen">Settings</h2>
+  <label class="option"><input type="checkbox" id="lan"><span data-cs="Povolit ovládání z dalších zařízení" data-de="Steuerung von weiteren Geräten erlauben">Allow control from other devices</span></label>
+  <p class="note" id="tablet"><span data-cs="Adresa pro další zařízení:" data-de="Adresse für weitere Geräte:">Address for other devices:</span> <b></b><br><span data-cs="Kód, každé nové zařízení ho zadá jednou:" data-de="Code, jedes neue Gerät gibt ihn einmal ein:">Code, every new device enters it once:</span> <b></b></p>
+  <div id="qr"></div>
+  <p class="note" id="qrLater" data-cs="QR kód stačí vyfotit fotoaparátem, až Hradlo poběží." data-de="Richten Sie die Kamera des Geräts auf den QR-Code, wenn Hradlo läuft.">Point the camera of the device at the QR code when Hradlo runs.</p>
+  <label class="option"><input type="checkbox" id="updates"><span data-cs="Hledat po spuštění novou verzi" data-de="Nach dem Start nach einer neuen Version suchen">Look for a new version after the start</span></label>
+  <div class="row"><button class="primary" data-cs="Hotovo" data-de="Fertig">Done</button></div>
+</form></dialog>
+<script>/*lang.js*/</script><script>/*start.js*/</script><script>/*intro.js*/</script></body></html>

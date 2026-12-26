@@ -1,0 +1,3833 @@
+{
+  "name": "Layout",
+  "command_station": "192.168.1.50:5550",
+  "command_station_system": "loconet",
+  "command_station_name": "",
+  "swapped_outputs": false,
+  "sections": [
+    {
+      "sensor": 1,
+      "name": "Buková throat, odd from Lipová",
+      "lines": [
+        [
+          [
+            563.0,
+            454.0
+          ],
+          [
+            590.0,
+            454.0
+          ]
+        ],
+        [
+          [
+            575.0,
+            454.0
+          ],
+          [
+            565.0,
+            434.0
+          ]
+        ]
+      ],
+      "dead_end": false,
+      "slow": false
+    },
+    {
+      "sensor": 2,
+      "name": "Buková throat, even to Lipová",
+      "lines": [
+        [
+          [
+            563.0,
+            494.0
+          ],
+          [
+            590.0,
+            494.0
+          ]
+        ],
+        [
+          [
+            575.0,
+            494.0
+          ],
+          [
+            565.0,
+            514.0
+          ]
+        ]
+      ],
+      "dead_end": false,
+      "slow": false
+    },
+    {
+      "sensor": 3,
+      "name": "Lipová 4",
+      "lines": [
+        [
+          [
+            947.0,
+            534.0
+          ],
+          [
+            1257.0,
+            534.0
+          ],
+          [
+            1267.0,
+            514.0
+          ]
+        ]
+      ],
+      "dead_end": false,
+      "slow": false
+    },
+    {
+      "sensor": 4,
+      "name": "Lipová 2",
+      "lines": [
+        [
+          [
+            945.0,
+            494.0
+          ],
+          [
+            1265.0,
+            494.0
+          ]
+        ]
+      ],
+      "dead_end": false,
+      "slow": false
+    },
+    {
+      "sensor": 5,
+      "name": "Lipová 1",
+      "lines": [
+        [
+          [
+            945.0,
+            454.0
+          ],
+          [
+            1244.0,
+            454.0
+          ]
+        ]
+      ],
+      "dead_end": false,
+      "slow": false
+    },
+    {
+      "sensor": 6,
+      "name": "Lipová 3",
+      "lines": [
+        [
+          [
+            947.0,
+            414.0
+          ],
+          [
+            1200.0,
+            414.0
+          ]
+        ]
+      ],
+      "dead_end": false,
+      "slow": false
+    },
+    {
+      "sensor": 7,
+      "name": "Lipová 5",
+      "lines": [
+        [
+          [
+            945.0,
+            394.0
+          ],
+          [
+            955.0,
+            374.0
+          ],
+          [
+            1163.0,
+            374.0
+          ]
+        ]
+      ],
+      "dead_end": false,
+      "slow": false
+    },
+    {
+      "sensor": 8,
+      "name": "Lipová 4K",
+      "lines": [
+        [
+          [
+            831.0,
+            534.0
+          ],
+          [
+            907.0,
+            534.0
+          ]
+        ]
+      ],
+      "dead_end": true,
+      "slow": false
+    },
+    {
+      "sensor": 9,
+      "name": "Buková 4",
+      "lines": [
+        [
+          [
+            385.0,
+            514.0
+          ],
+          [
+            395.0,
+            534.0
+          ],
+          [
+            555.0,
+            534.0
+          ],
+          [
+            565.0,
+            514.0
+          ]
+        ]
+      ],
+      "dead_end": false,
+      "slow": false
+    },
+    {
+      "sensor": 10,
+      "name": "Buková 2",
+      "lines": [
+        [
+          [
+            387.0,
+            494.0
+          ],
+          [
+            563.0,
+            494.0
+          ]
+        ]
+      ],
+      "dead_end": false,
+      "slow": false
+    },
+    {
+      "sensor": 11,
+      "name": "Buková 1",
+      "lines": [
+        [
+          [
+            387.0,
+            454.0
+          ],
+          [
+            563.0,
+            454.0
+          ]
+        ]
+      ],
+      "dead_end": false,
+      "slow": false
+    },
+    {
+      "sensor": 12,
+      "name": "Buková 3",
+      "lines": [
+        [
+          [
+            385.0,
+            434.0
+          ],
+          [
+            395.0,
+            414.0
+          ],
+          [
+            555.0,
+            414.0
+          ],
+          [
+            565.0,
+            434.0
+          ]
+        ]
+      ],
+      "dead_end": false,
+      "slow": false
+    },
+    {
+      "sensor": 13,
+      "name": "Dubová 2",
+      "lines": [
+        [
+          [
+            887.0,
+            135.0
+          ],
+          [
+            1044.0,
+            135.0
+          ]
+        ]
+      ],
+      "dead_end": false,
+      "slow": false
+    },
+    {
+      "sensor": 14,
+      "name": "Dubová 1",
+      "lines": [
+        [
+          [
+            885.0,
+            115.0
+          ],
+          [
+            895.0,
+            95.0
+          ],
+          [
+            1064.0,
+            95.0
+          ]
+        ]
+      ],
+      "dead_end": false,
+      "slow": false
+    },
+    {
+      "sensor": 15,
+      "name": "Lipová throat A",
+      "lines": [
+        [
+          [
+            829.0,
+            454.0
+          ],
+          [
+            945.0,
+            454.0
+          ]
+        ],
+        [
+          [
+            915.0,
+            454.0
+          ],
+          [
+            945.0,
+            394.0
+          ]
+        ],
+        [
+          [
+            935.0,
+            414.0
+          ],
+          [
+            947.0,
+            414.0
+          ]
+        ],
+        [
+          [
+            835.0,
+            454.0
+          ],
+          [
+            845.0,
+            474.0
+          ]
+        ],
+        [
+          [
+            855.0,
+            454.0
+          ],
+          [
+            845.0,
+            474.0
+          ]
+        ]
+      ],
+      "dead_end": false,
+      "slow": false
+    },
+    {
+      "sensor": 16,
+      "name": "Lipová throat A",
+      "lines": [
+        [
+          [
+            829.0,
+            494.0
+          ],
+          [
+            945.0,
+            494.0
+          ]
+        ],
+        [
+          [
+            915.0,
+            494.0
+          ],
+          [
+            935.0,
+            534.0
+          ]
+        ],
+        [
+          [
+            907.0,
+            534.0
+          ],
+          [
+            947.0,
+            534.0
+          ]
+        ],
+        [
+          [
+            835.0,
+            494.0
+          ],
+          [
+            845.0,
+            474.0
+          ]
+        ],
+        [
+          [
+            855.0,
+            494.0
+          ],
+          [
+            845.0,
+            474.0
+          ]
+        ]
+      ],
+      "dead_end": false,
+      "slow": false
+    },
+    {
+      "sensor": 17,
+      "name": "Dubová – Javorová",
+      "lines": [
+        [
+          [
+            1064.0,
+            95.0
+          ],
+          [
+            1309.0,
+            95.0
+          ]
+        ],
+        [
+          [
+            1076.0,
+            95.0
+          ],
+          [
+            1056.0,
+            135.0
+          ]
+        ],
+        [
+          [
+            1044.0,
+            135.0
+          ],
+          [
+            1068.0,
+            135.0
+          ]
+        ],
+        [
+          [
+            1297.0,
+            95.0
+          ],
+          [
+            1307.0,
+            75.0
+          ]
+        ]
+      ],
+      "dead_end": false,
+      "slow": false
+    },
+    {
+      "sensor": 18,
+      "name": "Lipová – Dubová",
+      "lines": [
+        [
+          [
+            1190.0,
+            260.0
+          ],
+          [
+            848.0,
+            260.0
+          ],
+          [
+            828.0,
+            240.0
+          ],
+          [
+            828.0,
+            155.0
+          ],
+          [
+            848.0,
+            135.0
+          ],
+          [
+            887.0,
+            135.0
+          ]
+        ],
+        [
+          [
+            875.0,
+            135.0
+          ],
+          [
+            885.0,
+            115.0
+          ]
+        ]
+      ],
+      "dead_end": false,
+      "slow": true
+    },
+    {
+      "sensor": 19,
+      "name": "Dubová 2K",
+      "lines": [
+        [
+          [
+            1068.0,
+            135.0
+          ],
+          [
+            1185.0,
+            135.0
+          ]
+        ]
+      ],
+      "dead_end": true,
+      "slow": false
+    },
+    {
+      "sensor": 20,
+      "name": "Javorová depot, throat",
+      "lines": [
+        [
+          [
+            1309.0,
+            95.0
+          ],
+          [
+            1420.0,
+            95.0
+          ]
+        ],
+        [
+          [
+            1398.0,
+            95.0
+          ],
+          [
+            1408.0,
+            115.0
+          ]
+        ]
+      ],
+      "dead_end": false,
+      "slow": false
+    },
+    {
+      "sensor": 21,
+      "name": "Javorová 2aK",
+      "lines": [
+        [
+          [
+            1420.0,
+            95.0
+          ],
+          [
+            1547.0,
+            95.0
+          ]
+        ]
+      ],
+      "dead_end": true,
+      "slow": false
+    },
+    {
+      "sensor": 22,
+      "name": "Javorová 2bK",
+      "lines": [
+        [
+          [
+            1408.0,
+            115.0
+          ],
+          [
+            1418.0,
+            135.0
+          ],
+          [
+            1547.0,
+            135.0
+          ]
+        ]
+      ],
+      "dead_end": true,
+      "slow": false
+    },
+    {
+      "sensor": 23,
+      "name": "",
+      "lines": [
+        [
+          [
+            207.0,
+            494.0
+          ],
+          [
+            361.0,
+            494.0
+          ]
+        ],
+        [
+          [
+            1467.0,
+            494.0
+          ],
+          [
+            1547.0,
+            494.0
+          ]
+        ]
+      ],
+      "dead_end": false,
+      "slow": false
+    },
+    {
+      "sensor": 24,
+      "name": "",
+      "lines": [
+        [
+          [
+            207.0,
+            454.0
+          ],
+          [
+            361.0,
+            454.0
+          ]
+        ],
+        [
+          [
+            1467.0,
+            454.0
+          ],
+          [
+            1547.0,
+            454.0
+          ]
+        ]
+      ],
+      "dead_end": false,
+      "slow": false
+    },
+    {
+      "sensor": 25,
+      "name": "Buková throat, to line B",
+      "lines": [
+        [
+          [
+            361.0,
+            454.0
+          ],
+          [
+            387.0,
+            454.0
+          ]
+        ],
+        [
+          [
+            375.0,
+            454.0
+          ],
+          [
+            385.0,
+            434.0
+          ]
+        ],
+        [
+          [
+            1547.0,
+            454.0
+          ],
+          [
+            1627.0,
+            454.0
+          ]
+        ]
+      ],
+      "dead_end": false,
+      "slow": false
+    },
+    {
+      "sensor": 26,
+      "name": "Buková throat, from line B",
+      "lines": [
+        [
+          [
+            361.0,
+            494.0
+          ],
+          [
+            387.0,
+            494.0
+          ]
+        ],
+        [
+          [
+            375.0,
+            494.0
+          ],
+          [
+            385.0,
+            514.0
+          ]
+        ],
+        [
+          [
+            1547.0,
+            494.0
+          ],
+          [
+            1627.0,
+            494.0
+          ]
+        ]
+      ],
+      "dead_end": false,
+      "slow": false
+    },
+    {
+      "sensor": 27,
+      "name": "",
+      "lines": [
+        [
+          [
+            127.0,
+            454.0
+          ],
+          [
+            207.0,
+            454.0
+          ]
+        ],
+        [
+          [
+            1390.0,
+            454.0
+          ],
+          [
+            1467.0,
+            454.0
+          ]
+        ]
+      ],
+      "dead_end": false,
+      "slow": false
+    },
+    {
+      "sensor": 28,
+      "name": "",
+      "lines": [
+        [
+          [
+            127.0,
+            494.0
+          ],
+          [
+            207.0,
+            494.0
+          ]
+        ],
+        [
+          [
+            1390.0,
+            494.0
+          ],
+          [
+            1467.0,
+            494.0
+          ]
+        ]
+      ],
+      "dead_end": false,
+      "slow": false
+    },
+    {
+      "sensor": 29,
+      "name": "",
+      "lines": [
+        [
+          [
+            749.0,
+            454.0
+          ],
+          [
+            829.0,
+            454.0
+          ]
+        ]
+      ],
+      "dead_end": false,
+      "slow": false
+    },
+    {
+      "sensor": 30,
+      "name": "",
+      "lines": [
+        [
+          [
+            749.0,
+            494.0
+          ],
+          [
+            829.0,
+            494.0
+          ]
+        ]
+      ],
+      "dead_end": false,
+      "slow": false
+    },
+    {
+      "sensor": 31,
+      "name": "",
+      "lines": [
+        [
+          [
+            590.0,
+            454.0
+          ],
+          [
+            749.0,
+            454.0
+          ]
+        ]
+      ],
+      "dead_end": false,
+      "slow": false
+    },
+    {
+      "sensor": 32,
+      "name": "",
+      "lines": [
+        [
+          [
+            590.0,
+            494.0
+          ],
+          [
+            749.0,
+            494.0
+          ]
+        ]
+      ],
+      "dead_end": false,
+      "slow": false
+    },
+    {
+      "sensor": 33,
+      "name": "",
+      "lines": [
+        [
+          [
+            1265.0,
+            494.0
+          ],
+          [
+            1390.0,
+            494.0
+          ]
+        ],
+        [
+          [
+            1277.0,
+            494.0
+          ],
+          [
+            1267.0,
+            514.0
+          ]
+        ],
+        [
+          [
+            1297.0,
+            494.0
+          ],
+          [
+            1287.0,
+            474.0
+          ]
+        ],
+        [
+          [
+            1317.0,
+            494.0
+          ],
+          [
+            1327.0,
+            474.0
+          ]
+        ]
+      ],
+      "dead_end": false,
+      "slow": false
+    },
+    {
+      "sensor": 34,
+      "name": "",
+      "lines": [
+        [
+          [
+            1244.0,
+            454.0
+          ],
+          [
+            1390.0,
+            454.0
+          ]
+        ],
+        [
+          [
+            1256.0,
+            454.0
+          ],
+          [
+            1246.0,
+            434.0
+          ]
+        ],
+        [
+          [
+            1277.0,
+            454.0
+          ],
+          [
+            1287.0,
+            474.0
+          ]
+        ],
+        [
+          [
+            1337.0,
+            454.0
+          ],
+          [
+            1327.0,
+            474.0
+          ]
+        ]
+      ],
+      "dead_end": false,
+      "slow": false
+    },
+    {
+      "sensor": 35,
+      "name": "Lipová 5aK",
+      "lines": [
+        [
+          [
+            1291.0,
+            374.0
+          ],
+          [
+            1386.0,
+            374.0
+          ]
+        ]
+      ],
+      "dead_end": true,
+      "slow": false
+    },
+    {
+      "sensor": 36,
+      "name": "Lipová 5bK",
+      "lines": [
+        [
+          [
+            1267.0,
+            354.0
+          ],
+          [
+            1277.0,
+            334.0
+          ],
+          [
+            1386.0,
+            334.0
+          ]
+        ]
+      ],
+      "dead_end": true,
+      "slow": false
+    },
+    {
+      "sensor": 37,
+      "name": "Lipová throat, to Dubová",
+      "lines": [
+        [
+          [
+            1163.0,
+            374.0
+          ],
+          [
+            1291.0,
+            374.0
+          ]
+        ],
+        [
+          [
+            1200.0,
+            414.0
+          ],
+          [
+            1291.0,
+            414.0
+          ]
+        ],
+        [
+          [
+            1196.0,
+            374.0
+          ],
+          [
+            1216.0,
+            414.0
+          ]
+        ],
+        [
+          [
+            1236.0,
+            414.0
+          ],
+          [
+            1246.0,
+            434.0
+          ]
+        ],
+        [
+          [
+            1257.0,
+            374.0
+          ],
+          [
+            1267.0,
+            354.0
+          ]
+        ],
+        [
+          [
+            1175.0,
+            374.0
+          ],
+          [
+            1185.0,
+            354.0
+          ]
+        ]
+      ],
+      "dead_end": false,
+      "slow": false
+    },
+    {
+      "sensor": 38,
+      "name": "crossover D",
+      "lines": [
+        [
+          [
+            1185.0,
+            354.0
+          ],
+          [
+            1222.0,
+            280.0
+          ]
+        ]
+      ],
+      "dead_end": false,
+      "slow": false
+    },
+    {
+      "sensor": 39,
+      "name": "Javorová 1",
+      "lines": [
+        [
+          [
+            1307.0,
+            75.0
+          ],
+          [
+            1317.0,
+            55.0
+          ],
+          [
+            1426.0,
+            55.0
+          ]
+        ]
+      ],
+      "dead_end": true,
+      "slow": false
+    },
+    {
+      "sensor": 40,
+      "name": "loop Lipová – Dubová",
+      "lines": [
+        [
+          [
+            1291.0,
+            414.0
+          ],
+          [
+            1419.0,
+            414.0
+          ],
+          [
+            1439.0,
+            394.0
+          ],
+          [
+            1439.0,
+            280.0
+          ],
+          [
+            1419.0,
+            260.0
+          ],
+          [
+            1190.0,
+            260.0
+          ]
+        ],
+        [
+          [
+            1232.0,
+            260.0
+          ],
+          [
+            1222.0,
+            280.0
+          ]
+        ]
+      ],
+      "dead_end": false,
+      "slow": false
+    }
+  ],
+  "switches": [
+    {
+      "address": 200,
+      "name": "Switch 1",
+      "symbols": [
+        {
+          "x": 855.0,
+          "y": 454.0,
+          "right": false,
+          "down": true,
+          "slanted": false
+        },
+        {
+          "x": 855.0,
+          "y": 494.0,
+          "right": false,
+          "down": false,
+          "slanted": false
+        },
+        {
+          "x": 835.0,
+          "y": 454.0,
+          "right": true,
+          "down": true,
+          "slanted": false
+        },
+        {
+          "x": 835.0,
+          "y": 494.0,
+          "right": true,
+          "down": false,
+          "slanted": false
+        }
+      ],
+      "sensors": [
+        15,
+        16
+      ],
+      "inverted": true
+    },
+    {
+      "address": 201,
+      "name": "Switch 2",
+      "symbols": [
+        {
+          "x": 915.0,
+          "y": 494.0,
+          "right": true,
+          "down": true,
+          "slanted": false
+        },
+        {
+          "x": 935.0,
+          "y": 534.0,
+          "right": false,
+          "down": false,
+          "slanted": false
+        }
+      ],
+      "sensors": [
+        16
+      ],
+      "inverted": true
+    },
+    {
+      "address": 202,
+      "name": "Switch 3",
+      "symbols": [
+        {
+          "x": 915.0,
+          "y": 454.0,
+          "right": true,
+          "down": false,
+          "slanted": false
+        }
+      ],
+      "sensors": [
+        15
+      ],
+      "inverted": true
+    },
+    {
+      "address": 203,
+      "name": "Switch 4",
+      "symbols": [
+        {
+          "x": 935.0,
+          "y": 414.0,
+          "right": true,
+          "down": true,
+          "slanted": true
+        }
+      ],
+      "sensors": [
+        15
+      ],
+      "inverted": false
+    },
+    {
+      "address": 204,
+      "name": "Switch 5",
+      "symbols": [
+        {
+          "x": 575.0,
+          "y": 494.0,
+          "right": false,
+          "down": true,
+          "slanted": false
+        }
+      ],
+      "sensors": [
+        2
+      ],
+      "inverted": true
+    },
+    {
+      "address": 205,
+      "name": "Switch 6",
+      "symbols": [
+        {
+          "x": 575.0,
+          "y": 454.0,
+          "right": false,
+          "down": false,
+          "slanted": false
+        }
+      ],
+      "sensors": [
+        1
+      ],
+      "inverted": true
+    },
+    {
+      "address": 206,
+      "name": "Switch 7",
+      "symbols": [
+        {
+          "x": 375.0,
+          "y": 454.0,
+          "right": true,
+          "down": false,
+          "slanted": false
+        }
+      ],
+      "sensors": [
+        25
+      ],
+      "inverted": true
+    },
+    {
+      "address": 207,
+      "name": "Switch 8",
+      "symbols": [
+        {
+          "x": 375.0,
+          "y": 494.0,
+          "right": true,
+          "down": true,
+          "slanted": false
+        }
+      ],
+      "sensors": [
+        26
+      ],
+      "inverted": true
+    },
+    {
+      "address": 208,
+      "name": "Switch 9",
+      "symbols": [
+        {
+          "x": 1317.0,
+          "y": 494.0,
+          "right": true,
+          "down": false,
+          "slanted": false
+        },
+        {
+          "x": 1337.0,
+          "y": 454.0,
+          "right": false,
+          "down": true,
+          "slanted": false
+        }
+      ],
+      "sensors": [
+        33,
+        34
+      ],
+      "inverted": true
+    },
+    {
+      "address": 209,
+      "name": "Switch 10",
+      "symbols": [
+        {
+          "x": 1277.0,
+          "y": 454.0,
+          "right": true,
+          "down": true,
+          "slanted": false
+        },
+        {
+          "x": 1297.0,
+          "y": 494.0,
+          "right": false,
+          "down": false,
+          "slanted": false
+        }
+      ],
+      "sensors": [
+        33,
+        34
+      ],
+      "inverted": false
+    },
+    {
+      "address": 210,
+      "name": "Switch 11",
+      "symbols": [
+        {
+          "x": 1256.0,
+          "y": 454.0,
+          "right": false,
+          "down": false,
+          "slanted": false
+        }
+      ],
+      "sensors": [
+        34
+      ],
+      "inverted": false
+    },
+    {
+      "address": 211,
+      "name": "Switch 12",
+      "symbols": [
+        {
+          "x": 1196.0,
+          "y": 374.0,
+          "right": true,
+          "down": true,
+          "slanted": false
+        }
+      ],
+      "sensors": [
+        37
+      ],
+      "inverted": true
+    },
+    {
+      "address": 212,
+      "name": "Switch 13",
+      "symbols": [
+        {
+          "x": 1257.0,
+          "y": 374.0,
+          "right": true,
+          "down": false,
+          "slanted": false
+        }
+      ],
+      "sensors": [
+        37
+      ],
+      "inverted": true
+    },
+    {
+      "address": 213,
+      "name": "Switch 14",
+      "symbols": [
+        {
+          "x": 1277.0,
+          "y": 494.0,
+          "right": false,
+          "down": true,
+          "slanted": false
+        }
+      ],
+      "sensors": [
+        33
+      ],
+      "inverted": false
+    },
+    {
+      "address": 214,
+      "name": "Switch 15",
+      "symbols": [
+        {
+          "x": 1236.0,
+          "y": 414.0,
+          "right": true,
+          "down": true,
+          "slanted": false
+        }
+      ],
+      "sensors": [
+        37
+      ],
+      "inverted": true
+    },
+    {
+      "address": 215,
+      "name": "Switch 16",
+      "symbols": [
+        {
+          "x": 1216.0,
+          "y": 414.0,
+          "right": false,
+          "down": false,
+          "slanted": false
+        }
+      ],
+      "sensors": [
+        37
+      ],
+      "inverted": false
+    },
+    {
+      "address": 216,
+      "name": "Switch 17",
+      "symbols": [
+        {
+          "x": 1175.0,
+          "y": 374.0,
+          "right": true,
+          "down": false,
+          "slanted": false
+        },
+        {
+          "x": 1232.0,
+          "y": 260.0,
+          "right": false,
+          "down": true,
+          "slanted": false
+        }
+      ],
+      "sensors": [
+        37,
+        40
+      ],
+      "inverted": true
+    },
+    {
+      "address": 217,
+      "name": "Switch 18",
+      "symbols": [
+        {
+          "x": 1056.0,
+          "y": 135.0,
+          "right": true,
+          "down": false,
+          "slanted": false
+        },
+        {
+          "x": 1076.0,
+          "y": 95.0,
+          "right": false,
+          "down": true,
+          "slanted": false
+        }
+      ],
+      "sensors": [
+        17
+      ],
+      "inverted": true
+    },
+    {
+      "address": 218,
+      "name": "Switch 19",
+      "symbols": [
+        {
+          "x": 875.0,
+          "y": 135.0,
+          "right": true,
+          "down": false,
+          "slanted": false
+        }
+      ],
+      "sensors": [
+        18
+      ],
+      "inverted": false
+    },
+    {
+      "address": 219,
+      "name": "Switch 20",
+      "symbols": [
+        {
+          "x": 1297.0,
+          "y": 95.0,
+          "right": true,
+          "down": false,
+          "slanted": false
+        }
+      ],
+      "sensors": [
+        17
+      ],
+      "inverted": true
+    },
+    {
+      "address": 220,
+      "name": "Switch 21",
+      "symbols": [
+        {
+          "x": 1398.0,
+          "y": 95.0,
+          "right": true,
+          "down": true,
+          "slanted": false
+        }
+      ],
+      "sensors": [
+        20
+      ],
+      "inverted": true
+    }
+  ],
+  "labels": [
+    {
+      "x": 474.0,
+      "y": 454.0,
+      "text": "1",
+      "kind": "track"
+    },
+    {
+      "x": 474.0,
+      "y": 414.0,
+      "text": "3",
+      "kind": "track"
+    },
+    {
+      "x": 473.0,
+      "y": 364.0,
+      "text": "BUKOVÁ",
+      "kind": "station"
+    },
+    {
+      "x": 474.0,
+      "y": 494.0,
+      "text": "2",
+      "kind": "track"
+    },
+    {
+      "x": 474.0,
+      "y": 534.0,
+      "text": "4",
+      "kind": "track"
+    },
+    {
+      "x": 1074.0,
+      "y": 331.0,
+      "text": "LIPOVÁ",
+      "kind": "station"
+    },
+    {
+      "x": 1345.0,
+      "y": 334.0,
+      "text": "5bK",
+      "kind": "track"
+    },
+    {
+      "x": 1345.0,
+      "y": 374.0,
+      "text": "5aK",
+      "kind": "track"
+    },
+    {
+      "x": 1081.0,
+      "y": 454.0,
+      "text": "1",
+      "kind": "track"
+    },
+    {
+      "x": 1081.0,
+      "y": 414.0,
+      "text": "3",
+      "kind": "track"
+    },
+    {
+      "x": 1081.0,
+      "y": 494.0,
+      "text": "2",
+      "kind": "track"
+    },
+    {
+      "x": 1081.0,
+      "y": 534.0,
+      "text": "4",
+      "kind": "track"
+    },
+    {
+      "x": 1080.0,
+      "y": 374.0,
+      "text": "5",
+      "kind": "track"
+    },
+    {
+      "x": 853.0,
+      "y": 534.0,
+      "text": "4K",
+      "kind": "track"
+    },
+    {
+      "x": 969.0,
+      "y": 95.0,
+      "text": "1",
+      "kind": "track"
+    },
+    {
+      "x": 969.0,
+      "y": 135.0,
+      "text": "2",
+      "kind": "track"
+    },
+    {
+      "x": 1137.0,
+      "y": 135.0,
+      "text": "2K",
+      "kind": "track"
+    },
+    {
+      "x": 972.0,
+      "y": 51.0,
+      "text": "DUBOVÁ",
+      "kind": "station"
+    },
+    {
+      "x": 1384.0,
+      "y": 55.0,
+      "text": "1",
+      "kind": "track"
+    },
+    {
+      "x": 1506.0,
+      "y": 135.0,
+      "text": "2bK",
+      "kind": "track"
+    },
+    {
+      "x": 1506.0,
+      "y": 95.0,
+      "text": "2aK",
+      "kind": "track"
+    },
+    {
+      "x": 1380.0,
+      "y": 20.0,
+      "text": "JAVOROVÁ",
+      "kind": "station"
+    },
+    {
+      "x": 1505.0,
+      "y": 59.0,
+      "text": "DEPOT",
+      "kind": "station"
+    },
+    {
+      "x": 704.0,
+      "y": 474.0,
+      "text": "Line A",
+      "kind": "direction"
+    },
+    {
+      "x": 1514.0,
+      "y": 474.0,
+      "text": "Line B",
+      "kind": "direction"
+    },
+    {
+      "x": 1478.0,
+      "y": 335.0,
+      "text": "Line C",
+      "kind": "direction"
+    },
+    {
+      "x": 1156.0,
+      "y": 315.0,
+      "text": "Line D",
+      "kind": "direction"
+    },
+    {
+      "x": 77.0,
+      "y": 471.0,
+      "text": "LIPOVÁ",
+      "kind": "direction"
+    },
+    {
+      "x": 1667.0,
+      "y": 471.0,
+      "text": "BUKOVÁ",
+      "kind": "direction"
+    },
+    {
+      "x": 1169.0,
+      "y": 66.0,
+      "text": "Line E",
+      "kind": "direction"
+    },
+    {
+      "x": 783.0,
+      "y": 187.0,
+      "text": "Line C",
+      "kind": "direction"
+    }
+  ],
+  "signals": [
+    {
+      "name": "Sig-1-D",
+      "x": 542.0,
+      "y": 414.0,
+      "left": false,
+      "shunting": false,
+      "stop": [
+        106,
+        false
+      ],
+      "proceed": {
+        "40_clear": [
+          106,
+          true
+        ],
+        "40_caution": [
+          107,
+          true
+        ],
+        "shunting": [
+          107,
+          false
+        ]
+      },
+      "distant": false
+    },
+    {
+      "name": "Sig-1-H",
+      "x": 412.0,
+      "y": 414.0,
+      "left": true,
+      "shunting": false,
+      "stop": [
+        114,
+        false
+      ],
+      "proceed": {
+        "40_clear": [
+          114,
+          true
+        ],
+        "40_caution": [
+          115,
+          true
+        ],
+        "shunting": [
+          115,
+          false
+        ]
+      },
+      "distant": false
+    },
+    {
+      "name": "Sig-1-C",
+      "x": 542.0,
+      "y": 454.0,
+      "left": false,
+      "shunting": false,
+      "stop": [
+        104,
+        false
+      ],
+      "proceed": {
+        "clear": [
+          104,
+          true
+        ],
+        "40_caution": [
+          105,
+          true
+        ],
+        "shunting": [
+          105,
+          false
+        ]
+      },
+      "distant": false
+    },
+    {
+      "name": "Sig-1-G",
+      "x": 412.0,
+      "y": 454.0,
+      "left": true,
+      "shunting": false,
+      "stop": [
+        112,
+        false
+      ],
+      "proceed": {
+        "clear": [
+          112,
+          true
+        ],
+        "40_caution": [
+          113,
+          true
+        ],
+        "shunting": [
+          113,
+          false
+        ]
+      },
+      "distant": false
+    },
+    {
+      "name": "Sig-1-B",
+      "x": 542.0,
+      "y": 494.0,
+      "left": false,
+      "shunting": false,
+      "stop": [
+        102,
+        false
+      ],
+      "proceed": {
+        "clear": [
+          102,
+          true
+        ],
+        "40_caution": [
+          103,
+          true
+        ],
+        "shunting": [
+          103,
+          false
+        ]
+      },
+      "distant": false
+    },
+    {
+      "name": "Sig-1-F",
+      "x": 412.0,
+      "y": 494.0,
+      "left": true,
+      "shunting": false,
+      "stop": [
+        110,
+        false
+      ],
+      "proceed": {
+        "clear": [
+          110,
+          true
+        ],
+        "40_caution": [
+          111,
+          true
+        ],
+        "shunting": [
+          111,
+          false
+        ]
+      },
+      "distant": false
+    },
+    {
+      "name": "Sig-1-E",
+      "x": 412.0,
+      "y": 534.0,
+      "left": true,
+      "shunting": false,
+      "stop": [
+        108,
+        false
+      ],
+      "proceed": {
+        "40_clear": [
+          108,
+          true
+        ],
+        "40_caution": [
+          109,
+          true
+        ],
+        "shunting": [
+          109,
+          false
+        ]
+      },
+      "distant": false
+    },
+    {
+      "name": "Sig-1-A",
+      "x": 542.0,
+      "y": 534.0,
+      "left": false,
+      "shunting": false,
+      "stop": [
+        100,
+        false
+      ],
+      "proceed": {
+        "40_clear": [
+          100,
+          true
+        ],
+        "40_caution": [
+          101,
+          true
+        ],
+        "shunting": [
+          101,
+          false
+        ]
+      },
+      "distant": false
+    },
+    {
+      "name": "Sig-3-B",
+      "x": 602.0,
+      "y": 454.0,
+      "left": true,
+      "shunting": false,
+      "stop": null,
+      "proceed": {},
+      "distant": true
+    },
+    {
+      "name": "Sig-3-A",
+      "x": 602.0,
+      "y": 494.0,
+      "left": true,
+      "shunting": false,
+      "stop": null,
+      "proceed": {},
+      "distant": true
+    },
+    {
+      "name": "Sig-3-E",
+      "x": 812.0,
+      "y": 494.0,
+      "left": false,
+      "shunting": false,
+      "stop": null,
+      "proceed": {},
+      "distant": true
+    },
+    {
+      "name": "Sig-3-F",
+      "x": 812.0,
+      "y": 454.0,
+      "left": false,
+      "shunting": false,
+      "stop": null,
+      "proceed": {},
+      "distant": true
+    },
+    {
+      "name": "Sig-3-H",
+      "x": 1402.0,
+      "y": 454.0,
+      "left": true,
+      "shunting": false,
+      "stop": null,
+      "proceed": {},
+      "distant": true
+    },
+    {
+      "name": "Sig-3-G",
+      "x": 1402.0,
+      "y": 494.0,
+      "left": true,
+      "shunting": false,
+      "stop": null,
+      "proceed": {},
+      "distant": true
+    },
+    {
+      "name": "Sig-3-C",
+      "x": 352.0,
+      "y": 494.0,
+      "left": false,
+      "shunting": false,
+      "stop": null,
+      "proceed": {},
+      "distant": true
+    },
+    {
+      "name": "Sig-3-D",
+      "x": 352.0,
+      "y": 454.0,
+      "left": false,
+      "shunting": false,
+      "stop": null,
+      "proceed": {},
+      "distant": true
+    },
+    {
+      "name": "Sig-2-D",
+      "x": 974.0,
+      "y": 414.0,
+      "left": true,
+      "shunting": false,
+      "stop": [
+        136,
+        false
+      ],
+      "proceed": {
+        "40_clear": [
+          136,
+          true
+        ],
+        "40_caution": [
+          137,
+          true
+        ],
+        "shunting": [
+          137,
+          false
+        ]
+      },
+      "distant": false
+    },
+    {
+      "name": "Sig-2-C",
+      "x": 974.0,
+      "y": 454.0,
+      "left": true,
+      "shunting": false,
+      "stop": [
+        133,
+        false
+      ],
+      "proceed": {
+        "clear": [
+          133,
+          true
+        ],
+        "caution": [
+          135,
+          false
+        ],
+        "40_clear": [
+          134,
+          true
+        ],
+        "40_caution": [
+          135,
+          true
+        ],
+        "shunting": [
+          134,
+          false
+        ]
+      },
+      "distant": false
+    },
+    {
+      "name": "Sig-2-B",
+      "x": 974.0,
+      "y": 494.0,
+      "left": true,
+      "shunting": false,
+      "stop": [
+        130,
+        false
+      ],
+      "proceed": {
+        "clear": [
+          130,
+          true
+        ],
+        "caution": [
+          132,
+          false
+        ],
+        "40_clear": [
+          131,
+          true
+        ],
+        "40_caution": [
+          132,
+          true
+        ],
+        "shunting": [
+          131,
+          false
+        ]
+      },
+      "distant": false
+    },
+    {
+      "name": "Sig-2-A",
+      "x": 974.0,
+      "y": 534.0,
+      "left": true,
+      "shunting": false,
+      "stop": [
+        128,
+        false
+      ],
+      "proceed": {
+        "40_clear": [
+          128,
+          true
+        ],
+        "40_caution": [
+          129,
+          true
+        ],
+        "shunting": [
+          129,
+          false
+        ]
+      },
+      "distant": false
+    },
+    {
+      "name": "Sig-2-E",
+      "x": 974.0,
+      "y": 374.0,
+      "left": true,
+      "shunting": false,
+      "stop": [
+        138,
+        false
+      ],
+      "proceed": {
+        "40_clear": [
+          138,
+          true
+        ],
+        "40_caution": [
+          139,
+          true
+        ],
+        "shunting": [
+          139,
+          false
+        ]
+      },
+      "distant": false
+    },
+    {
+      "name": "Sig-2-J",
+      "x": 1156.0,
+      "y": 374.0,
+      "left": false,
+      "shunting": false,
+      "stop": [
+        151,
+        false
+      ],
+      "proceed": {
+        "40_clear": [
+          151,
+          true
+        ],
+        "40_caution": [
+          152,
+          true
+        ],
+        "40_expect_40": [
+          153,
+          false
+        ],
+        "shunting": [
+          152,
+          false
+        ]
+      },
+      "distant": false
+    },
+    {
+      "name": "Sig-2-I",
+      "x": 1156.0,
+      "y": 414.0,
+      "left": false,
+      "shunting": false,
+      "stop": [
+        148,
+        false
+      ],
+      "proceed": {
+        "clear": [
+          148,
+          true
+        ],
+        "caution": [
+          150,
+          false
+        ],
+        "40_clear": [
+          149,
+          true
+        ],
+        "40_caution": [
+          150,
+          true
+        ],
+        "shunting": [
+          149,
+          false
+        ]
+      },
+      "distant": false
+    },
+    {
+      "name": "Sig-2-H",
+      "x": 1205.0,
+      "y": 454.0,
+      "left": false,
+      "shunting": false,
+      "stop": [
+        145,
+        false
+      ],
+      "proceed": {
+        "clear": [
+          145,
+          true
+        ],
+        "caution": [
+          147,
+          false
+        ],
+        "40_clear": [
+          146,
+          true
+        ],
+        "40_caution": [
+          147,
+          true
+        ],
+        "shunting": [
+          146,
+          false
+        ]
+      },
+      "distant": false
+    },
+    {
+      "name": "Sig-2-G",
+      "x": 1205.0,
+      "y": 494.0,
+      "left": false,
+      "shunting": false,
+      "stop": [
+        142,
+        false
+      ],
+      "proceed": {
+        "clear": [
+          142,
+          true
+        ],
+        "caution": [
+          144,
+          false
+        ],
+        "40_clear": [
+          143,
+          true
+        ],
+        "40_caution": [
+          144,
+          true
+        ],
+        "shunting": [
+          143,
+          false
+        ]
+      },
+      "distant": false
+    },
+    {
+      "name": "Sig-2-F",
+      "x": 1205.0,
+      "y": 534.0,
+      "left": false,
+      "shunting": false,
+      "stop": [
+        140,
+        false
+      ],
+      "proceed": {
+        "40_clear": [
+          140,
+          true
+        ],
+        "40_caution": [
+          141,
+          true
+        ],
+        "shunting": [
+          141,
+          false
+        ]
+      },
+      "distant": false
+    },
+    {
+      "name": "Sig-2-K",
+      "x": 906.0,
+      "y": 534.0,
+      "left": false,
+      "shunting": true,
+      "stop": [
+        154,
+        false
+      ],
+      "proceed": {
+        "shunting": [
+          154,
+          true
+        ]
+      },
+      "distant": false
+    },
+    {
+      "name": "Sig-2-M",
+      "x": 1298.0,
+      "y": 334.0,
+      "left": true,
+      "shunting": true,
+      "stop": [
+        156,
+        false
+      ],
+      "proceed": {
+        "shunting": [
+          156,
+          true
+        ]
+      },
+      "distant": false
+    },
+    {
+      "name": "Sig-2-L",
+      "x": 1298.0,
+      "y": 374.0,
+      "left": true,
+      "shunting": true,
+      "stop": [
+        155,
+        false
+      ],
+      "proceed": {
+        "shunting": [
+          155,
+          true
+        ]
+      },
+      "distant": false
+    },
+    {
+      "name": "Sig-1-P",
+      "x": 1202.0,
+      "y": 260.0,
+      "left": true,
+      "shunting": false,
+      "stop": [
+        127,
+        false
+      ],
+      "proceed": {
+        "clear": [
+          127,
+          true
+        ],
+        "caution": [
+          127,
+          true
+        ],
+        "expect_40": [
+          127,
+          true
+        ]
+      },
+      "distant": false
+    },
+    {
+      "name": "Sig-1-M",
+      "x": 1097.0,
+      "y": 135.0,
+      "left": true,
+      "shunting": true,
+      "stop": [
+        124,
+        false
+      ],
+      "proceed": {
+        "shunting": [
+          124,
+          true
+        ]
+      },
+      "distant": false
+    },
+    {
+      "name": "Sig-1-I",
+      "x": 918.0,
+      "y": 135.0,
+      "left": true,
+      "shunting": false,
+      "stop": [
+        116,
+        false
+      ],
+      "proceed": {
+        "40_clear": [
+          116,
+          true
+        ],
+        "40_caution": [
+          117,
+          true
+        ]
+      },
+      "distant": false
+    },
+    {
+      "name": "Sig-1-J",
+      "x": 918.0,
+      "y": 95.0,
+      "left": true,
+      "shunting": false,
+      "stop": [
+        118,
+        false
+      ],
+      "proceed": {
+        "40_clear": [
+          118,
+          true
+        ],
+        "40_caution": [
+          119,
+          true
+        ]
+      },
+      "distant": false
+    },
+    {
+      "name": "Sig-1-K",
+      "x": 1028.0,
+      "y": 135.0,
+      "left": false,
+      "shunting": false,
+      "stop": [
+        120,
+        false
+      ],
+      "proceed": {
+        "40_clear": [
+          120,
+          true
+        ],
+        "40_caution": [
+          121,
+          true
+        ],
+        "40_expect_40": [
+          121,
+          true
+        ]
+      },
+      "distant": false
+    },
+    {
+      "name": "Sig-1-L",
+      "x": 1028.0,
+      "y": 95.0,
+      "left": false,
+      "shunting": false,
+      "stop": [
+        122,
+        false
+      ],
+      "proceed": {
+        "clear": [
+          122,
+          true
+        ],
+        "40_caution": [
+          123,
+          true
+        ]
+      },
+      "distant": false
+    },
+    {
+      "name": "Sig-1-N",
+      "x": 1338.0,
+      "y": 55.0,
+      "left": true,
+      "shunting": false,
+      "stop": [
+        125,
+        false
+      ],
+      "proceed": {
+        "clear": [
+          125,
+          true
+        ],
+        "caution": [
+          125,
+          true
+        ],
+        "40_clear": [
+          125,
+          true
+        ],
+        "40_caution": [
+          125,
+          true
+        ]
+      },
+      "distant": false
+    },
+    {
+      "name": "Sig-2-P",
+      "x": 1459.0,
+      "y": 135.0,
+      "left": true,
+      "shunting": true,
+      "stop": [
+        161,
+        false
+      ],
+      "proceed": {
+        "shunting": [
+          161,
+          true
+        ]
+      },
+      "distant": false
+    },
+    {
+      "name": "Sig-1-O",
+      "x": 1459.0,
+      "y": 95.0,
+      "left": true,
+      "shunting": true,
+      "stop": [
+        126,
+        false
+      ],
+      "proceed": {
+        "shunting": [
+          126,
+          true
+        ]
+      },
+      "distant": false
+    },
+    {
+      "name": "Sig-2-O",
+      "x": 1338.0,
+      "y": 95.0,
+      "left": true,
+      "shunting": false,
+      "stop": [
+        159,
+        false
+      ],
+      "proceed": {
+        "40_clear": [
+          159,
+          true
+        ],
+        "40_caution": [
+          160,
+          false
+        ]
+      },
+      "distant": false
+    },
+    {
+      "name": "Sig-2-N",
+      "x": 1298.0,
+      "y": 414.0,
+      "left": true,
+      "shunting": false,
+      "stop": [
+        157,
+        false
+      ],
+      "proceed": {
+        "clear": [
+          157,
+          true
+        ],
+        "40_clear": [
+          158,
+          true
+        ],
+        "40_caution": [
+          158,
+          false
+        ],
+        "40_expect_40": [
+          158,
+          true
+        ]
+      },
+      "distant": false
+    },
+    {
+      "name": "Sig-3-I",
+      "x": 1177.0,
+      "y": 260.0,
+      "left": false,
+      "shunting": false,
+      "stop": null,
+      "proceed": {},
+      "distant": false
+    },
+    {
+      "name": "Sig-3-J",
+      "x": 1264.0,
+      "y": 95.0,
+      "left": false,
+      "shunting": false,
+      "stop": null,
+      "proceed": {},
+      "distant": false
+    },
+    {
+      "name": "Sig-3-K",
+      "x": 1113.0,
+      "y": 95.0,
+      "left": true,
+      "shunting": false,
+      "stop": null,
+      "proceed": {},
+      "distant": false
+    }
+  ],
+  "lights": [
+    {
+      "address": 221,
+      "name": "Lipová A",
+      "inverted": false
+    },
+    {
+      "address": 222,
+      "name": "Lipová B",
+      "inverted": false
+    },
+    {
+      "address": 223,
+      "name": "Dubová, Javorová",
+      "inverted": false
+    },
+    {
+      "address": 224,
+      "name": "Buková",
+      "inverted": false
+    },
+    {
+      "address": 225,
+      "name": "Track lights",
+      "inverted": false
+    },
+    {
+      "address": 226,
+      "name": "Street lights",
+      "inverted": false
+    }
+  ],
+  "locomotives": [
+    {
+      "address": 18,
+      "name": "Train 18",
+      "functions": [
+        "Lights",
+        "Engine sound",
+        "Horn 3 x",
+        "Long horn",
+        "Conductor's signal",
+        "Couple / Uncouple",
+        "Shunting",
+        "Squeal in curves",
+        "Compressor"
+      ]
+    },
+    {
+      "address": 5,
+      "name": "Train 5",
+      "functions": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "address": 14,
+      "name": "Train 14",
+      "functions": [
+        "Front lights",
+        "Rear lights",
+        "High beam",
+        "Interior lights",
+        "Both lights white",
+        "Transparent",
+        "Cab light",
+        "Toilet light",
+        ""
+      ]
+    },
+    {
+      "address": 10,
+      "name": "Train 10",
+      "functions": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "address": 17,
+      "name": "Train 17",
+      "functions": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "address": 11,
+      "name": "Train 11",
+      "functions": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "address": 12,
+      "name": "Train 12",
+      "functions": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "address": 1,
+      "name": "Train 1",
+      "functions": [
+        "Lights",
+        "Shunting",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "address": 13,
+      "name": "Train 13",
+      "functions": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "address": 6,
+      "name": "Train 6",
+      "functions": [
+        "Lights",
+        "",
+        "",
+        "",
+        "Shunting",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "address": 15,
+      "name": "Train 15",
+      "functions": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "address": 16,
+      "name": "Train 16",
+      "functions": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "address": 9,
+      "name": "Train 9",
+      "functions": [
+        "Lights",
+        "Interior lights",
+        "",
+        "",
+        "Shunting",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "address": 3,
+      "name": "Train 3",
+      "functions": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "address": 2,
+      "name": "Train 2",
+      "functions": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "address": 7,
+      "name": "Train 7",
+      "functions": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    }
+  ],
+  "trains": [
+    {
+      "address": 18,
+      "stops": [
+        {
+          "tracks": [
+            {
+              "sensor": 36,
+              "time": 0.3
+            }
+          ],
+          "departure": "left",
+          "wait": 0.0
+        },
+        {
+          "tracks": [
+            {
+              "sensor": 7,
+              "time": 1.0
+            }
+          ],
+          "departure": "right",
+          "wait": 0.0
+        },
+        {
+          "tracks": [
+            {
+              "sensor": 13,
+              "time": 1.6
+            }
+          ],
+          "departure": "right",
+          "wait": 10.0
+        },
+        {
+          "tracks": [
+            {
+              "sensor": 39,
+              "time": 2.0
+            }
+          ],
+          "departure": "left",
+          "wait": 10.0
+        },
+        {
+          "tracks": [
+            {
+              "sensor": 14,
+              "time": 1.5
+            }
+          ],
+          "departure": "left",
+          "wait": 10.0
+        },
+        {
+          "tracks": [
+            {
+              "sensor": 7,
+              "time": 1.0
+            }
+          ],
+          "departure": "right",
+          "wait": 10.0
+        }
+      ],
+      "forward": true,
+      "station_speed": 60,
+      "line_speed": 90,
+      "functions": [
+        0,
+        1
+      ],
+      "give_way": 0,
+      "every": 60
+    },
+    {
+      "address": 5,
+      "stops": [
+        {
+          "tracks": [
+            {
+              "sensor": 10,
+              "time": 6.5
+            }
+          ],
+          "departure": "right",
+          "wait": 10.0
+        },
+        {
+          "tracks": [
+            {
+              "sensor": 5,
+              "time": 8.0
+            },
+            {
+              "sensor": 6,
+              "time": 8.0
+            },
+            {
+              "sensor": 7,
+              "time": 6.5
+            },
+            {
+              "sensor": 4,
+              "time": 8.0
+            },
+            {
+              "sensor": 3,
+              "time": 7.0
+            }
+          ],
+          "departure": "right",
+          "wait": 10.0
+        }
+      ],
+      "forward": true,
+      "station_speed": 40,
+      "line_speed": 70,
+      "functions": [
+        0
+      ],
+      "give_way": 0,
+      "every": 60
+    },
+    {
+      "address": 14,
+      "stops": [
+        {
+          "tracks": [
+            {
+              "sensor": 8,
+              "time": 2.5
+            }
+          ],
+          "departure": "right",
+          "wait": 0.0
+        },
+        {
+          "tracks": [
+            {
+              "sensor": 3,
+              "time": 7.0
+            }
+          ],
+          "departure": "left",
+          "wait": 0.0
+        },
+        {
+          "tracks": [
+            {
+              "sensor": 12,
+              "time": 4.0
+            },
+            {
+              "sensor": 11,
+              "time": 4.0
+            }
+          ],
+          "departure": "left",
+          "wait": 10.0
+        },
+        {
+          "tracks": [
+            {
+              "sensor": 3,
+              "time": 5.0
+            }
+          ],
+          "departure": "left",
+          "wait": 10.0
+        }
+      ],
+      "forward": false,
+      "station_speed": 30,
+      "line_speed": 45,
+      "functions": [
+        0,
+        1,
+        3,
+        5,
+        6
+      ],
+      "give_way": 0,
+      "every": 60
+    },
+    {
+      "address": 10,
+      "stops": [
+        {
+          "tracks": [
+            {
+              "sensor": 12,
+              "time": 4.6
+            }
+          ],
+          "departure": "left",
+          "wait": 10.0
+        },
+        {
+          "tracks": [
+            {
+              "sensor": 4,
+              "time": 5.5
+            },
+            {
+              "sensor": 3,
+              "time": 4.5
+            },
+            {
+              "sensor": 6,
+              "time": 6.0
+            },
+            {
+              "sensor": 7,
+              "time": 3.5
+            },
+            {
+              "sensor": 5,
+              "time": 8.5
+            }
+          ],
+          "departure": "left",
+          "wait": 10.0
+        }
+      ],
+      "forward": true,
+      "station_speed": 30,
+      "line_speed": 45,
+      "functions": [
+        0
+      ],
+      "give_way": 0,
+      "every": 60
+    },
+    {
+      "address": 17,
+      "stops": [
+        {
+          "tracks": [
+            {
+              "sensor": 6,
+              "time": 7.5
+            }
+          ],
+          "departure": "left",
+          "wait": 10.0
+        },
+        {
+          "tracks": [
+            {
+              "sensor": 11,
+              "time": 6.6
+            }
+          ],
+          "departure": "left",
+          "wait": 10.0
+        }
+      ],
+      "forward": false,
+      "station_speed": 60,
+      "line_speed": 100,
+      "functions": [
+        0
+      ],
+      "give_way": 4,
+      "every": 60
+    },
+    {
+      "address": 11,
+      "stops": [
+        {
+          "tracks": [
+            {
+              "sensor": 5,
+              "time": 10.9
+            }
+          ],
+          "departure": "left",
+          "wait": 10.0
+        },
+        {
+          "tracks": [
+            {
+              "sensor": 11,
+              "time": 6.6
+            }
+          ],
+          "departure": "left",
+          "wait": 10.0
+        }
+      ],
+      "forward": false,
+      "station_speed": 40,
+      "line_speed": 65,
+      "functions": [
+        0
+      ],
+      "give_way": 4,
+      "every": 60
+    },
+    {
+      "address": 12,
+      "stops": [
+        {
+          "tracks": [
+            {
+              "sensor": 5,
+              "time": 10.9
+            }
+          ],
+          "departure": "left",
+          "wait": 10.0
+        },
+        {
+          "tracks": [
+            {
+              "sensor": 11,
+              "time": 6.6
+            }
+          ],
+          "departure": "left",
+          "wait": 10.0
+        }
+      ],
+      "forward": false,
+      "station_speed": 40,
+      "line_speed": 65,
+      "functions": [
+        0
+      ],
+      "give_way": 4,
+      "every": 60
+    },
+    {
+      "address": 1,
+      "stops": [
+        {
+          "tracks": [
+            {
+              "sensor": 39,
+              "time": 2.4
+            }
+          ],
+          "departure": "left",
+          "wait": 10.0
+        },
+        {
+          "tracks": [
+            {
+              "sensor": 14,
+              "time": 2.2
+            },
+            {
+              "sensor": 13,
+              "time": 2.4
+            }
+          ],
+          "departure": "left",
+          "wait": 10.0
+        },
+        {
+          "tracks": [
+            {
+              "sensor": 6,
+              "time": 4.2
+            }
+          ],
+          "departure": "left",
+          "wait": 10.0
+        },
+        {
+          "tracks": [
+            {
+              "sensor": 12,
+              "time": 4.5
+            },
+            {
+              "sensor": 11,
+              "time": 4.5
+            }
+          ],
+          "departure": "left",
+          "wait": 10.0
+        },
+        {
+          "tracks": [
+            {
+              "sensor": 6,
+              "time": 4.2
+            }
+          ],
+          "departure": "right",
+          "wait": 10.0
+        },
+        {
+          "tracks": [
+            {
+              "sensor": 13,
+              "time": 2.9
+            },
+            {
+              "sensor": 14,
+              "time": 3.0
+            }
+          ],
+          "departure": "right",
+          "wait": 10.0
+        }
+      ],
+      "forward": false,
+      "station_speed": 60,
+      "line_speed": 80,
+      "functions": [
+        0
+      ],
+      "give_way": 0,
+      "every": 60
+    },
+    {
+      "address": 13,
+      "stops": [
+        {
+          "tracks": [
+            {
+              "sensor": 9,
+              "time": 8.0
+            }
+          ],
+          "departure": "right",
+          "wait": 10.0
+        },
+        {
+          "tracks": [
+            {
+              "sensor": 5,
+              "time": 9.0
+            },
+            {
+              "sensor": 6,
+              "time": 6.0
+            },
+            {
+              "sensor": 4,
+              "time": 6.0
+            },
+            {
+              "sensor": 3,
+              "time": 8.0
+            }
+          ],
+          "departure": "right",
+          "wait": 10.0
+        }
+      ],
+      "forward": true,
+      "station_speed": 50,
+      "line_speed": 60,
+      "functions": [
+        0
+      ],
+      "give_way": 0,
+      "every": 60
+    },
+    {
+      "address": 6,
+      "stops": [
+        {
+          "tracks": [
+            {
+              "sensor": 12,
+              "time": 7.5
+            }
+          ],
+          "departure": "left",
+          "wait": 10.0
+        },
+        {
+          "tracks": [
+            {
+              "sensor": 4,
+              "time": 11.0
+            },
+            {
+              "sensor": 3,
+              "time": 10.3
+            },
+            {
+              "sensor": 6,
+              "time": 8.7
+            },
+            {
+              "sensor": 7,
+              "time": 6.8
+            },
+            {
+              "sensor": 5,
+              "time": 10.8
+            }
+          ],
+          "departure": "left",
+          "wait": 10.0
+        }
+      ],
+      "forward": false,
+      "station_speed": 30,
+      "line_speed": 70,
+      "functions": [
+        0
+      ],
+      "give_way": 0,
+      "every": 60
+    },
+    {
+      "address": 15,
+      "stops": [
+        {
+          "tracks": [
+            {
+              "sensor": 39,
+              "time": 3.0
+            }
+          ],
+          "departure": "left",
+          "wait": 10.0
+        },
+        {
+          "tracks": [
+            {
+              "sensor": 14,
+              "time": 2.2
+            },
+            {
+              "sensor": 13,
+              "time": 2.2
+            }
+          ],
+          "departure": "left",
+          "wait": 10.0
+        },
+        {
+          "tracks": [
+            {
+              "sensor": 6,
+              "time": 3.0
+            },
+            {
+              "sensor": 7,
+              "time": 2.0
+            }
+          ],
+          "departure": "left",
+          "wait": 10.0
+        },
+        {
+          "tracks": [
+            {
+              "sensor": 12,
+              "time": 2.5
+            },
+            {
+              "sensor": 11,
+              "time": 2.5
+            }
+          ],
+          "departure": "left",
+          "wait": 10.0
+        },
+        {
+          "tracks": [
+            {
+              "sensor": 6,
+              "time": 3.0
+            },
+            {
+              "sensor": 7,
+              "time": 2.0
+            }
+          ],
+          "departure": "right",
+          "wait": 10.0
+        },
+        {
+          "tracks": [
+            {
+              "sensor": 13,
+              "time": 3.0
+            },
+            {
+              "sensor": 14,
+              "time": 3.0
+            }
+          ],
+          "departure": "right",
+          "wait": 10.0
+        }
+      ],
+      "forward": true,
+      "station_speed": 50,
+      "line_speed": 65,
+      "functions": [
+        0,
+        1,
+        3,
+        5,
+        6
+      ],
+      "give_way": 0,
+      "every": 60
+    },
+    {
+      "address": 16,
+      "stops": [
+        {
+          "tracks": [
+            {
+              "sensor": 3,
+              "time": 8.5
+            }
+          ],
+          "departure": "right",
+          "wait": 10.0
+        },
+        {
+          "tracks": [
+            {
+              "sensor": 10,
+              "time": 7.0
+            },
+            {
+              "sensor": 9,
+              "time": 9.5
+            }
+          ],
+          "departure": "right",
+          "wait": 10.0
+        }
+      ],
+      "forward": false,
+      "station_speed": 40,
+      "line_speed": 55,
+      "functions": [
+        0
+      ],
+      "give_way": 0,
+      "every": 60
+    },
+    {
+      "address": 9,
+      "stops": [
+        {
+          "tracks": [
+            {
+              "sensor": 35,
+              "time": 2.2
+            }
+          ],
+          "departure": "left",
+          "wait": 0.0
+        },
+        {
+          "tracks": [
+            {
+              "sensor": 7,
+              "time": 2.2
+            }
+          ],
+          "departure": "right",
+          "wait": 0.0
+        },
+        {
+          "tracks": [
+            {
+              "sensor": 13,
+              "time": 3.7
+            }
+          ],
+          "departure": "right",
+          "wait": 10.0
+        },
+        {
+          "tracks": [
+            {
+              "sensor": 39,
+              "time": 4.4
+            }
+          ],
+          "departure": "left",
+          "wait": 10.0
+        },
+        {
+          "tracks": [
+            {
+              "sensor": 14,
+              "time": 3.3
+            }
+          ],
+          "departure": "left",
+          "wait": 10.0
+        },
+        {
+          "tracks": [
+            {
+              "sensor": 7,
+              "time": 3.0
+            }
+          ],
+          "departure": "right",
+          "wait": 10.0
+        }
+      ],
+      "forward": false,
+      "station_speed": 35,
+      "line_speed": 50,
+      "functions": [
+        0,
+        1
+      ],
+      "give_way": 0,
+      "every": 60
+    },
+    {
+      "address": 3,
+      "stops": [
+        {
+          "tracks": [
+            {
+              "sensor": 36,
+              "time": 1.5
+            }
+          ],
+          "departure": "left",
+          "wait": 0.0
+        },
+        {
+          "tracks": [
+            {
+              "sensor": 7,
+              "time": 3.0
+            }
+          ],
+          "departure": "right",
+          "wait": 0.0
+        },
+        {
+          "tracks": [
+            {
+              "sensor": 13,
+              "time": 2.6
+            }
+          ],
+          "departure": "right",
+          "wait": 10.0
+        },
+        {
+          "tracks": [
+            {
+              "sensor": 39,
+              "time": 3.4
+            }
+          ],
+          "departure": "left",
+          "wait": 10.0
+        },
+        {
+          "tracks": [
+            {
+              "sensor": 14,
+              "time": 2.5
+            }
+          ],
+          "departure": "left",
+          "wait": 10.0
+        },
+        {
+          "tracks": [
+            {
+              "sensor": 7,
+              "time": 3.0
+            }
+          ],
+          "departure": "right",
+          "wait": 10.0
+        }
+      ],
+      "forward": false,
+      "station_speed": 75,
+      "line_speed": 95,
+      "functions": [
+        0,
+        1
+      ],
+      "give_way": 0,
+      "every": 60
+    },
+    {
+      "address": 2,
+      "stops": [
+        {
+          "tracks": [
+            {
+              "sensor": 4,
+              "time": 9.1
+            }
+          ],
+          "departure": "right",
+          "wait": 10.0
+        },
+        {
+          "tracks": [
+            {
+              "sensor": 10,
+              "time": 8.7
+            },
+            {
+              "sensor": 9,
+              "time": 9.7
+            }
+          ],
+          "departure": "right",
+          "wait": 10.0
+        }
+      ],
+      "forward": false,
+      "station_speed": 40,
+      "line_speed": 60,
+      "functions": [
+        0
+      ],
+      "give_way": 0,
+      "every": 60
+    },
+    {
+      "address": 7,
+      "stops": [
+        {
+          "tracks": [
+            {
+              "sensor": 4,
+              "time": 4.5
+            }
+          ],
+          "departure": "right",
+          "wait": 10.0
+        },
+        {
+          "tracks": [
+            {
+              "sensor": 10,
+              "time": 2.0
+            },
+            {
+              "sensor": 9,
+              "time": 2.5
+            }
+          ],
+          "departure": "right",
+          "wait": 10.0
+        }
+      ],
+      "forward": false,
+      "station_speed": 25,
+      "line_speed": 35,
+      "functions": [
+        0
+      ],
+      "give_way": 0,
+      "every": 60
+    }
+  ]
+}

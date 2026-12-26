@@ -1,0 +1,5 @@
+/target
+*.lnlog
+.DS_Store
+# notes about the work, only on the computer of the author
+/CLAUDE.md

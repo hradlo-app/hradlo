@@ -1,0 +1,54 @@
+/* The first page of the website, in all languages */
+:root{color-scheme:light dark;--bg:#fff;--ink:#2b2f33;--soft:#5b6167;--line:#e6e3df;--panel:#f7f6f4;--accent:#ff5200;--dark:#2b2f33;--on-dark:#fff;--glow:#ffd9c7;
+  font-family:ui-rounded,"SF Pro Rounded","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif}
+@media(prefers-color-scheme:dark){:root{--bg:#131517;--ink:#eceef0;--soft:#a7adb3;--line:#2c3034;--panel:#1a1d20;--dark:#eceef0;--on-dark:#131517;--glow:#3a1d10}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-size:18px;line-height:1.55}
+a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}a:hover{color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:6px}
+h1,h2{margin:0;font-weight:700;letter-spacing:-.025em;line-height:1.08;text-wrap:balance}
+em{color:var(--accent);font-style:normal}
+p{margin:0;text-wrap:pretty}
+.wide{width:min(1120px,100% - 40px);margin-inline:auto}
+
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;padding:20px 0;font-size:16px}
+.top a{text-decoration:none}.top .name{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700}.top .name svg{width:34px;height:34px}.top .github{width:18px;height:18px;margin-right:7px;vertical-align:-3px}
+.top .languages{display:flex;gap:16px;margin-left:auto}.top [aria-current]{color:var(--accent)}
+
+.hero{padding:76px 0 90px;text-align:center;background:radial-gradient(ellipse 620px 420px at 50% 62%,var(--glow),transparent)}
+/* the longest German word fits a phone */
+.hero h1{font-size:min(76px,max(6.6vw,min(40px,9vw)))}
+.hero p{max-width:33em;margin:26px auto 0;color:var(--soft);font-size:clamp(18px,2vw,21px)}
+.buttons{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;margin:34px 0 16px}
+.button{padding:13px 32px;border-radius:14px;background:var(--dark);color:var(--on-dark);font-size:19px;font-weight:600;text-decoration:none}
+.button:hover{color:var(--on-dark);filter:brightness(1.12)}.button.main,.button.main:hover{background:var(--accent);color:#140700}
+.hero .free{margin-top:0;font-size:16px}
+.frame{margin-top:54px;padding:12px;border:1px solid var(--line);border-radius:26px;background:var(--bg)}
+video{display:block;width:100%;height:auto;aspect-ratio:16/10;border-radius:15px;background:#000}
+
+section{padding:64px 0}
+h2{font-size:clamp(30px,4vw,46px)}
+section>.wide>p,.words p{max-width:35em;margin-top:18px;color:var(--soft)}
+.pair{display:grid;grid-template-columns:5fr 6fr;gap:56px;align-items:center}.pair.back{grid-template-columns:6fr 5fr}.pair.back .words{order:2}
+.pair img,.looks img{display:block;width:100%;height:auto;border-radius:16px}
+
+/* four looks: the chosen one is as wide as the page */
+.looks{margin-top:34px}
+.looks input{position:absolute;opacity:0}
+.looks label{display:inline-block;margin:0 8px 18px 0;padding:8px 18px;border:1px solid var(--line);border-radius:11px;font-size:17px;cursor:pointer}
+.looks input:checked+label{border-color:var(--accent);background:var(--accent);color:#140700}
+.looks input:focus-visible+label{outline:3px solid var(--accent);outline-offset:3px}
+.looks img{display:none}
+.looks:has(#jop:checked) .jop,.looks:has(#desk:checked) .desk,.looks:has(#estw:checked) .estw,.looks:has(#iecc:checked) .iecc{display:block}
+
+.more{columns:2;column-gap:56px;margin:30px 0 0;padding:0;list-style:none}
+.more li{padding:13px 0;border-top:1px solid var(--line);break-inside:avoid}
+.quiet{background:var(--panel)}
+table{width:100%;margin-top:30px;border-collapse:collapse}td{padding:14px 16px 14px 0;border-top:1px solid var(--line)}td:last-child{padding-right:0;text-align:right}td a{font-weight:600}
+td+td{color:var(--soft)}td+td a{color:var(--ink)}
+.quiet p+p{margin-top:12px}
+footer{padding:34px 0 50px;border-top:1px solid var(--line);color:var(--soft);font-size:16px}footer .wide{display:flex;flex-wrap:wrap;gap:10px 28px}
+
+@media(max-width:800px){.hero{padding:44px 0 60px}.pair,.pair.back{grid-template-columns:1fr;gap:28px}.pair.back .words{order:0}.more{columns:1}section{padding:44px 0}.frame{margin-top:38px;padding:6px;border-radius:18px}video{border-radius:12px}.top .languages{margin-left:0}td{padding-right:8px;overflow-wrap:anywhere}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
