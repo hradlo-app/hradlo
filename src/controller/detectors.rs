@@ -9,6 +9,10 @@
 //! even when it is on already. The program therefore sends it right after connecting. If
 //! that does not help and nothing runs, the power is really turned off for a moment, once
 //! after every connecting.
+//!
+//! Single messages get lost on real layouts. A train then disappears although its section
+//! sees it, or an empty section looks occupied for ever. So a section with a doubt is asked
+//! about once more, see [`Controller::ask_about`].
 
 use crate::lang::pick;
 use crate::tr;
@@ -26,6 +30,39 @@ const ROUNDS: u32 = 3;
 const PAUSE: Duration = Duration::from_secs(60);
 /// How long the track power is off, so that the detectors notice it.
 const POWER_OFF: Duration = Duration::from_secs(3);
+
+/// Detectors have reported everything by this time after the message that wakes them.
+const WAKING: Duration = Duration::from_secs(3);
+/// The report can get lost too. So many times are the detectors woken because of one section,
+/// and after how long.
+const WAKES: u8 = 3;
+const WAKE_AGAIN: Duration = Duration::from_secs(30);
+/// How many times all questions are asked about one section.
+const ASKED_AGAIN: usize = 2;
+/// An answer comes sooner than this.
+const ANSWER: Duration = Duration::from_millis(300);
+/// Somebody else may stop everything at the very moment when the detectors are woken. The
+/// message about it then comes within this time and has to be the last word.
+const CROSSING: Duration = Duration::from_secs(2);
+/// A detector with eight inputs answers to this one of the questions, as measured on real
+/// ones: the first detector to the fifth.
+const FIRST_QUESTION: usize = 4;
+
+/// The state of a section may be wrong, because a message of its detector got lost.
+#[derive(Debug)]
+pub(super) struct Doubt {
+    pub(super) sensor: u16,
+    /// What it says now; the truth is probably the opposite.
+    pub(super) occupied: bool,
+    /// The message that wakes the detectors, which is the only way to learn about a free one.
+    woken: Option<Instant>,
+    wakes: u8,
+    asked: Option<Instant>,
+    /// How many questions have been sent.
+    sent: usize,
+    /// The section has changed its state.
+    settled: Option<Instant>,
+}
 
 /// Turning the track power off and on because of silent detectors.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -165,10 +202,122 @@ impl Controller {
         }
     }
 
+    /// The state of the section does not fit to what the trains do: it says `occupied`, but
+    /// it should not. Asks its detector, everything goes on meanwhile. About an occupied one
+    /// only a few times, until it is free.
+    pub(super) fn ask_about(&mut self, sensor: u16, occupied: bool) {
+        let known = |d: &Doubt| d.sensor == sensor && d.occupied == occupied;
+        // the drivers of other systems ask by themselves all the time
+        if self.state.bridged || self.doubts.iter().any(known) {
+            return;
+        }
+        self.doubts.push(Doubt {
+            sensor,
+            occupied,
+            woken: None,
+            wakes: 0,
+            asked: None,
+            sent: 0,
+            settled: None,
+        });
+    }
+
+    /// The detector has just been asked and says that the section is occupied.
+    pub(super) fn found_by_asking(&self, sensor: u16) -> bool {
+        let found = |d: &Doubt| d.sensor == sensor && !d.occupied && d.settled.is_some();
+        self.doubts.iter().any(found)
+    }
+
+    /// Nobody can tell yet whether the section is really free. Its own detector has to answer
+    /// one of the first two questions.
+    pub(super) fn is_asked_about(&self, sensor: u16, now: Instant) -> bool {
+        let open = |d: &Doubt| {
+            let waits = d.sent < 2 || d.sent == 2 && !past(now, d.asked, ANSWER);
+            d.sensor == sensor && !d.occupied && d.settled.is_none() && waits
+        };
+        self.doubts.iter().any(open)
+    }
+
+    fn doubts_step(&mut self, now: Instant) {
+        let state = &self.state;
+        let mut found = vec![];
+        self.doubts.retain_mut(|d| {
+            let says = state.sensors.get(&d.sensor).and_then(|s| s.occupied) == Some(true);
+            if let Some(t) = d.settled {
+                return now.saturating_duration_since(t) < ANSWER;
+            }
+            if says == d.occupied {
+                return d.occupied || d.sent < ASKED_AGAIN * 8 || !past(now, d.asked, ANSWER);
+            }
+            d.settled = Some(now);
+            let answers = |t: Option<Instant>, limit| t.is_some() && !past(now, t, limit);
+            if answers(d.asked, ANSWER) || answers(d.woken, WAKING) {
+                found.push(d.sensor);
+            }
+            true
+        });
+        for sensor in found {
+            let section = self.plan.section_with(sensor);
+            let name = section.map(|s| self.section_name(s)).unwrap_or_default();
+            self.notify(tr!(
+                "{name}: a message of the sensor got lost, Hradlo has found out its state by asking",
+                "{name}: zpráva snímače se ztratila, Hradlo jeho stav zjistilo dotazem",
+                "{name}: Eine Meldung ging verloren, Hradlo hat den Zustand durch Nachfragen ermittelt"
+            ));
+        }
+        if self.detectors_busy() || !self.may_wake_detectors(now) {
+            return;
+        }
+        // one question at a time, a detector can miss the second one
+        if self.doubts.iter().any(|d| !past(now, d.asked, QUIET)) {
+            return;
+        }
+        // a Stop on its way must stay the last word
+        let stops = |b: &Vec<u8>| matches!(b[0], 0x82 | 0x85);
+        let calm = !self.queue.iter().any(|p| stops(&p.data))
+            && !self.awaiting_ack.as_ref().is_some_and(|a| stops(&a.1))
+            && !self.is_paused();
+        let wakes =
+            |d: &Doubt| d.occupied && d.wakes < WAKES && past(now, d.woken, WAKE_AGAIN) && calm;
+        let asks = |d: &Doubt| {
+            let rounds = if d.occupied { 1 } else { ASKED_AGAIN };
+            let first = !d.occupied || d.wakes > 0 && past(now, d.woken, WAKING);
+            first && d.sent < rounds * 8
+        };
+        let mut open = self.doubts.iter_mut().filter(|d| d.settled.is_none());
+        let Some(d) = open.find(|d| wakes(d) || asks(d)) else {
+            return;
+        };
+        if wakes(d) {
+            // all of them answer at once
+            for d in self.doubts.iter_mut().filter(|d| wakes(d)) {
+                (d.woken, d.wakes) = (Some(now), d.wakes + 1);
+            }
+            self.woken = Some(now);
+            self.enqueue(now, encode::power(true));
+            return;
+        }
+        let question = questions_for(d.sensor)[d.sent % 8].clone();
+        d.sent += 1;
+        d.asked = Some(now);
+        self.enqueue(now, question);
+    }
+
+    /// Stop is stronger than the message that wakes the detectors, which could let the
+    /// trains go again when both meet.
+    pub(super) fn stops_after_waking(&mut self, now: Instant, stop: Vec<u8>) {
+        if past(now, self.woken.take(), CROSSING) {
+            return;
+        }
+        self.queue.retain(|p| p.data[0] != 0x83);
+        self.replace_queued(now, stop, true);
+    }
+
     pub(super) fn ask_step(&mut self, now: Instant) {
         if self.is_aside() || self.power_is_cycled(now) {
             return;
         }
+        self.doubts_step(now);
         let Some(mut a) = self.asking.take() else {
             return;
         };
@@ -257,6 +406,26 @@ impl Controller {
         all.retain(|a| !known(a));
         all
     }
+}
+
+/// Is it already so long ago? What has never happened is.
+fn past(now: Instant, t: Option<Instant>, limit: Duration) -> bool {
+    t.is_none_or(|t| now.saturating_duration_since(t) >= limit)
+}
+
+/// All questions, first the one that the detector of the sensor answers.
+fn questions_for(sensor: u16) -> Vec<Vec<u8>> {
+    let mut all = encode::query_sensors();
+    let input = usize::from(sensor.saturating_sub(1));
+    let own = |inputs: usize| (input / inputs + FIRST_QUESTION) % 8;
+    let (small, large) = (own(8), own(16));
+    all.swap(0, small);
+    if large != small {
+        // the one from the beginning has moved
+        let at = if large == 0 { small } else { large };
+        all.swap(1, at);
+    }
+    all
 }
 
 fn list(sensors: &[u16]) -> String {
@@ -421,8 +590,9 @@ mod tests {
     fn detectors_are_woken_without_a_power_cut() {
         let mut z = mute(Detectors::ReportAfterPowerOn);
         z.run(1.0);
-        // what the real ones do: only the occupied sections are known from the answers
-        assert_eq!(z.r.silent_sensors().len(), 29);
+        // what the real ones do: only the occupied sections are known from the answers, and
+        // only those of the detector that answers the first question
+        assert_eq!(z.r.silent_sensors().len(), 37);
         z.run(1.5);
         assert!(z.r.silent_sensors().is_empty() && z.s.power);
         assert_eq!(z.r.not_free(z.t, 15), None);

@@ -341,6 +341,9 @@ impl Controller {
             ));
         }
         self.can_drive(j.address)?;
+        if let Some(start) = self.plan.section_with(j.from) {
+            self.ask_if_empty(start);
+        }
         let name = self.train_name(j.address);
         if let Some(run) = self.auto.runs.get(&j.address) {
             match run.stage {
@@ -552,6 +555,7 @@ mod tests {
     use crate::plan::{Plan, Side, Stop, StopTrack};
     use crate::routes::Tracks;
     use crate::service::Service;
+    use crate::simulator::Detectors;
     use std::collections::BTreeSet;
     use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 
@@ -1313,6 +1317,86 @@ mod tests {
                 "{:#?}",
                 z.r.notices
             );
+        }
+    }
+
+    /// Only the message about the train was lost, its section sees it.
+    #[test]
+    fn lost_message_at_the_destination() {
+        for plan in [Plan::test(), Plan::measured()] {
+            let mut z = Bench::standing(plan, 11, 11);
+            z.s.detectors = Detectors::ReportAfterPowerOn;
+            z.dead = Some(5);
+            z.sent.clear();
+            let mut j = journey(11, 11, &[5]);
+            j.departure = Side::Right;
+            z.send_journey(&j).unwrap();
+            while z.at(11) != [5] {
+                z.run(0.1);
+            }
+            z.dead = None;
+            z.arrives(11, 5);
+            assert!(z.said("got lost") && !z.said("does not report it"));
+            assert!(z.sent.iter().all(|b| b[0] != 0x83));
+
+            // the same on the track where it starts
+            z.sensor(5, false);
+            z.run(5.0);
+            let mut back = journey(11, 5, &[11]);
+            back.departure = Side::Left;
+            let why = z.send_journey(&back).unwrap_err();
+            assert!(why.contains("the track is empty"), "{why}");
+            z.run(2.0);
+            z.send_journey(&back).unwrap();
+        }
+    }
+
+    /// The train goes too far, over a section that does not report it. The switch under it
+    /// must not move.
+    #[test]
+    fn switch_under_a_train_that_went_too_far() {
+        for time in [6.0, 60.0] {
+            let mut z = Bench::standing(Plan::test(), 18, 7);
+            let place = z.r.plan.section_with(19).unwrap();
+            z.command("switch 217 1").unwrap();
+            assert!(z.r.plan.sections[place].dead_end);
+            z.dead = Some(17);
+            let mut j = journey(18, 7, &[13]);
+            j.points[0].time = Some(time);
+            (j.departure, j.faces_left) = (Side::Right, Some(z.s.faces_left(18)));
+            z.send_journey(&j).unwrap();
+            z.run(60.0);
+            assert!(z.at(18).contains(&19), "{:?}", z.at(18));
+            assert_eq!(z.r.rolled_over(217), Some(18));
+            assert!(z.said("Shorten its stopping time"));
+            let set = z.r.state.switches[&217];
+            let other = u8::from(!set);
+            let why = z.command(&format!("switch 217 {other}")).unwrap_err();
+            assert!(
+                why.starts_with("OCCUPIED") && why.contains("went too far"),
+                "{why}"
+            );
+            assert_eq!(z.r.state.switches[&217], set);
+            // nor for a route
+            let mut told = 0;
+            for r in z.r.tracks.routes.clone() {
+                let moves = r.parts.iter().any(|p| p.switches.contains(&(217, !set)));
+                if let (true, Ok(c)) = (moves, z.r.check(z.t, &r, Some(18))) {
+                    assert!(c.doubts.iter().any(|d| d.contains("went too far")));
+                    told += 1;
+                }
+            }
+            assert!(told > 0);
+            // the user knows better
+            z.command(&format!("switch 217 {other} 1")).unwrap();
+            assert_ne!(z.r.state.switches[&217], set);
+            z.command(&format!("switch 217 {} 1", u8::from(set)))
+                .unwrap();
+            // it drives back
+            z.dead = None;
+            z.s.trains.clear();
+            z.run(10.0);
+            assert_eq!(z.r.rolled_over(217), None);
         }
     }
 

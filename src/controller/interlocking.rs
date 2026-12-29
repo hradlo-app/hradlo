@@ -417,6 +417,8 @@ impl Controller {
                         "{} liegt in Abschnitt {b}, der nicht frei ist, und muss gestellt werden",
                         self.switch_name(address)
                     ));
+                } else if let Some(why) = self.why_rolled(address) {
+                    c.doubts.push(why);
                 }
             }
         }
@@ -463,7 +465,8 @@ impl Controller {
         for s in route.parts.iter().flat_map(|p| &p.switches) {
             // a switch already in position is not moved under a train
             let known = self.state.switches.get(&s.0) == Some(&s.1);
-            let stays = known && self.under_train(now, s.0, None).is_some();
+            let under = self.under_train(now, s.0, None).is_some();
+            let stays = known && (under || self.rolled_over(s.0).is_some());
             if !stays && !switches.contains(s) {
                 switches.push(*s);
             }
@@ -963,6 +966,10 @@ impl Controller {
                     "{name}: snímač nezachytil projíždějící vlak",
                     "{name}: Der Melder hat den vorbeifahrenden Zug nicht bemerkt"
                 ));
+                // or its message got lost, and then the end of the train may still be there
+                if let Some(sensor) = self.sensor(route.parts[j].section) {
+                    self.ask_about(sensor, false);
+                }
             }
             if !before.is_none_or(|j| l.parts[j].visited) {
                 let name = self.section_name(route.parts[i].section);
@@ -1001,7 +1008,9 @@ impl Controller {
                 l.parts[next].released
             } else {
                 let was_here = l.parts[i].visited || i < first;
-                was_here && l.parts[next].visited && self.part_free(now, l, i)
+                let sensor = self.sensor(l.route.parts[i].section);
+                let unsure = sensor.is_some_and(|s| self.is_asked_about(s, now));
+                was_here && l.parts[next].visited && !unsure && self.part_free(now, l, i)
             };
             l.parts[i].released |= left;
         }

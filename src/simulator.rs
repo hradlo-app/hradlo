@@ -172,8 +172,8 @@ const NEW_DECODER: u16 = 0;
 pub enum Detectors {
     /// They answer questions.
     Answer,
-    /// They answer only for occupied sections and report everything when the power is
-    /// turned on, also when it is on already. Some layouts do so.
+    /// They answer only for occupied sections, each detector to another question, and report
+    /// everything when the power is turned on, also when it is on already. Some layouts do so.
     ReportAfterPowerOn,
     /// The same, but only after the tracks have really been without power.
     ReportAfterPowerCut,
@@ -712,6 +712,13 @@ impl World {
         !train.unwrap().forward_plus
     }
 
+    #[cfg(test)]
+    pub fn turn_round(&mut self, address: u16) {
+        let mut all = self.trains.iter_mut();
+        let train = all.find(|v| v.address == address).unwrap();
+        train.forward_plus = !train.forward_plus;
+    }
+
     /// Sensors of the sections under a train, from its "minus" end.
     #[cfg(test)]
     pub fn sensors_under(&self, address: u16) -> Vec<u16> {
@@ -944,11 +951,22 @@ impl World {
                 return vec![with_checksum(&[0xB4, 0x6D, 0x7F])];
             }
             // query for the detectors: four groups, all are answered on the first one
-            (0xB0, _) if b[1] == 0x78 && b[2] == 0x27 => {
+            (0xB0, _) if b[1] == 0x78 && b[2] == 0x27 && self.detectors == Detectors::Answer => {
+                return self.report_all();
+            }
+            // every detector with eight inputs has its own of the eight questions
+            (0xB0, _)
+                if b[1] >= 0x78 && b[2] & 0x0F == 7 && self.detectors != Detectors::Answer =>
+            {
+                let question = usize::from(b[1] - 0x78) + if b[2] == 0x07 { 4 } else { 0 };
                 let mut all = self.report_all();
-                if self.detectors != Detectors::Answer {
-                    all.retain(|b| b[2] & 0x10 != 0);
-                }
+                all.retain(|b| {
+                    let sensor = match decode(b) {
+                        Ok(Message::Sensor { address, .. }) => usize::from(address),
+                        _ => return false,
+                    };
+                    b[2] & 0x10 != 0 && ((sensor - 1) / 8 + 4) % 8 == question
+                });
                 return all;
             }
             (0xB0, Message::Switch { address, .. }) if address > 1016 => {}

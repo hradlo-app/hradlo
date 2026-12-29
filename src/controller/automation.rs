@@ -82,6 +82,9 @@ const FURTHER: f64 = 1.8;
 const SLOWING: f64 = 4.0;
 const CLEARING_MEASURED: f64 = 1.3;
 const CLEARING_DRAWN: f64 = 2.0;
+/// A train that has stood for so long should have left the sections behind it. Its end may
+/// still be there, but the detectors are asked, once.
+const STILL_BEHIND: f64 = 8.0;
 /// Reason of a fault after which the train is probably still in its last place.
 const LOST: &str = "lost";
 
@@ -164,6 +167,17 @@ pub(super) struct Run {
     pub(super) leaving: Vec<usize>,
     /// Sections beyond the end of the route that were free when the train came.
     beyond: Vec<usize>,
+    /// Sections on the other side of the track where it starts that were free then. It gets
+    /// there only when it stands the other way round.
+    opposite: Vec<usize>,
+    /// Since when one of them has been occupied.
+    backwards: Option<(usize, f64)>,
+    /// Sections through which it has gone and when it came there, until the first is free.
+    trail: Vec<(usize, Instant)>,
+    /// The end of its route has reported it only after a question.
+    late: bool,
+    /// The section on its way that has already been asked about.
+    asked: Option<usize>,
     /// One of them that got occupied, and since when.
     over: Option<(usize, f64)>,
     /// It has disappeared from the sensors in front of the end of its route, so it stands.
@@ -209,7 +223,7 @@ pub(super) struct Automation {
     pub(super) owners: BTreeMap<usize, u16>,
     paused: Option<String>,
     clock: f64,
-    ticked: Option<Instant>,
+    pub(super) ticked: Option<Instant>,
     pub(super) guard: Guard,
     /// Seconds that a train needs from one stop to the next: address and their sensors.
     pub(super) rides: BTreeMap<(u16, u16, u16), f64>,
@@ -267,6 +281,11 @@ impl Run {
             stopped: clock,
             leaving: vec![],
             beyond: vec![],
+            opposite: vec![],
+            backwards: None,
+            trail: vec![],
+            late: false,
+            asked: None,
             over: None,
             hidden: false,
             surely_hidden: false,
@@ -454,10 +473,19 @@ impl Controller {
                  Nejdřív ho na koleji otočte", "CONFIRM: {name} steht auf dem Heimatgleis andersherum, als der Zug nach dem Fahrplan abfährt. Drehen Sie ihn zuerst auf dem Gleis um"
             ));
         }
+        self.ask_if_empty(home.section);
         self.ready_to_start(address, home.section)?;
         self.memory.facing.remove(&address);
         self.start_run(now, train, Arc::new(trip), None);
         Ok(())
+    }
+
+    /// The user wants to start a train from the track. If it looks empty, its message may
+    /// have been lost and the second attempt will do.
+    pub(super) fn ask_if_empty(&mut self, section: usize) {
+        if let Some(sensor) = self.sensor(section).filter(|_| !self.occupied(section)) {
+            self.ask_about(sensor, false);
+        }
     }
 
     /// Can the train be started from the track by the program?
@@ -738,6 +766,10 @@ impl Controller {
         self.drive_all(now);
     }
 
+    pub(super) fn is_paused(&self) -> bool {
+        self.auto.paused.is_some()
+    }
+
     pub(super) fn resume(&mut self) -> Result<(), String> {
         if self.state.power == Some(false) {
             return Err(tr!(
@@ -957,7 +989,11 @@ impl Controller {
         }
         for a in self.auto.runs.keys().copied().collect::<Vec<_>>() {
             let mut run = self.auto.runs[&a].clone();
+            if !held && !matches!(run.stage, Stage::Faulty(_)) {
+                self.watch_trail(now, &mut run);
+            }
             if !run.active() {
+                self.auto.runs.insert(a, run);
                 continue;
             }
             // after a lost connection the locomotive is being acquired again
@@ -1125,8 +1161,11 @@ impl Controller {
             Stage::Riding { .. } => self.ride(now, run),
             Stage::Arriving { since } => {
                 self.check_overrun(now, run);
-                if run.speed == 0 {
+                if run.speed == 0 || !matches!(run.stage, Stage::Arriving { .. }) {
                     return;
+                }
+                if self.has_rolled(run.address) {
+                    return self.stand(run);
                 }
                 let sensor = self.sensor(run.place().section);
                 let stop = &run.train.stops[run.place().stop];
@@ -1341,11 +1380,20 @@ impl Controller {
         let clock = self.auto.clock;
         run.stop(clock);
         self.reserve(run.lock, &BTreeSet::new());
+        self.watch_behind(run);
+        self.stops_rolling(run.address);
         self.note_ride(run);
         self.set_due(run);
         run.stage = Stage::Standing {
             until: clock + run.train.stops[run.place().stop].wait,
         };
+    }
+
+    /// The train may not stop in time on the track where it is.
+    fn watch_behind(&mut self, run: &Run) {
+        let signal = run.place().signal;
+        let signal = signal.or_else(|| self.last_route(run).and_then(|r| r.1.end_signal));
+        self.watch_rolling(run.address, run.place().section, signal);
     }
 
     // ------------------------------------------------------------ next route
@@ -1798,10 +1846,97 @@ impl Controller {
         run.clear = self.clearance(run).is_none();
         run.beyond = self.ahead_of(run);
         run.beyond.retain(|&s| !self.occupied(s));
+        run.opposite = match run.origin().standing {
+            true => self.opposite_to(run),
+            false => vec![],
+        };
+        (run.backwards, run.asked, run.late) = (None, None, false);
+        let start = run.origin().section;
+        if run.trail.last().is_none_or(|t| t.0 != start) {
+            run.trail.push((start, now));
+        }
         run.stage = Stage::Riding {
             since: self.auto.clock,
             visited: 0,
         };
+    }
+
+    /// Free sections on the other side of the track where the train starts.
+    fn opposite_to(&self, run: &Run) -> Vec<usize> {
+        let Some((_, own)) = self.last_route(run) else {
+            return vec![];
+        };
+        let signals = &self.plan.signals;
+        let left = signals[own.signal].left;
+        let mut all = BTreeSet::new();
+        for r in &self.tracks.routes {
+            if r.start == own.start && !r.from_afar && signals[r.signal].left != left {
+                all.insert(r.parts[usize::from(r.approach)].section);
+            }
+            if r.target == own.start && r.end_signal == Some(own.signal) {
+                all.extend(r.part_before_last().map(|p| p.section));
+            }
+        }
+        let ahead = self.tracks.behind_signal(own.signal);
+        let mut all: Vec<usize> = all.difference(&ahead).copied().collect();
+        all.retain(|&s| s != own.start && own.parts.iter().all(|p| p.section != s));
+        all.retain(|&s| !self.occupied(s) && self.belongs_to_nobody(s));
+        all
+    }
+
+    /// The section into which the train has gone instead of its route.
+    fn left_backwards(&self, run: &mut Run) -> Option<usize> {
+        let clock = self.auto.clock;
+        let entered = |s: &usize| self.occupied(*s) && self.belongs_to_nobody(*s);
+        let entered = run.opposite.iter().copied().find(entered);
+        run.backwards = entered.map(|s| match run.backwards {
+            Some((before, since)) if before == s => (s, since),
+            _ => (s, clock),
+        });
+        let (s, _) = run.backwards.filter(|b| clock - b.1 >= OVERRUN)?;
+        // somebody else may drive there by hand
+        let left = !self.occupied(run.origin().section);
+        (left || !self.others_move()).then_some(s)
+    }
+
+    /// Does a locomotive move that is not in the automatic operation?
+    pub(super) fn others_move(&self) -> bool {
+        let runs = self.auto.runs.values().filter(|r| r.active());
+        let own: BTreeSet<u16> = runs.flat_map(|r| self.members(r.address)).collect();
+        let mut slots = self.state.slots.values().filter(|l| l.speed > 1);
+        slots.any(|l| l.address.is_none_or(|a| !own.contains(&a)))
+    }
+
+    /// The first section behind the train is still occupied although the train has already
+    /// left a later one, or stands for some time: the message about it may have been lost.
+    fn watch_trail(&mut self, now: Instant, run: &mut Run) {
+        while let Some(&(s, _)) = run.trail.first() {
+            let mine = self.auto.owners.get(&s) == Some(&run.address)
+                || self.route_train(s) == Some(run.address);
+            let sensor = self.sensor(s);
+            let free = sensor.is_none_or(|x| self.not_free(now, x).is_none());
+            if mine && !free {
+                break;
+            }
+            run.trail.remove(0);
+        }
+        let Some((&(first, _), later)) = run.trail.split_first() else {
+            return;
+        };
+        let left = |&(s, since): &(usize, Instant)| {
+            let sensor = self.sensor(s).filter(|&x| self.not_free(now, x).is_none());
+            let cleared = sensor.and_then(|x| self.cleared.get(&x));
+            s != first && cleared.is_some_and(|&t| t > since)
+        };
+        let stands = !later.is_empty()
+            && first != run.place().section
+            && run.stands()
+            && self.auto.clock - run.stopped >= STILL_BEHIND;
+        if self.occupied(first) && (stands || later.iter().any(left)) {
+            if let Some(sensor) = self.sensor(first) {
+                self.ask_about(sensor, true);
+            }
+        }
     }
 
     fn ride(&mut self, now: Instant, run: &mut Run) {
@@ -1809,6 +1944,9 @@ impl Controller {
         let Stage::Riding { since, visited } = run.stage else {
             return;
         };
+        if run.late {
+            return self.found_late(now, run);
+        }
         // a finished route has disappeared
         let route = self.route_state(run.lock);
         let arrived = route.as_ref().is_none_or(|r| r.arrived);
@@ -1834,6 +1972,30 @@ impl Controller {
                 true => self.pace_from(run, clock - entered),
                 false => None,
             };
+        }
+        if reached > visited {
+            let passed = self.last_route(run).map_or(vec![], |(_, r)| {
+                let parts = r.parts.iter().skip(usize::from(r.approach));
+                let new = parts.take(reached).skip(visited);
+                new.map(|p| p.section).collect()
+            });
+            for s in passed {
+                run.trail.retain(|t| t.0 != s);
+                run.trail.push((s, now));
+            }
+        } else if visited == 0 {
+            if let Some(s) = self.left_backwards(run) {
+                self.auto.owners.insert(s, run.address);
+                run.unseen.push(s);
+                self.memory.facing.remove(&run.address);
+                let why = tr!(
+                    "it left to the other side, into section {}. It probably stands the other way round",
+                    "odjel na opačnou stranu, do úseku {}. Nejspíš stojí obráceně",
+                    "der Zug ist zur anderen Seite gefahren, in Abschnitt {}. Er steht vermutlich andersherum",
+                    self.section_name(s)
+                );
+                return self.fault(now, run, &why);
+            }
         }
         if let Some(r) = &route {
             let timeout = section_timeout(match run.hidden {
@@ -1884,13 +2046,55 @@ impl Controller {
         run.beyond.retain(|&s| !self.occupied(s));
         if !run.place().standing {
             run.ask(clock);
-        } else if std::mem::take(&mut run.hidden) && run.surely_hidden && run.clear {
+            return;
+        }
+        let end = self.sensor(run.place().section);
+        let hidden = std::mem::take(&mut run.hidden) && run.clear;
+        if hidden && run.surely_hidden {
             // it has been here for some time and stands already
             self.stand(run);
+        } else if hidden && end.is_some_and(|s| self.found_by_asking(s)) {
+            run.late = true;
+            run.stop(clock);
+            // the message of the section before may have got lost too
+            let before = self.before_last(run).filter(|&s| !self.occupied(s));
+            if let Some(sensor) = before.and_then(|s| self.sensor(s)) {
+                self.ask_about(sensor, false);
+            }
         } else {
+            self.watch_behind(run);
             run.speed = coded(run.train.station_speed.into());
             run.stage = Stage::Arriving { since: clock };
         }
+    }
+
+    /// The section in front of the last one of the latest route.
+    fn before_last(&self, run: &Run) -> Option<usize> {
+        let parts = self.last_parts(run).map(|(before, _)| before.section);
+        let before = parts.unwrap_or(run.origin().section);
+        (before != run.place().section).then_some(before)
+    }
+
+    /// The train has stopped, because its message got lost. Is it whole on its track, or had
+    /// the section before only a bad contact?
+    fn found_late(&mut self, now: Instant, run: &mut Run) {
+        let before = self.before_last(run);
+        let sensor = before.and_then(|s| self.sensor(s));
+        let asked = sensor.is_some_and(|x| self.is_asked_about(x, now));
+        if before.is_some_and(|s| self.occupied(s)) {
+            run.speed = coded(run.train.station_speed.into());
+            run.stage = Stage::Arriving {
+                since: self.auto.clock,
+            };
+        } else if !asked && sensor.is_none_or(|x| self.not_free(now, x).is_none()) {
+            self.stand(run);
+        } else {
+            return;
+        }
+        // it does not matter any more
+        self.doubts
+            .retain(|d| Some(d.sensor) != sensor || d.occupied);
+        run.late = false;
     }
 
     /// The train has not come to the end of its route yet. Or has it, and the sensor there
@@ -1903,6 +2107,14 @@ impl Controller {
         };
         let since = *since;
         let lost = self.out_of_sight(now, run.lock);
+        // its message may have got lost, so the detectors are asked before anybody is told
+        let ask = lost.filter(|l| r.ahead == 1 || l.1).map(|_| r.next);
+        if let Some(s) = ask.filter(|s| run.asked != Some(*s)) {
+            run.asked = Some(s);
+            if let Some(sensor) = self.sensor(s) {
+                self.ask_about(sensor, false);
+            }
+        }
         // one silent section on the way does not matter
         let near = r.ahead == 1 || r.ahead == 2 && lost.is_some_and(|l| l.1);
         let over = self.entered_beyond(run).filter(|_| near);
@@ -1964,7 +2176,7 @@ impl Controller {
         over
     }
 
-    fn belongs_to_nobody(&self, section: usize) -> bool {
+    pub(super) fn belongs_to_nobody(&self, section: usize) -> bool {
         self.route_over(section).is_none() && !self.auto.owners.contains_key(&section)
     }
 
@@ -2076,24 +2288,18 @@ impl Controller {
             return self.fault(now, run, &self.too_long(run, Some(s)));
         }
         run.clear = true;
-        let (name, over) = (self.train_name(run.address), self.section_name(s));
         if self.clearance(run).is_some() {
             // it had to go so far, and the section was kept free for it
             if matches!(run.stage, Stage::Arriving { .. }) {
                 self.stand(run);
             }
         } else if run.place().standing {
-            let track = self.section_name(run.place().section);
-            self.notify(tr!(
-                "{name} ran from track {track} into section {over}. Shorten its stopping time \
-                 there",
-                "{name} přejel z koleje {track} do úseku {over}. Zkraťte mu tam čas zastavení", "{name} ist von Gleis {track} in Abschnitt {over} weitergefahren. Verkürzen Sie dort die Anhaltezeit"
-            ));
+            self.tell_overrun(run.address, run.place().section, s);
             if matches!(run.stage, Stage::Arriving { .. }) {
                 self.stand(run);
             }
         } else {
-            self.fault(now, run, &without_a_route(&over));
+            self.fault(now, run, &without_a_route(&self.section_name(s)));
         }
     }
 
@@ -2358,6 +2564,7 @@ impl Controller {
 mod tests {
     use super::super::tests::Bench;
     use super::*;
+    use crate::simulator::Detectors;
     use crate::stations::System;
 
     impl Bench {
@@ -3174,6 +3381,148 @@ mod tests {
             .auto
             .owners
             .contains_key(&z.r.plan.section_with(5).unwrap()));
+    }
+
+    /// Rides on until the message about a free section 15 gets lost, returns the messages
+    /// that wake the detectors.
+    fn lost_free() -> Bench {
+        let mut z = on_the_way(0.0);
+        z.s.detectors = Detectors::ReportAfterPowerOn;
+        z.dead = Some(15);
+        while z.at(11).contains(&15) {
+            z.run(0.05);
+        }
+        z.run(0.2);
+        z.dead = None;
+        z.sent.clear();
+        z
+    }
+
+    fn wakes(z: &Bench) -> usize {
+        z.sent.iter().filter(|b| b[0] == 0x83).count()
+    }
+
+    #[test]
+    fn lost_message_about_a_free_section() {
+        let mut z = lost_free();
+        let section = z.r.plan.section_with(15).unwrap();
+        assert!(z.r.occupied(section));
+        for _ in 0..1200 {
+            z.run(0.1);
+            if !z.r.occupied(section) {
+                break;
+            }
+        }
+        assert!(!z.r.occupied(section), "{:#?}", z.r.notices);
+        assert_eq!(wakes(&z), 1);
+        assert!(z.said("got lost"));
+        z.run(10.0);
+        assert!(!z.r.auto.owners.contains_key(&section) && !z.said("Fault"));
+        z.run(200.0);
+        assert_eq!(wakes(&z), 1);
+
+        // a section that stays occupied is not asked about again and again
+        let mut z = lost_free();
+        z.dead = Some(15);
+        z.run(300.0);
+        assert_eq!(wakes(&z), 3);
+        assert!(!z.said("Fault"), "{:#?}", z.r.notices);
+    }
+
+    /// The message that wakes the detectors must not undo a stop.
+    #[test]
+    fn stop_and_waking_of_detectors() {
+        let woken = || {
+            let mut z = lost_free();
+            while wakes(&z) == 0 {
+                z.run(0.05);
+            }
+            z.sent.clear();
+            z
+        };
+        for stop in [encode::emergency_stop(), encode::power(false)] {
+            let mut z = woken();
+            z.receive(&stop);
+            z.run(5.0);
+            assert_eq!(z.sent.iter().filter(|b| **b == stop).count(), 1);
+            assert_eq!(wakes(&z), 0);
+            // much later it is only heard
+            let mut z = woken();
+            z.run(5.0);
+            z.receive(&stop);
+            z.run(5.0);
+            assert_eq!(z.sent.iter().filter(|b| **b == stop).count(), 0);
+        }
+        // Stop just before it
+        let mut z = lost_free();
+        z.command("stop").unwrap();
+        z.run(60.0);
+        assert_eq!(wakes(&z), 0);
+        // both in one moment
+        let mut z = lost_free();
+        let t = z.t;
+        z.r.enqueue(t, encode::power(true));
+        z.r.command(t, "stop").unwrap();
+        z.run(5.0);
+        assert_eq!(wakes(&z), 0);
+    }
+
+    /// Dense traffic in which the messages of the sensors get lost now and then.
+    #[test]
+    fn traffic_with_lost_messages() {
+        let run = |every: u32| {
+            let mut z = Bench::on(Plan::test(), None);
+            z.dt = 0.05;
+            z.s.place_home();
+            z.s.detectors = Detectors::ReportAfterPowerOn;
+            let mut homes = BTreeSet::new();
+            let mut trains = Plan::test().trains;
+            trains.retain(|t| homes.insert(t.stops[0].tracks[0].sensor));
+            z.run(5.0);
+            for t in &trains {
+                z.command(&format!("train {} 1", t.address)).unwrap();
+            }
+            z.losses = Some((every, every));
+            let (mut rides, mut still) = (0, 0);
+            for _ in 0..1500 {
+                z.run(1.0);
+                let moving = z.departures();
+                rides += moving;
+                still = if moving > 0 { 0 } else { still + 1 };
+                // a train that is stopped late may touch the buffers of a short track
+                z.s.notices.retain(|n| !n.contains("no track leads on"));
+                assert!(z.s.notices.is_empty(), "{every}: {:?}", z.s.notices);
+                assert!(!z.said("Fault"), "{every}: {:#?}", z.r.notices);
+                assert!(still < 120, "{every}: {:#}", z.state()["automation"]);
+            }
+            assert!(rides > 500, "{every}: {rides}");
+            assert!(z.said("got lost"));
+        };
+        let runs = [23, 37, 61, 97].map(|every| std::thread::spawn(move || run(every)));
+        runs.into_iter().for_each(|r| r.join().unwrap());
+    }
+
+    /// It stands at home the other way round than Hradlo thinks.
+    #[test]
+    fn train_leaves_to_the_other_side() {
+        let mut z = Bench::with(&[11]);
+        z.s.turn_round(11);
+        z.command("train 11 1").unwrap();
+        while !matches!(z.stage(11), Stage::Riding { .. }) {
+            z.run(0.1);
+        }
+        let mut wrong = 0.0;
+        while z.r.auto.runs[&11].active() {
+            z.run(0.1);
+            wrong += if z.at(11) == [5] { 0.0 } else { 0.1 };
+            assert!(wrong < 3.0, "{:?}", z.at(11));
+        }
+        faulty(&z, 11, "it left to the other side");
+        let section = z.r.plan.section_with(34).unwrap();
+        assert_eq!(z.r.auto.owners.get(&section), Some(&11));
+        assert!(z.r.faces_left(11, section).is_none());
+        z.command("train-clear 11 1").unwrap();
+        assert!(z.r.locks.is_empty() && z.r.auto.owners.is_empty());
     }
 
     #[test]

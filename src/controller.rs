@@ -32,6 +32,7 @@ mod measuring;
 mod peers;
 pub mod positions;
 mod programming;
+mod rolling;
 mod rules;
 mod traffic;
 mod turntables;
@@ -128,6 +129,12 @@ pub struct Controller {
     /// None = the state of all sensors is known, or nothing may be sent.
     asking: Option<detectors::Asking>,
     power_cycle: detectors::PowerCycle,
+    /// Sections whose sensors may have been misheard, and when the detectors were last woken
+    /// because of them.
+    doubts: Vec<detectors::Doubt>,
+    woken: Option<Instant>,
+    /// Trains that may still roll on after they have stopped.
+    rolling: Vec<rolling::Rolling>,
     peers: peers::Peers,
     panel: Instant,
     /// How many times everything was stopped on request, see `stopped_since`.
@@ -236,6 +243,9 @@ impl Controller {
             silent: false,
             asking: None,
             power_cycle: detectors::PowerCycle::default(),
+            doubts: vec![],
+            woken: None,
+            rolling: vec![],
             peers: peers::Peers::new(),
             panel: now,
             stops: 0,
@@ -319,6 +329,7 @@ impl Controller {
             self.forget_aspects();
             self.held_blocks.clear();
             self.locks.clear();
+            self.rolling.clear();
             self.forget_bridges();
             self.rebuild_tracks();
             self.lines.clear();
@@ -542,6 +553,7 @@ impl Controller {
                 self.trains_lost(now);
                 self.awaiting_ack = None;
                 self.awaited.clear();
+                self.doubts.clear();
                 if let Some(t) = text {
                     self.notify(t);
                 }
@@ -609,7 +621,9 @@ impl Controller {
                 self.output_heard(now, (address, straight));
                 self.bridge_heard(now, (address, straight));
             }
+            Message::Power(false) => self.stops_after_waking(now, encode::power(false)),
             Message::EmergencyStop => {
+                self.stops_after_waking(now, encode::emergency_stop());
                 self.leave_power();
                 self.throttles.values_mut().for_each(|l| l.speed = 0);
                 self.pause(now, pick("emergency stop", "nouzové zastavení", "Nothalt"));
@@ -818,6 +832,7 @@ impl Controller {
         self.couple_step(now);
         self.bridges_step(now);
         self.whereabouts_step(now);
+        self.rolling_step(now);
         self.drive_all(now);
         self.measure_step(now);
         self.lights_by_clock(now);
@@ -992,6 +1007,8 @@ impl Controller {
         match (*kind, &c[..]) {
             ("stop", []) => {
                 self.stops += 1;
+                // it would let the trains go again
+                self.queue.retain(|p| p.data[0] != 0x83);
                 self.stop_rules();
                 self.leave_power();
                 self.cancel_programming(
@@ -1209,6 +1226,9 @@ impl Controller {
                 "OCCUPIED: {name} leží v úseku {b}, který {why}",
                 "OCCUPIED: {name} liegt in Abschnitt {b}, dieser {why}"
             ));
+        }
+        if let (Some(why), false) = (self.why_rolled(lt), force) {
+            return Err(format!("OCCUPIED: {why}"));
         }
         self.set_switch(now, lt, straight);
         Ok(())
@@ -1447,6 +1467,8 @@ mod tests {
         pub dt: f64,
         /// Sensor that does not report anything.
         pub dead: Option<u16>,
+        /// So many reports of sensors come until one is lost, and how many are left.
+        pub losses: Option<(u32, u32)>,
         /// Another system between the program and the layout.
         other: Option<(Box<dyn Protocol>, Box<dyn Emulator>)>,
         /// Sensors have other numbers than in the plan.
@@ -1497,6 +1519,7 @@ mod tests {
                 start: (SystemTime::now(), t),
                 dt: 0.02,
                 dead: None,
+                losses: None,
                 other: system.map(|(s, l)| (protocol(s, None), emulator(s, l))),
                 nce: false,
             };
@@ -1546,7 +1569,7 @@ mod tests {
                     self.r
                         .handle_event(self.wall(), self.t, &Event::Line("SENT OK".into()));
                     for o in self.s.receive(&b) {
-                        self.receive(&o);
+                        self.hear(&o);
                     }
                 }
                 self.through(|p, t, o| p.tick(t, o));
@@ -1559,14 +1582,27 @@ mod tests {
                         }
                         continue;
                     }
-                    let sensor = match decode(&o) {
-                        Ok(Message::Sensor { address, .. }) => Some(address),
-                        _ => None,
-                    };
-                    if sensor.is_none() || sensor != self.dead {
-                        self.receive(&o);
+                    self.hear(&o);
+                }
+            }
+        }
+
+        /// A message from the layout, unless it is from the dead sensor.
+        fn hear(&mut self, b: &[u8]) {
+            let sensor = match decode(b) {
+                Ok(Message::Sensor { address, .. }) => Some(address),
+                _ => None,
+            };
+            if sensor.is_some() {
+                if let Some((every, left)) = &mut self.losses {
+                    *left = left.checked_sub(1).unwrap_or(*every);
+                    if *left == 0 {
+                        return;
                     }
                 }
+            }
+            if sensor.is_none() || sensor != self.dead {
+                self.receive(b);
             }
         }
 

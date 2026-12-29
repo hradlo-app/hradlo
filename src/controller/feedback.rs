@@ -75,6 +75,7 @@ impl Controller {
         let v = self.plan.switches.iter().find(|v| v.address == address);
         let free = v.is_some_and(|v| v.sensors.iter().all(|&s| self.not_free(now, s).is_none()));
         free && self.in_control()
+            && self.rolled_over(address).is_none()
             && (self.is_being_set(address) || self.under_train(now, address, None).is_none())
     }
 

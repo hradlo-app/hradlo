@@ -1287,6 +1287,14 @@ impl Tracks {
         distance(self.edges[edge].from, self.edges[edge].to)
     }
 
+    /// The step on which a train comes to the signal.
+    pub fn at_signal(&self, signal: usize) -> Option<Step> {
+        self.edges.iter().enumerate().find_map(|(i, e)| {
+            let on = e.signals.iter().find(|s| s.1 == signal)?;
+            Some((i, on.2))
+        })
+    }
+
     /// Address of the switch at the end of a step.
     pub fn switch_after(&self, (edge, forward): Step) -> Option<u16> {
         let node = self.edges[edge].nodes[usize::from(forward)];

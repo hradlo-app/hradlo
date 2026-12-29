@@ -68,7 +68,8 @@ If a sensor changes 10 times or more in one minute, Hradlo reports that it flick
 | `src/controller/journeys.rs` | trains sent to a track by the user: checks, start, calling off |
 | `src/controller/positions.rs` | remembers where automatic trains stood and how switches lay, for the next start |
 | `src/controller/programming.rs` | reading and writing CVs of decoders, checks around it |
-| `src/controller/detectors.rs` | asks the sensors about their state after connecting |
+| `src/controller/detectors.rs` | asks the sensors about their state after connecting and when a message was probably lost |
+| `src/controller/rolling.rs` | trains that went too far after stopping, and the switches under them |
 | `src/controller/measuring.rs` | measuring of the speed of a locomotive, stopping times computed from it |
 | `src/controller/upkeep.rs`, `src/service.rs` | hours and cleaning of locomotives, scale; what is stored about them |
 | `src/pictures.rs`, `src/transfer.rs` | pictures of locomotives; a whole profile in one file |
