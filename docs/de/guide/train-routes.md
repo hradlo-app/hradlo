@@ -121,7 +121,8 @@ frei sein. So wechseln Sie die Richtung ohne Fahrstraße:
 2. Klicken Sie auf „Richtung der Strecke wechseln“.
 
 Ein Pfeil neben der Strecke zeigt die offene Richtung. Zeichnen Sie Signale für beide Richtungen, können
-Sie vom Bahnhof nicht mehr auf diese Strecke rangieren.
+Sie vom Bahnhof nicht mehr von Hand auf diese Strecke rangieren. „Senden…“ kann es weiterhin mit einer
+Lokomotive, die den Abschnitt schon zweimal durchfahren hat.
 
 ### Decoder mit mehreren Adressen
 

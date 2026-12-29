@@ -110,7 +110,7 @@ trati otočí. Celá trať přitom musí být volná. Bez cesty směr otočíte 
 2. Klikněte na „Otočit směr trati“.
 
 Otevřený směr ukazuje šipka vedle trati. Když nakreslíte návěstidla pro oba směry, nepůjde ze stanice
-posunovat na tuto trať.
+ručně posunovat na tuto trať. „Poslat…“ to umí dál s lokomotivou, která úsekem už dvakrát projela.
 
 ### Dekodéry s více adresami
 

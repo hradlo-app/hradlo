@@ -118,7 +118,8 @@ line without a route:
 2. Click "Turn the line".
 
 An arrow beside the line shows the open direction. If you draw signals for both directions, you can not
-shunt from the station to this line.
+shunt by hand from the station to this line. "Send…" can still do it with a locomotive that Hradlo knows
+from two rides through the section.
 
 ### Decoders with several addresses
 
