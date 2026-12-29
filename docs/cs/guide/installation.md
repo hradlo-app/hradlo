@@ -15,8 +15,9 @@ vydání](https://github.com/hradlo-app/hradlo/releases/latest).
 Systémy varují, protože balíčky nemají placený certifikát. Složku `decoders` nechte vedle programu.
 Obsahuje katalog dekodérů.
 
-Když ve Windows 10 zůstane okno prázdné, nainstalujte
-[WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) od Microsoftu.
+Ve Windows potřebuje Hradlo pro své okno WebView2 od Microsoftu. Když chybí, instalátor ho doplní
+z internetu. Když se okno hned po spuštění zavře nebo zůstane prázdné, nainstalujte
+[WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) sami.
 
 ## Aktualizace
 

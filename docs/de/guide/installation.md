@@ -15,8 +15,9 @@ Veröffentlichung](https://github.com/hradlo-app/hradlo/releases/latest) herunte
 Die Systeme warnen, weil die Pakete kein kostenpflichtiges Zertifikat haben. Lassen Sie den Ordner
 `decoders` neben dem Programm. Er enthält den Katalog der Decoder.
 
-Bleibt das Fenster unter Windows 10 leer, installieren Sie
-[WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) von Microsoft.
+Unter Windows braucht Hradlo für sein Fenster WebView2 von Microsoft. Fehlt es, ergänzt es das
+Installationsprogramm aus dem Internet. Schließt sich das Fenster gleich nach dem Start oder bleibt es
+leer, installieren Sie [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) selbst.
 
 ## Updates
 

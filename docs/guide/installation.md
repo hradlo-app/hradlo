@@ -15,8 +15,9 @@ release](https://github.com/hradlo-app/hradlo/releases/latest).
 The warnings appear because the packages do not have a paid certificate. Keep the folder `decoders`
 next to the program. It contains the catalogue of decoders.
 
-If the window stays empty on Windows 10, install
-[WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) from Microsoft.
+On Windows, Hradlo needs WebView2 from Microsoft for its window. If it is missing, the installer adds it
+from the internet. If the window closes immediately after the start or stays empty, install
+[WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) yourself.
 
 ## Updates
 
