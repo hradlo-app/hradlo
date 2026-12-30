@@ -7,6 +7,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use super::aspects::Lamps;
 use super::{json_list, text_json, Controller};
+use crate::encode::{self, Inner, Moves};
 use crate::journal::Kind;
 use crate::loconet::{decode, Message, PROGRAMMER};
 
@@ -92,7 +93,12 @@ impl Controller {
                 .split(' ')
                 .map(|h| u8::from_str_radix(h, 16))
                 .collect();
-            let text = self.describe(&message.unwrap_or_default());
+            let message = message.unwrap_or_default();
+            // the model time goes out every minute, it would push everything else away
+            if matches!(encode::read_inner(&message), Some(Inner::Time { .. })) {
+                return;
+            }
+            let text = self.describe(&message);
             self.record(Kind::Sent, with_bytes(&text, bytes));
             self.log(true, bytes.into(), text, about.into());
         } else if let Some(bytes) = line.strip_prefix("< ") {
@@ -161,6 +167,9 @@ impl Controller {
                 "unlesbare Meldung"
             );
         };
+        if let Some(what) = encode::read_inner(b) {
+            return self.describe_inner(what);
+        }
         let in_slot = |slot: u8| {
             let own = self.throttles.iter().find(|t| t.1.slot == Some(slot));
             let other = || self.state.slots.get(&slot).and_then(|s| s.address);
@@ -286,6 +295,49 @@ impl Controller {
                 0xEF if b.len() == 14 && b[2] == PROGRAMMER => self.describe_programming(b),
                 _ => message.to_string(),
             },
+        }
+    }
+
+    fn describe_inner(&self, what: Inner) -> String {
+        let table = |n: u16| {
+            let t = self.plan.turntables.iter().find(|t| t.dcc_ex == Some(n));
+            t.map_or_else(
+                || tr!("turntable {n}", "točna {n}", "Drehscheibe {n}"),
+                |t| t.name.clone(),
+            )
+        };
+        match what {
+            Inner::Turn { table: n, position } => tr!(
+                "{}: move to position {position}",
+                "{}: přejet do polohy {position}",
+                "{}: zur Position {position} fahren",
+                table(n)
+            ),
+            Inner::AskTable(n) => tr!(
+                "{}: question about its position",
+                "{}: dotaz na polohu",
+                "{}: Anfrage nach der Position",
+                table(n)
+            ),
+            Inner::Table {
+                table: n,
+                position,
+                moves: Moves::Stands,
+            } => tr!(
+                "{}: stands in position {position}",
+                "{}: stojí v poloze {position}",
+                "{}: steht in Position {position}",
+                table(n)
+            ),
+            Inner::Table {
+                table: n, position, ..
+            } => tr!(
+                "{}: moving to position {position}",
+                "{}: přejíždí do polohy {position}",
+                "{}: fährt zur Position {position}",
+                table(n)
+            ),
+            Inner::Time { .. } => pick("model time", "modelový čas", "Modellzeit").into(),
         }
     }
 

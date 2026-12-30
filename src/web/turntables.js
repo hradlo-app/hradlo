@@ -13,6 +13,14 @@ function atEdge(t, [x, y]) {
 const trackEnds = (p, t) => p.sections.flatMap(u => u.lines.flatMap(c => [c[0], c[c.length - 1]]).filter(k => atEdge(t, k)).map(k => ({k, u})));
 const isPort = (p, [x, y]) => (p.turntables || []).some(t => t.tracks.some(k => Math.hypot(k.x - x, k.y - y) <= 3));
 
+const tableAddress = (p, t) => freeAddress(p, t.tracks.length ? t.tracks.map(k => ({address:k.command[0]})) : p.switches);
+/// The first position in DCC-EX that no track has yet
+function freePosition(t) {
+  const used = new Set(t.tracks.flatMap(k => [k.command, k.other_end]).filter(Boolean).map(c => c[0]));
+  let n = 1;
+  while (used.has(n)) n++;
+  return n;
+}
 /// Gives a record to every track that ends at the table. One that has moved keeps its command.
 function fitTracks(p, t) {
   const near = (e, k) => Math.hypot(e.k[0] - k.x, e.k[1] - k.y), ends = trackEnds(p, t);
@@ -27,7 +35,7 @@ function fitTracks(p, t) {
     const used = new Set(t.tracks.map(k => k.name)), base = u.name || say("Track", "Kolej", "Gleis");
     let name = base;
     for (let i = 2; used.has(name); i++) name = `${base} ${i}`;
-    t.tracks.push({name, x:k[0], y:k[1], command:[freeAddress(p, t.tracks.length ? t.tracks.map(k => ({address:k.command[0]})) : p.switches), true]});
+    t.tracks.push({name, x:k[0], y:k[1], command:[t.dcc_ex ? freePosition(t) : tableAddress(p, t), true]});
   }
 }
 
@@ -120,6 +128,32 @@ function commandFields(c, name, change, reject, optional) {
   position.onchange = () => change([c[0], POSITIONS[position.selectedIndex][0]]);
   return [address, position];
 }
+/// Field of a position of a turntable that DCC-EX moves by itself
+function positionField(c, name, change, reject, optional) {
+  const e = html("input", {value:c ? c[0] : "", inputMode:"numeric", autocomplete:"off", ariaLabel:`${name}: ${say("position", "poloha", "Position")}`});
+  e.onchange = () => {
+    const t = e.value.trim();
+    if (!t && optional) return change(null);
+    if (!/^\d+$/.test(t) || +t < 1 || +t > 48) return reject(say("The position is 1 to 48.", "Poloha je 1 až 48.", "Die Position ist 1 bis 48."));
+    change([+t, true]);
+  };
+  return [e];
+}
+/// DCC-EX moves the table to positions (`number`), or an accessory decoder by its addresses (null).
+/// The numbers of the commands mean something else then, so they begin again.
+function setOwner(p, t, number) {
+  const other = !!t.dcc_ex !== !!number;
+  if (number) t.dcc_ex = number; else delete t.dcc_ex;
+  if (!other) return;
+  delete t.half_turn;
+  const {tracks} = t;
+  t.tracks = [];
+  for (const k of tracks) {
+    delete k.other_end;
+    k.command = [number ? freePosition(t) : tableAddress(p, t), true];
+    t.tracks.push(k);
+  }
+}
 function tableProperties(ed, t, {heading, input, checkbox, reject, toNumber, add, deleteButton}) {
   const change = f => ed.change(p => { f(); fitTracks(p, t); });
   heading(isTraverser(t) ? say("Traverser", "Přesuvna", "Schiebebühne") : say("Turntable", "Točna", "Drehscheibe"));
@@ -145,19 +179,25 @@ function tableProperties(ed, t, {heading, input, checkbox, reject, toNumber, add
     if (!(n >= 1 && n <= 300)) return reject(say("The time is 1 to 300 s.", "Doba je 1 až 300 s.", "Die Zeit ist 1 bis 300 s."));
     ed.change(() => t.time = n);
   }, {inputMode:"decimal"});
+  if (t.dcc_ex || (ed.p.command_station_system || "").startsWith("dcc-ex")) input(say("Number of the turntable in DCC-EX", "Číslo točny v DCC-EX", "Nummer der Drehscheibe in DCC-EX"), t.dcc_ex, v => {
+    const n = toNumber(v, 9999);
+    if (v && !n) return reject(say("The number is 1 to 9999.", "Číslo je 1 až 9999.", "Die Nummer ist 1 bis 9999."));
+    ed.change(p => setOwner(p, t, n));
+  }, {inputMode:"numeric"});
+  const fields = t.dcc_ex ? positionField : commandFields, row = t.dcc_ex ? "command one" : "command";
   const set = (o, key) => c => ed.change(() => { if (c) o[key] = c; else delete o[key]; });
-  if (!isTraverser(t)) {
+  if (!isTraverser(t) && !t.dcc_ex) {
     const name = say("Command for half a turn", "Povel pro otočení o 180°", "Befehl für eine halbe Drehung");
     add(html("label", {}, name), html("div", {className:"command"}, ...commandFields(t.half_turn, name, set(t, "half_turn"), reject, true)));
   }
-  add(html("h4", {textContent:say("Tracks and their commands", "Koleje a jejich povely", "Gleise und ihre Befehle")}));
+  add(html("h4", {textContent:t.dcc_ex ? say("Tracks and their positions", "Koleje a jejich polohy", "Gleise und ihre Positionen") : say("Tracks and their commands", "Koleje a jejich povely", "Gleise und ihre Befehle")}));
   if (!t.tracks.length) add(html("p", {textContent:say("Draw the tracks up to the edge of the table, they appear here.", "Dokreslete koleje až k okraji točny, objeví se tady.", "Zeichnen Sie die Gleise bis zum Rand der Drehscheibe, sie erscheinen hier.")}));
   const other = say("other end", "druhý konec", "anderes Ende");
   t.tracks.forEach((k, i) => {
     const [label, name] = field(trackEnds(ed.p, t).some(e => Math.hypot(e.k[0] - k.x, e.k[1] - k.y) <= 3) ? say("Track", "Kolej", "Gleis") : say("No track ends here", "Nekončí tu žádná kolej", "Hier endet kein Gleis"), k.name, v => ed.change(() => k.name = v), {maxLength:60});
     add(html("div", {className:"port"}, label, iconButton("close", say("Remove", "Odebrat", "Entfernen"), () => ed.change(() => t.tracks.splice(i, 1)), {ariaLabel:`${say("Remove", "Odebrat", "Entfernen")}: ${k.name}`})),
-      html("div", {className:"command"}, ...commandFields(k.command, k.name, set(k, "command"), reject)),
-      ...(isTraverser(t) || t.half_turn ? [] : [html("div", {className:"command"}, html("span", {textContent:other}), ...commandFields(k.other_end, `${k.name}, ${other}`, set(k, "other_end"), reject, true))]));
+      html("div", {className:row}, ...(t.dcc_ex ? [html("span", {textContent:say("position", "poloha", "Position")})] : []), ...fields(k.command, k.name, set(k, "command"), reject)),
+      ...(isTraverser(t) || t.half_turn ? [] : [html("div", {className:row}, html("span", {textContent:other}), ...fields(k.other_end, `${k.name}, ${other}`, set(k, "other_end"), reject, true))]));
   });
   add(html("button", {type:"button", textContent:say("Find the tracks again", "Najít koleje znovu", "Gleise neu suchen"), onclick:() => change(() => {})}));
   if (!t.sensor) add(html("p", {textContent:say("Without a sensor on the bridge Hradlo asks before every move from an occupied track.", "Bez snímače na mostě se Hradlo zeptá před každým odjezdem mostu od obsazené koleje.", "Ohne Melder auf der Brücke fragt Hradlo vor jeder Fahrt der Brücke von einem besetzten Gleis.")}));

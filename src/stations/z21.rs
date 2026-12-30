@@ -260,6 +260,7 @@ impl Station for Z21 {
 
     fn request(&mut self, now: Instant, r: Request, _out: &mut Vec<Report>) {
         match r {
+            Request::Inner(_) => {}
             Request::Power(on) => self.send(vec![0x21, if on { 0x81 } else { 0x80 }]),
             Request::EmergencyStop => self.outbox.urgent(x_bus(vec![0x80])),
             Request::Drive {

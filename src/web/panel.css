@@ -354,7 +354,7 @@ img.loco{display:inline-block;vertical-align:middle;object-fit:contain}img.loco[
 dialog::backdrop{background:#0007}
 dialog .step{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding-bottom:8px;border-bottom:1px solid var(--line)}dialog .step b{flex:0 0 100%;font-weight:600}
 form .step :is(select,input:not([type=checkbox])){width:auto;flex:1 1 110px;min-width:0}form .step>b+select:first-of-type{flex:2 1 180px}form .step>b~select:not(:first-of-type){flex:1 1 100px}form .step input[type=number]{flex:0 0 76px}.step button{min-height:28px;padding:0 9px}.step button.only{padding:0}.step button:first-of-type{margin-left:auto}.coupling{display:grid;gap:8px}
-#properties .command{display:grid;grid-template-columns:1fr 64px 104px;gap:6px;align-items:center;color:var(--muted)}#properties .command>input:first-child{grid-column:2}
+#properties .command{display:grid;grid-template-columns:1fr 64px 104px;gap:6px;align-items:center;color:var(--muted)}#properties .command>input:first-child{grid-column:2}#properties .command.one{grid-template-columns:1fr 64px}
 #properties .port{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:end;padding-top:8px;border-top:1px solid var(--line)}
 dialog .fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}.actions .danger{margin-right:auto}

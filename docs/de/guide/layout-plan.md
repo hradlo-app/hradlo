@@ -223,6 +223,20 @@ Klicken Sie in der Bedienoberfläche auf ein Gleis, bewegt sich die Brücke dort
 einmal auf das Gleis, kommt das andere Ende der Brücke dorthin. Die Markierung auf der Brücke
 unterscheidet ihre Enden. Die Registerkarte „Weichen“ hat dieselben Funktionen. Nach dem Start und
 nach einer unterbrochenen Verbindung kennt Hradlo die Lage der Brücke erst nach dem ersten Befehl.
+Bei einer Drehscheibe in DCC-EX ist das anders.
+
+DCC-EX kann eine Drehscheibe selbst steuern, zum Beispiel EX-Turntable. Hradlo zeigt dann die Lage
+und die Bewegung, die DCC-EX meldet. So richten Sie das ein:
+
+1. Wählen Sie auf dem Startbildschirm DCC-EX als Zentrale.
+2. Geben Sie in den Eigenschaften der Drehscheibe „Nummer der Drehscheibe in DCC-EX“ ein.
+3. Geben Sie für jedes Gleis seine Position in DCC-EX ein, von 1 bis 48.
+4. Geben Sie bei Bedarf eine andere Position für das andere Ende der Brücke ein.
+
+Meldet DCC-EX das Ende der Bewegung nicht innerhalb der „Längsten Drehzeit“, weist Hradlo Sie darauf
+hin. Die Lage der Brücke ist dann unbekannt. DCC-EX kann auch eine Drehscheibe mit einem gewöhnlichen
+Zubehördecoder verwenden. Dieser Decoder meldet die Bewegung nicht, daher wartet Hradlo die ganze
+„Längste Drehzeit“ ab.
 
 Steht ein Zug über dem Rand der Brücke, kann er bei einer Bewegung der Brücke entgleisen. In diesen
 Fällen fragt Hradlo Sie daher zuerst:

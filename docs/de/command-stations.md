@@ -39,5 +39,11 @@ Zentralen von NCE und Märklin melden den Zustand der Gleisspannung nicht. Schal
 einmal mit der Schaltfläche in der Kopfzeile ein. Bis dahin kennt Hradlo den Zustand nicht. NCE hat
 keinen Befehl, der alle Züge anhält. Stop schaltet dort daher die Gleisspannung aus.
 
+An DCC-EX sendet Hradlo jede Minute der Modellzeit diese Zeit. DCC-EX gibt sie dann an die
+verbundenen Fahrregler und an die Decoder auf dem Gleis weiter. Das ursprüngliche DCC++ hat weder
+diese Funktion noch eigene Drehscheiben. Die Drehscheiben beschreibt
+[Gleisplan](guide/layout-plan.md). Die Modellzeit und die Drehscheiben haben wir nur mit einer
+Nachbildung von DCC-EX erprobt.
+
 Andere Systeme, zum Beispiel SPROG, CBUS (MERG), C/MRI, OpenLCB, EasyDCC, TAMS und Zimo, unterstützt
 Hradlo nicht. Es unterstützt auch nicht mehrere Verbindungen gleichzeitig.

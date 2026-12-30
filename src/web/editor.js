@@ -186,7 +186,7 @@ function freeSensor({sections, switches, turntables = []}) {
 }
 function freeAddress({switches, lights, signals, turntables = [], distant_signals = []}, others) {
   const max = Math.max(0, ...others.map(v => v.address));
-  const used = new Set([...switches, ...lights].map(v => v.address).concat([...signals, ...distant_signals].flatMap(commandsOf).flatMap(outputsOf).concat(turntables.flatMap(t => [t.half_turn, ...t.tracks.flatMap(k => [k.command, k.other_end])])).filter(Boolean).map(c => c[0])));
+  const used = new Set([...switches, ...lights].map(v => v.address).concat([...signals, ...distant_signals].flatMap(commandsOf).flatMap(outputsOf).concat(turntables.filter(t => !t.dcc_ex).flatMap(t => [t.half_turn, ...t.tracks.flatMap(k => [k.command, k.other_end])])).filter(Boolean).map(c => c[0])));
   let a = max < 1016 ? max + 1 : 1;
   while (used.has(a)) a++;
   return a;

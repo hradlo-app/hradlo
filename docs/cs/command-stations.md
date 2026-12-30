@@ -36,5 +36,10 @@ Centrály NCE a Märklin nehlásí stav napájení kolejí. Zapněte napájení 
 té doby Hradlo jeho stav nezná. NCE nemá povel k zastavení všech vlaků. Stop tam proto vypne
 napájení kolejí.
 
+Do DCC-EX Hradlo posílá každou minutu modelového času tento čas. DCC-EX ho pak předává připojeným
+ovladačům a dekodérům na koleji. Původní DCC++ tuto funkci ani vlastní točny nemá. Točny popisuje
+[Plán kolejiště](guide/layout-plan.md). Modelový čas i točny jsme zkoušeli jen s napodobeninou
+DCC-EX.
+
 Jiné systémy, například SPROG, CBUS (MERG), C/MRI, OpenLCB, EasyDCC, TAMS a Zimo, Hradlo
 nepodporuje. Nepodporuje ani více připojení najednou.

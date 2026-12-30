@@ -3,6 +3,9 @@
 //!
 //! The decoder of the table gets one command of an accessory for every track. Trains are
 //! driven over the bridge by hand: train routes end at the last track before it.
+//!
+//! DCC-EX can have turntables of its own (EX-Turntable). It knows them by a number, moves
+//! the bridge to numbered positions and says where it is.
 
 use std::collections::BTreeSet;
 
@@ -14,6 +17,8 @@ use crate::plan::{Plan, MAX_NAME};
 /// A track that ends this close to its mark at the edge of the table belongs to it.
 const REACH: f64 = 3.0;
 const MAX_TRACKS: usize = 60;
+/// The last position that DCC-EX can have; 0 is where the bridge finds its place after the start.
+const MAX_POSITION: u16 = 48;
 
 type Command = (u16, bool);
 
@@ -37,6 +42,10 @@ pub struct Turntable {
     /// Command (address, straight) that turns it by 180 degrees from wherever it is.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub half_turn: Option<Command>,
+    /// Number of the turntable in DCC-EX. The numbers in the commands of its tracks are
+    /// then positions, not addresses, and there is no half a turn.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dcc_ex: Option<u16>,
     pub tracks: Vec<TableTrack>,
 }
 
@@ -65,6 +74,11 @@ impl Turntable {
         let tracks = self.tracks.iter();
         let tracks = tracks.flat_map(|t| std::iter::once(t.command).chain(t.other_end));
         tracks.chain(self.half_turn)
+    }
+
+    /// The place where DCC-EX says that the bridge is.
+    pub fn place_at(&self, position: u8) -> Option<Place> {
+        self.place_by((position.into(), true), None)
     }
 
     /// The place to which the command brings the bridge from the present one.
@@ -156,8 +170,34 @@ impl Turntable {
                 "{name}: Eine Schiebebühne dreht sich nicht"
             ));
         }
+        if self.dcc_ex.is_some_and(|n| !(1..=9999).contains(&n)) {
+            return Err(tr!(
+                "{name}: the number of the turntable in DCC-EX must be 1 to 9999",
+                "{name}: číslo točny v DCC-EX musí být 1 až 9999",
+                "{name}: Die Nummer der Drehscheibe in DCC-EX muss 1 bis 9999 sein"
+            ));
+        }
         let mut seen = vec![];
         for c in self.commands() {
+            if self.dcc_ex.is_some() {
+                if !(1..=MAX_POSITION).contains(&c.0) || !c.1 || self.half_turn.is_some() {
+                    return Err(tr!(
+                        "{name}: the positions must be 1 to {MAX_POSITION}",
+                        "{name}: polohy musí být 1 až {MAX_POSITION}",
+                        "{name}: Die Positionen müssen 1 bis {MAX_POSITION} sein"
+                    ));
+                }
+                if seen.contains(&c) {
+                    return Err(tr!(
+                        "{name}: two tracks have the same position {}",
+                        "{name}: dvě koleje mají stejnou polohu {}",
+                        "{name}: Zwei Gleise haben dieselbe Position {}",
+                        c.0
+                    ));
+                }
+                seen.push(c);
+                continue;
+            }
             if !(1..=2048).contains(&c.0) || (1017..=1020).contains(&c.0) {
                 return Err(tr!(
                     "{name}: the addresses must be 1 to 2048 (except 1017–1020)",
@@ -210,6 +250,16 @@ impl Plan {
                     "{name}: Der Melder {s} gehört bereits etwas anderem"
                 ));
             }
+            if let Some(n) = t.dcc_ex {
+                if self.turntables[..i].iter().any(|o| o.dcc_ex == Some(n)) {
+                    return Err(tr!(
+                        "{name}: another turntable has the number {n} in DCC-EX",
+                        "{name}: číslo {n} v DCC-EX už má jiná točna",
+                        "{name}: Die Nummer {n} in DCC-EX hat bereits eine andere Drehscheibe"
+                    ));
+                }
+                continue;
+            }
             let own: BTreeSet<u16> = t.commands().map(|c| c.0).collect();
             if let Some(a) = own.intersection(&addresses).next() {
                 return Err(tr!(
@@ -257,6 +307,7 @@ impl Plan {
                 sensor: Some(4),
                 time: 5.0,
                 half_turn: Some((13, true)),
+                dcc_ex: None,
                 tracks: vec![
                     track("Line", 240.0, 200.0, (10, true)),
                     track("Shed 1", 360.0, 200.0, (10, false)),
@@ -266,6 +317,19 @@ impl Plan {
             ..Plan::default()
         };
         plan.locomotives = Plan::test().locomotives.into_iter().take(1).collect();
+        plan
+    }
+
+    /// The same one, but DCC-EX has the turntable under the number 600.
+    #[cfg(test)]
+    pub fn with_ex_turntable() -> Plan {
+        let mut plan = Plan::with_turntable();
+        let t = &mut plan.turntables[0];
+        (t.dcc_ex, t.half_turn) = (Some(600), None);
+        for (k, position) in t.tracks.iter_mut().zip(1..) {
+            k.command = (position, true);
+        }
+        t.tracks[2].other_end = Some((4, true));
         plan
     }
 }
@@ -288,6 +352,39 @@ mod tests {
         assert_eq!(t.command_to((1, true), Some((0, false))), None);
         assert_eq!((t.opposite(0), t.opposite(2)), (Some(1), None));
         assert_eq!(plan.section_ending_at(348.0, 236.0), Some(2));
+    }
+
+    #[test]
+    fn positions_in_dcc_ex() {
+        let plan = Plan::with_ex_turntable();
+        assert_eq!(Plan::from_json(&plan.json()), Ok(plan.clone()));
+        let t = &plan.turntables[0];
+        assert_eq!(t.place_at(0), None);
+        assert_eq!(
+            (t.place_at(2), t.place_at(4)),
+            (Some((1, false)), Some((2, true)))
+        );
+        let refused = |change: &dyn Fn(&mut Plan), why: &str| {
+            let mut plan = Plan::with_ex_turntable();
+            change(&mut plan);
+            let e = Plan::from_json(&plan.json()).unwrap_err();
+            assert!(e.contains(why), "{e}");
+        };
+        refused(&|p| p.turntables[0].dcc_ex = Some(0), "1 to 9999");
+        refused(&|p| p.turntables[0].tracks[0].command.0 = 49, "1 to 48");
+        refused(
+            &|p| p.turntables[0].tracks[0].command.0 = 2,
+            "same position",
+        );
+        refused(&|p| p.turntables[0].half_turn = Some((13, true)), "1 to 48");
+        // positions are not addresses, others may have the same number
+        let mut plan = Plan::with_ex_turntable();
+        plan.lights.push(crate::plan::Light {
+            address: 1,
+            name: "Lamp".into(),
+            ..Default::default()
+        });
+        assert!(Plan::from_json(&plan.json()).is_ok());
     }
 
     #[test]

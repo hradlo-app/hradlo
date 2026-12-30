@@ -36,5 +36,10 @@ NCE and Märklin stations do not report the state of the track power. Turn the p
 the button in the header. Until then, Hradlo does not know the state. NCE has no command to stop all
 trains. Thus Stop turns the track power off there.
 
+Hradlo sends its model time to DCC-EX every minute of the model time. DCC-EX then gives it to the
+connected throttles and to the decoders on the track. The original DCC++ does not have this function
+or its own turntables. For turntables, see [Layout plan](guide/layout-plan.md). We tested the model
+time and the turntables only with an imitation of DCC-EX.
+
 Hradlo does not support other systems, for example SPROG, CBUS (MERG), C/MRI, OpenLCB, EasyDCC, TAMS
 and Zimo. It also does not support more than one connection at the same time.

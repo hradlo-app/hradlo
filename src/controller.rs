@@ -174,6 +174,8 @@ pub struct Controller {
     auto: automation::Automation,
     memory: positions::Memory,
     clock: clock::Clock,
+    /// The minute of the model time that the command station has been told.
+    told_minute: Option<u16>,
     /// What the model time has asked of the lights last. A light changed by hand stays
     /// so until its next time.
     lit: BTreeMap<u16, bool>,
@@ -187,6 +189,8 @@ pub struct Controller {
     whereabouts: whereabouts::Whereabouts,
     /// One for every turntable of the plan.
     bridges: Vec<turntables::Bridge>,
+    /// The command station has to be asked where its own turntables stand.
+    ask_bridges: bool,
     /// Locomotives with a picture and a number that changes with it.
     pub pictures: BTreeMap<u16, u64>,
     /// Grows with every change of the plan; tells the pages when to reload it.
@@ -284,6 +288,8 @@ impl Controller {
             wagons: wagons::Wagons::default(),
             whereabouts: whereabouts::Whereabouts::default(),
             bridges: vec![],
+            ask_bridges: true,
+            told_minute: None,
             pictures: BTreeMap::new(),
             version: 0,
         }
@@ -551,6 +557,7 @@ impl Controller {
                 );
                 self.forget_aspects();
                 self.lit.clear();
+                self.told_minute = None;
                 self.forget_bridges();
                 self.forget_rules();
                 self.remember(now, true);
@@ -588,6 +595,14 @@ impl Controller {
                 };
                 self.message_received(&b);
                 self.peer_heard(now, &b);
+                if let Some(encode::Inner::Table {
+                    table,
+                    position,
+                    moves,
+                }) = encode::read_inner(&b)
+                {
+                    return self.bridge_reported(now, table, position, moves);
+                }
                 // reports of the inputs and of the outputs
                 if matches!(b[0], 0xB1 | 0xB2) {
                     self.detector_heard(now);
@@ -842,6 +857,7 @@ impl Controller {
         self.stations_step(now);
         self.measure_step(now);
         self.lights_by_clock(now);
+        self.tell_time(now);
         self.rules_step(now);
         self.wagons_step(now);
         self.program_step(now);
@@ -1486,7 +1502,7 @@ mod tests {
         /// So many reports of sensors come until one is lost, and how many are left.
         pub losses: Option<(u32, u32)>,
         /// Another system between the program and the layout.
-        other: Option<(Box<dyn Protocol>, Box<dyn Emulator>)>,
+        pub(super) other: Option<(Box<dyn Protocol>, Box<dyn Emulator>)>,
         /// Sensors have other numbers than in the plan.
         nce: bool,
     }

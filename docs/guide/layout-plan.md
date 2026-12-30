@@ -209,7 +209,19 @@ If you tick "Traverser", the bridge moves sideways and does not turn.
 To move the bridge to a track, click this track on the panel. To move the other end of the bridge
 there, click the track again. The mark on the bridge identifies its ends. The tab "Switches" has the
 same functions. After the start and after a lost connection, Hradlo does not know the position of
-the bridge until the first command.
+the bridge until the first command. A turntable of DCC-EX is different.
+
+DCC-EX can control a turntable by itself, for example EX-Turntable. Hradlo then shows the position
+and the movement that DCC-EX reports. To set this up:
+
+1. On the start screen, select DCC-EX as the command station.
+2. In the properties of the turntable, enter "Number of the turntable in DCC-EX".
+3. For each track, enter its position in DCC-EX, from 1 to 48.
+4. If necessary, enter a different position for the other end of the bridge.
+
+If DCC-EX does not report the end of the movement within the "Longest time", Hradlo tells you. The
+position of the bridge is then unknown. DCC-EX can also use a turntable with an ordinary accessory
+decoder. This decoder does not report the movement, thus Hradlo waits for the "Longest time".
 
 If a train stands across the edge of the bridge, a movement of the bridge can derail it. Thus Hradlo
 asks you first in these cases:

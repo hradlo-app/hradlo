@@ -157,10 +157,111 @@ pub fn read_peer(b: &[u8]) -> Option<(bool, bool, u64)> {
     Some((b[6] == 0x12, b[7] != 0, id))
 }
 
+/// What LocoNet has no message for. These never leave the program: they go only to the
+/// [`Bridge`](crate::stations::Bridge) of another system or to the simulator.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Inner {
+    /// Command for a turntable that the command station knows by its number.
+    Turn { table: u16, position: u8 },
+    /// Where is the bridge?
+    AskTable(u16),
+    /// The command station says where the bridge is, or where it is going to.
+    Table {
+        table: u16,
+        position: u8,
+        moves: Moves,
+    },
+    /// Model time: the minute of the day and how many times it is faster than the real one.
+    Time { minute: u16, rate: u8 },
+}
+
+/// What the bridge of a turntable does.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Moves {
+    Stands,
+    /// The command station will say when it stops.
+    UntilReport,
+    /// Nobody will say it.
+    Silently,
+}
+
+const INNER: [u8; 6] = [0xE5, 0x10, 0x48, 0x48, 0x54, 0];
+
+pub fn inner(what: Inner) -> Vec<u8> {
+    let (kind, number, x, y) = match what {
+        Inner::Turn { table, position } => (1, table, position, 0),
+        Inner::AskTable(table) => (2, table, 0, 0),
+        Inner::Table {
+            table,
+            position,
+            moves,
+        } => (3, table, position, moves as u8),
+        Inner::Time { minute, rate } => (4, minute, rate, 0),
+    };
+    let mut b = INNER.to_vec();
+    b.extend([kind, (number >> 7) as u8 & 0x7F, number as u8 & 0x7F]);
+    b.extend([x & 0x7F, y, 0, 0, 0, 0]);
+    with_checksum(&b)
+}
+
+pub fn read_inner(b: &[u8]) -> Option<Inner> {
+    if b.len() != 16 || b[..6] != INNER {
+        return None;
+    }
+    let (number, x) = (u16::from(b[7]) << 7 | u16::from(b[8]), b[9]);
+    Some(match b[6] {
+        1 => Inner::Turn {
+            table: number,
+            position: x,
+        },
+        2 => Inner::AskTable(number),
+        3 => Inner::Table {
+            table: number,
+            position: x,
+            moves: match b[10] {
+                0 => Moves::Stands,
+                1 => Moves::UntilReport,
+                _ => Moves::Silently,
+            },
+        },
+        4 => Inner::Time {
+            minute: number,
+            rate: x,
+        },
+        _ => return None,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::loconet::{decode, Message, GROUPS};
+
+    #[test]
+    fn inner_messages() {
+        for i in [
+            Inner::Turn {
+                table: 9999,
+                position: 48,
+            },
+            Inner::AskTable(1),
+            Inner::Table {
+                table: 200,
+                position: 3,
+                moves: Moves::Silently,
+            },
+            Inner::Time {
+                minute: 1439,
+                rate: 10,
+            },
+        ] {
+            let b = inner(i);
+            assert!(matches!(decode(&b), Ok(Message::Other { .. })), "{b:02X?}");
+            assert_eq!(read_inner(&b), Some(i));
+            assert_eq!(read_peer(&b), None);
+        }
+        assert_eq!(read_inner(&peer(true, false, 1)), None);
+    }
 
     #[test]
     fn commands_decode_back() {

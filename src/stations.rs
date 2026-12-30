@@ -13,7 +13,7 @@ use crate::tr;
 use std::collections::{BTreeMap, VecDeque};
 use std::time::{Duration, Instant};
 
-use crate::encode::{self, with_checksum};
+use crate::encode::{self, with_checksum, Inner, Moves};
 use crate::loconet::{decode, Message, F0_F4, F5_F8, HIGHER, PROGRAMMER};
 
 mod binary;
@@ -338,6 +338,8 @@ pub enum Request {
     },
     QuerySensors,
     QueryPower,
+    /// Turntables and the model time, only DCC-EX knows them.
+    Inner(Inner),
 }
 
 /// Result of a programming task.
@@ -371,6 +373,12 @@ pub enum Report {
     Cv {
         cv: u16,
         result: Programmed,
+    },
+    /// Where the bridge of a turntable is or is going to.
+    Turntable {
+        table: u16,
+        position: u8,
+        moves: Moves,
     },
     /// Name of the command station.
     Name(String),
@@ -774,6 +782,15 @@ impl Bridge {
                 }
             }
             Report::Cv { cv, result } => self.programmed(cv, result, o),
+            Report::Turntable {
+                table,
+                position,
+                moves,
+            } => o.message(&encode::inner(Inner::Table {
+                table,
+                position,
+                moves,
+            })),
             Report::Name(n) => o.lines.push(format!("VERSION {n}")),
             Report::Notice(n) => o.lines.push(format!("NOTICE {n}")),
         }
@@ -1123,7 +1140,10 @@ impl Protocol for Bridge {
                 }
             }
             (0xEF, 14) if b[2] == PROGRAMMER => self.program(now, b, o),
-            _ => confirm(b, o),
+            _ => match encode::read_inner(b) {
+                Some(what) => self.pass(now, &[Request::Inner(what)], b, true, o),
+                None => confirm(b, o),
+            },
         }
         self.settle(now, o);
     }

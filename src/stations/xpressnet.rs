@@ -340,6 +340,7 @@ impl Station for XpressNet {
 
     fn request(&mut self, now: Instant, r: Request, out: &mut Vec<Report>) {
         match r {
+            Request::Inner(_) => {}
             Request::Power(on) => self.push(vec![0x21, if on { 0x81 } else { 0x80 }], 0),
             Request::EmergencyStop => {
                 let b = self.pack(vec![0x80]);

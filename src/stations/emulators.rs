@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::System;
-use crate::encode;
+use crate::encode::{self, Inner, Moves};
 use crate::loconet::{decode, Message};
 use crate::simulator::World;
 
@@ -12,6 +12,10 @@ pub trait Emulator {
     fn hear(&mut self, w: &mut World, data: &[u8]) -> Vec<Vec<u8>>;
     /// Something has happened on the layout.
     fn event(&mut self, w: &mut World, m: &Message) -> Vec<Vec<u8>>;
+    /// The last model time that it was given.
+    fn time(&self) -> Option<(i32, i32)> {
+        None
+    }
 }
 
 /// A locomotive with a long address for the tests.
@@ -35,7 +39,7 @@ pub fn emulator(system: System, loconet: bool) -> Box<dyn Emulator> {
             ..Z21::default()
         }),
         System::XpressNetTcp => Box::new(Lenz::default()),
-        System::DccExTcp => Box::new(DccEx),
+        System::DccExTcp => Box::new(DccEx::default()),
         System::NceSerial => Box::new(Nce::default()),
         System::Ecos => Box::new(Ecos::default()),
         System::Marklin => Box::new(Marklin::default()),
@@ -429,13 +433,35 @@ impl Emulator for Lenz {
 
 // ---------------------------------------------------------------- DCC-EX
 
-struct DccEx;
+#[derive(Default)]
+struct DccEx {
+    /// The last model time: minute and speed.
+    time: Option<(i32, i32)>,
+}
 
 fn ex(text: String) -> Vec<u8> {
     format!("<{text}>\r\n").into_bytes()
 }
 
+/// The bridge of a turntable starts or stops.
+fn table_text(b: &[u8]) -> Option<Vec<u8>> {
+    let Some(Inner::Table {
+        table,
+        position,
+        moves,
+    }) = encode::read_inner(b)
+    else {
+        return None;
+    };
+    let moves = u8::from(moves != Moves::Stands);
+    Some(ex(format!("I {table} {position} {moves}")))
+}
+
 impl Emulator for DccEx {
+    fn time(&self) -> Option<(i32, i32)> {
+        self.time
+    }
+
     fn hear(&mut self, w: &mut World, data: &[u8]) -> Vec<Vec<u8>> {
         let text = std::str::from_utf8(data).unwrap().trim();
         let text = text.strip_prefix('<').and_then(|t| t.strip_suffix('>'));
@@ -480,6 +506,29 @@ impl Emulator for DccEx {
                 functions(w, n(1) as u16, 1 << n(2), (n(3) << n(2)) as u32);
                 vec![state(w, n(1) as u16)]
             }
+            // the turntable has the numbers of the plan
+            ("JO", 2) => {
+                let table = n(1) as u16;
+                let all = w.receive(&encode::inner(Inner::AskTable(table)));
+                match all.first().and_then(|b| encode::read_inner(b)) {
+                    Some(Inner::Table { position, .. }) => {
+                        vec![ex(format!("jO {table} 1 {position} 3 \"\""))]
+                    }
+                    _ => vec![ex(format!("jO {table} X"))],
+                }
+            }
+            ("I", 4) => {
+                let (table, position) = (n(1) as u16, n(2) as u8);
+                let all = w.receive(&encode::inner(Inner::Turn { table, position }));
+                match all.first().and_then(|b| table_text(b)) {
+                    Some(t) => vec![t],
+                    None => vec![ex("X".into())],
+                }
+            }
+            ("JC", 3) => {
+                self.time = Some((n(1), n(2)));
+                vec![ex(format!("jC {} {}", n(1), n(2)))]
+            }
             ("a", 4) => {
                 switch(w, ((n(1) - 1) * 4 + n(2) + 1) as u16, n(3) == 0);
                 vec![]
@@ -512,6 +561,7 @@ impl Emulator for DccEx {
                 let value = if status == 0 { value.into() } else { -1 };
                 vec![ex(format!("r {cv} {value}"))]
             }
+            Message::Other { ref bytes, .. } => table_text(bytes).into_iter().collect(),
             _ => vec![],
         }
     }

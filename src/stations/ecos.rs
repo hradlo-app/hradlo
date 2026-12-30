@@ -302,6 +302,7 @@ impl Station for Ecos {
 
     fn request(&mut self, _now: Instant, r: Request, out: &mut Vec<Report>) {
         match r {
+            Request::Inner(_) => {}
             Request::Power(on) => {
                 let what = if on { "go" } else { "stop" };
                 self.send(format!("set({STATION}, {what})"));

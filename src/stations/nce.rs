@@ -135,6 +135,7 @@ impl Station for Nce {
     fn request(&mut self, now: Instant, r: Request, out: &mut Vec<Report>) {
         let mut push = |b: Vec<u8>, tag| self.outbox.push(b, Some(ANSWER), tag);
         match r {
+            Request::Inner(_) => {}
             Request::Power(true) => push(vec![0x89], POWER_ON),
             Request::Power(false) => push(vec![0x8B], POWER_OFF),
             Request::EmergencyStop => {

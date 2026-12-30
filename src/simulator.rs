@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 
 use crate::decoders::Owner;
-use crate::encode::with_checksum;
+use crate::encode::{self, with_checksum, Inner, Moves};
 use crate::lbserver::LineAssembler;
 use crate::loconet::{decode, Message, HIGHER, PROGRAMMER};
 use crate::plan::{Plan, Section, Side};
@@ -918,6 +918,9 @@ impl World {
     pub fn receive(&mut self, b: &[u8]) -> Vec<Vec<u8>> {
         let Ok(z) = decode(b) else { return vec![] };
         let rejected = |op: u8| vec![with_checksum(&[0xB4, op & 0x7F, 0])];
+        if let Some(what) = encode::read_inner(b) {
+            return self.hear_inner(what);
+        }
         match (b[0], z) {
             (_, Message::Power(n)) => {
                 let comes = n && !self.power;
@@ -1036,6 +1039,7 @@ impl World {
 
     /// Advances time and returns messages from the detectors and the programmer.
     pub fn step(&mut self, dt: f64) -> Vec<Vec<u8>> {
+        let before = self.time;
         self.time += dt;
         for i in 0..self.trains.len() {
             self.move_train(i, dt);
@@ -1059,6 +1063,12 @@ impl World {
         }
         if self.task.as_ref().is_some_and(|t| t.0 <= self.time) {
             messages.extend(self.task.take().map(|t| t.1));
+        }
+        for i in 0..self.bridges.len() {
+            let until = self.bridges[i].until;
+            if before < until && until <= self.time {
+                messages.extend(self.own_table(i));
+            }
         }
         messages
     }
@@ -1149,27 +1159,68 @@ impl World {
         for i in 0..self.bridges.len() {
             let (t, b) = (&self.plan.turntables[i], self.bridges[i]);
             let place = t.place_by(command, b.place);
-            if place.is_none() || place == b.place {
-                continue;
+            if t.dcc_ex.is_none() && place.is_some() && place != b.place {
+                self.move_bridge(i, place);
             }
-            self.bridges[i] = Bridge {
-                place,
-                until: self.time + t.time,
-            };
-            // it has pulled the track away under a train that was only half on it
-            let Some((edge, _)) = self.tracks.step_between(bridge_line(t)) else {
-                continue;
-            };
-            let on_edge = |v: &Train| v.way.len() > 1 && v.way.iter().any(|s| s.0 == edge);
-            if let Some(v) = self.trains.iter_mut().find(|v| on_edge(v)) {
-                v.crashed = true;
-                self.notices.push(tr!(
-                    "{} moved under a train",
-                    "{} se pohnula pod vlakem",
-                    "{} hat sich unter einem Zug bewegt",
-                    t.name
-                ));
+        }
+    }
+
+    /// Where the bridge of a turntable of DCC-EX is or is going to.
+    fn own_table(&self, i: usize) -> Option<Vec<u8>> {
+        let (t, b) = (&self.plan.turntables[i], &self.bridges[i]);
+        let command = b.place.and_then(|p| t.command_to(p, None));
+        Some(encode::inner(Inner::Table {
+            table: t.dcc_ex?,
+            position: command.map_or(0, |c| c.0 as u8),
+            moves: match self.time < b.until {
+                true => Moves::UntilReport,
+                false => Moves::Stands,
+            },
+        }))
+    }
+
+    /// DCC-EX moves its turntables by itself.
+    fn hear_inner(&mut self, what: Inner) -> Vec<Vec<u8>> {
+        let (number, position) = match what {
+            Inner::Turn { table, position } => (table, Some(position)),
+            Inner::AskTable(table) => (table, None),
+            _ => return vec![],
+        };
+        let all = &self.plan.turntables;
+        let Some(i) = all.iter().position(|t| t.dcc_ex == Some(number)) else {
+            return vec![];
+        };
+        if let Some(p) = position {
+            let place = all[i].place_at(p);
+            if place.is_none() || self.time < self.bridges[i].until {
+                return vec![];
             }
+            self.move_bridge(i, place);
+        }
+        self.own_table(i).into_iter().collect()
+    }
+
+    fn move_bridge(&mut self, i: usize, place: Option<Place>) {
+        let t = &self.plan.turntables[i];
+        // the time in the plan is the longest one, DCC-EX says when the bridge stops
+        let time = t.time * if t.dcc_ex.is_some() { 0.8 } else { 1.0 };
+        self.bridges[i] = Bridge {
+            place,
+            until: self.time + time,
+        };
+        // it has pulled the track away under a train that was only half on it
+        let Some((edge, _)) = self.tracks.step_between(bridge_line(t)) else {
+            return;
+        };
+        let on_edge = |v: &Train| v.way.len() > 1 && v.way.iter().any(|s| s.0 == edge);
+        if let Some(v) = self.trains.iter_mut().find(|v| on_edge(v)) {
+            v.crashed = true;
+            self.notices.push(tr!(
+                "{} moved under a train",
+                "{} se pohnula pod vlakem",
+                "{} hat sich unter einem Zug bewegt",
+                t.name
+            ));
         }
     }
 

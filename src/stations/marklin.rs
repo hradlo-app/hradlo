@@ -224,6 +224,7 @@ impl Station for Marklin {
     fn request(&mut self, _now: Instant, r: Request, _out: &mut Vec<Report>) {
         let loco_id = |loco: u16| DCC_LOCO + u32::from(loco);
         match r {
+            Request::Inner(_) => {}
             Request::Power(on) => self.push(SYSTEM, &about(0, &[u8::from(on)])),
             Request::EmergencyStop => self.outbox.urgent(frame(SYSTEM, &about(0, &[2]))),
             Request::Drive {

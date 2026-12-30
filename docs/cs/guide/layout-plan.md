@@ -205,7 +205,19 @@ Když zaškrtnete „Přesuvna“, most se posouvá do strany a neotáčí se.
 
 Když na panelu kliknete na kolej u točny, most k ní přijede. Když na kolej kliknete znovu, přijede k
 ní druhý konec mostu. Konce mostu rozlišuje značka. Stejné funkce má záložka „Výhybky“. Po spuštění
-a po ztrátě spojení nezná Hradlo polohu mostu až do prvního povelu.
+a po ztrátě spojení nezná Hradlo polohu mostu až do prvního povelu. U točny v DCC-EX je to jinak.
+
+DCC-EX může řídit točnu samo, například EX-Turntable. Hradlo pak ukazuje polohu a pohyb, které
+DCC-EX hlásí. Takhle to nastavíte:
+
+1. Na úvodní obrazovce vyberte jako centrálu DCC-EX.
+2. Ve vlastnostech točny vyplňte „Číslo točny v DCC-EX“.
+3. Ke každé koleji zadejte její polohu v DCC-EX, od 1 do 48.
+4. Podle potřeby zadejte jinou polohu pro druhý konec mostu.
+
+Když DCC-EX neohlásí konec pohybu do doby „Nejdelší doba otáčení“, Hradlo vás na to upozorní.
+Poloha mostu je pak neznámá. DCC-EX umí použít i točnu s obyčejným dekodérem příslušenství. Tento
+dekodér pohyb nehlásí, Hradlo proto čeká celou „Nejdelší dobu otáčení“.
 
 Když vlak stojí přes okraj mostu, může při pohybu mostu vykolejit. V těchto případech se proto
 Hradlo nejdřív zeptá:

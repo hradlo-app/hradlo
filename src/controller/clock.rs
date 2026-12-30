@@ -15,6 +15,7 @@ use serde::{Deserialize, Serialize};
 
 use super::automation::{Run, Stage};
 use super::{json_list, text_json, Controller};
+use crate::encode::{self, Inner};
 use crate::plan::{Stop, Train};
 use crate::trips::Node;
 
@@ -240,6 +241,17 @@ impl Controller {
     }
 
     // ------------------------------------------------------------ lights
+
+    /// Tells the model time to a command station that passes it on to throttles and clocks.
+    pub(super) fn tell_time(&mut self, now: Instant) {
+        let minute = self.minute();
+        let may = self.has_time() && self.in_control() && !self.programming_on_track();
+        if may && self.told_minute != Some(minute) {
+            self.told_minute = Some(minute);
+            let rate = self.clock.rate as u8;
+            self.enqueue(now, encode::inner(Inner::Time { minute, rate }));
+        }
+    }
 
     /// Turns lights with times on and off. Without the track power the modules may not
     /// hear it, so it waits.

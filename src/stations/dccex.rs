@@ -1,9 +1,12 @@
 //! DCC-EX and the older DCC++: messages like `<t 3 50 1>`.
 
+use std::collections::BTreeSet;
 use std::time::{Duration, Instant};
 
 use super::{LocoState, Outbox, Programmed, Report, Request, Station};
+use crate::encode::{Inner, Moves};
 use crate::loconet::{ALL_FUNCTIONS, F13_F20, F21_F28, F9_F12, LAST_FUNCTION};
+use crate::tr;
 
 const ASK: Duration = Duration::from_secs(3);
 /// Marks our requests in the older form of programming.
@@ -17,6 +20,10 @@ pub struct DccEx {
     version: u32,
     named: bool,
     task: Option<(u16, Option<u8>)>,
+    /// Turntables that are only accessory decoders, so nobody knows when they stop.
+    silent: BTreeSet<u16>,
+    /// Turntables that are moving now.
+    moving: BTreeSet<u16>,
 }
 
 impl Default for DccEx {
@@ -28,6 +35,8 @@ impl Default for DccEx {
             version: 5,
             named: false,
             task: None,
+            silent: BTreeSet::new(),
+            moving: BTreeSet::new(),
         }
     }
 }
@@ -94,11 +103,66 @@ impl DccEx {
                     out.push(Report::Name(name.join(" ").replace("V-", "")));
                 }
             }
+            // `I number position moving`; the lists have only two values
+            'I' => {
+                let (Some(table), Some(position), Some(moves)) = (number(0), number(1), number(2))
+                else {
+                    return true;
+                };
+                self.table(table, position, moves != 0, out);
+            }
+            // `jO number type position count "name"`, or `jO number X`
+            'j' if words.first() == Some(&"O") => {
+                let Some(table) = number(1).and_then(|n| u16::try_from(n).ok()) else {
+                    return true;
+                };
+                if words.get(2) == Some(&"X") {
+                    out.push(Report::Notice(tr!(
+                        "DCC-EX does not list turntable {table}",
+                        "DCC-EX točnu {table} neuvádí",
+                        "DCC-EX führt die Drehscheibe {table} nicht auf"
+                    )));
+                } else if let (Some(kind), Some(position)) = (number(2), number(3)) {
+                    match kind {
+                        0 => self.silent.insert(table),
+                        _ => self.silent.remove(&table),
+                    };
+                    // it says where the bridge is going to, but not that it is still moving
+                    if !self.moving.contains(&table) {
+                        out.push(Report::Turntable {
+                            table,
+                            position: position as u8,
+                            moves: Moves::Stands,
+                        });
+                    }
+                }
+            }
             // sizes, switches, outputs, currents, displays and answers to unknown commands
             '#' | 'H' | 'Y' | 'X' | 'O' | 'c' | 'j' | '@' | '*' | 'N' | 'e' | 'a' | 'T' => {}
             _ => return false,
         }
         true
+    }
+
+    fn table(&mut self, table: i64, position: i64, moves: bool, out: &mut Vec<Report>) {
+        let (Ok(table), Ok(position)) = (u16::try_from(table), u8::try_from(position)) else {
+            return;
+        };
+        match moves {
+            true => self.moving.insert(table),
+            false => self.moving.remove(&table),
+        };
+        let moves = match moves {
+            true => Moves::UntilReport,
+            // that is the beginning of the move, the end is never reported
+            false if self.silent.contains(&table) => Moves::Silently,
+            false => Moves::Stands,
+        };
+        out.push(Report::Turntable {
+            table,
+            position,
+            moves,
+        });
     }
 
     /// `r cv value`, or `r n|n|cv value` from the older ones; -1 = failure.
@@ -134,6 +198,7 @@ impl Station for DccEx {
         self.rest.clear();
         self.task = None;
         self.named = false;
+        self.moving.clear();
         self.asked = Some(now);
         self.send("s");
         self.send("Q");
@@ -232,6 +297,20 @@ impl Station for DccEx {
             Request::WriteMain { loco, cv, value } => self.send(&format!("w {loco} {cv} {value}")),
             Request::QuerySensors => self.send("Q"),
             Request::QueryPower => self.send("s"),
+            // the original DCC++ has neither turntables nor time
+            Request::Inner(what) if self.version > 0 => match what {
+                Inner::Turn { table, position } => {
+                    self.send(&match self.silent.contains(&table) {
+                        true => format!("I {table} {position}"),
+                        // 0 = keep the polarity as EX-Turntable has it for the position
+                        false => format!("I {table} {position} 0"),
+                    });
+                }
+                Inner::AskTable(table) => self.send(&format!("JO {table}")),
+                Inner::Time { minute, rate } => self.send(&format!("JC {minute} {rate}")),
+                Inner::Table { .. } => {}
+            },
+            Request::Inner(_) => {}
         }
     }
 
@@ -256,5 +335,63 @@ impl Station for DccEx {
 
     fn is_text(&self) -> bool {
         true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn heard(d: &mut DccEx, text: &str) -> Vec<Report> {
+        let mut out = vec![];
+        d.receive(Instant::now(), text.as_bytes(), &mut out);
+        out
+    }
+
+    fn sent(d: &mut DccEx, r: Request) -> Vec<String> {
+        let now = Instant::now();
+        d.outbox.clear();
+        d.request(now, r, &mut vec![]);
+        let all = std::iter::from_fn(|| d.outbox.next(now));
+        all.map(|p| String::from_utf8(p.bytes).unwrap().trim().into())
+            .collect()
+    }
+
+    #[test]
+    fn turntables_and_time() {
+        let mut d = DccEx::default();
+        let table = |position, moves| {
+            [Report::Turntable {
+                table: 600,
+                position,
+                moves,
+            }]
+        };
+        let turn = Request::Inner(Inner::Turn {
+            table: 600,
+            position: 5,
+        });
+        // EX-Turntable says when it starts and stops
+        let ex = r#"<jO 600 1 0 8 "Depot">"#;
+        assert_eq!(heard(&mut d, ex), table(0, Moves::Stands));
+        assert_eq!(sent(&mut d, turn), ["<I 600 5 0>"]);
+        assert_eq!(heard(&mut d, "<I 600 5 1>"), table(5, Moves::UntilReport));
+        assert_eq!(heard(&mut d, r#"<jO 600 1 5 8 "">"#), [], "it still moves");
+        assert_eq!(heard(&mut d, "<I 600 5 0>"), table(5, Moves::Stands));
+        // lists and definitions say nothing about a move
+        assert_eq!(heard(&mut d, "<I 600 5>\n<I>\n<jO 600 601>"), []);
+        // an accessory decoder only gets the command
+        heard(&mut d, r#"<jO 600 0 5 8 "">"#);
+        assert_eq!(sent(&mut d, turn), ["<I 600 5>"]);
+        assert_eq!(heard(&mut d, "<I 600 5 0>"), table(5, Moves::Silently));
+        assert!(matches!(heard(&mut d, "<jO 7 X>")[..], [Report::Notice(_)]));
+
+        let time = Request::Inner(Inner::Time {
+            minute: 380,
+            rate: 6,
+        });
+        assert_eq!(sent(&mut d, time), ["<JC 380 6>"]);
+        heard(&mut d, "<iDCC++ BASE STATION FOR ARDUINO MEGA>");
+        assert!(sent(&mut d, time).is_empty() && sent(&mut d, turn).is_empty());
     }
 }
