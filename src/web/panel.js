@@ -303,9 +303,16 @@ function deskSignal(n, parent) {
   svg("text", {x:n.left ? from + wide + 9 : from - 9, y:h, class:`name ${n.left ? "after" : "before"}`}, g).textContent = n.name;
   return colors.map((c, i) => [c, svg("circle", {cx:from + i * STEP, cy:h, r:3.6}, g)]);
 }
-/// Colors that shine on the desk: it tells what is permitted, not the exact aspect
-const deskLamps = aspect => !aspect ? [] : aspect === "stop" ? ["red"] : aspect === "shunting" ? ["white"] : aspect === "call_on" ? ["red", "white"]
-  : aspect === "clear" ? ["green"] : ["green", "yellow"];
+/// Colors that shine on the desk. A permitted ride has the main lamp of the real signal: yellow for
+/// a warning, green for clear, and yellow with it for a lower speed. A departure signal has only green.
+const deskLamps = (n, aspect) => {
+  if (!aspect) return [];
+  if (aspect === "stop") return ["red"];
+  if (aspect === "shunting") return ["white"];
+  if (aspect === "call_on") return ["red", "white"];
+  const {limit, next, expect} = aspectParts(aspect), warns = ["caution", "on_sight"].includes(next) || expect === 40 || expect === 60;
+  return n.proceed.shunting || !warns ? ["green", ...(limit ? ["yellow"] : [])] : ["yellow"];
+};
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 /// A blade of a switch that has just moved
 const showMove = e => { if (!calm.matches && e.animate) e.animate([{opacity:.1}, {opacity:1}], {duration:280, easing:"ease-out"}); };
@@ -625,7 +632,7 @@ function refresh() {
     setClass(v.g, "signal" + (v.n.shunting ? " shunting" : "") + (!alive ? " unknown" : allows(j) ? " proceed" : "") + (!editor && start === v.i ? " start" : "") + (editor && editor.isSelected(v.g) ? " selected" : ""));
     const name = `${say("Signal", "Návěstidlo", "Signal")} ${v.n.name}: ${inside(aspectName(v.n, j))}${v.n.stop ? "" : say(" (no address)", " (nemá adresu)", " (keine Adresse)")}`;
     text(v.t, name); v.g.setAttribute("aria-label", name);
-    const lit = deskLamps(j);
+    const lit = deskLamps(v.n, j);
     for (const [color, e] of v.desk) setClass(e, `lamp ${color}${lit.includes(color) ? " lit" : ""}${j === "call_on" && color === "white" ? " flashing" : ""}`);
   }
   refreshDistantSignals(alive);

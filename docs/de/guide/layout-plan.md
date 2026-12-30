@@ -184,7 +184,8 @@ fügen Sie sie hinzu:
 
 Für einen Bahnübergang klicken Sie auf „+ Bahnübergang“ und dann auf das Gleis. Ziehen Sie die Enden
 der Straße an die richtigen Stellen. Auch das ist nur eine Zeichnung. Hradlo steuert die Schranken
-nicht und zeigt nicht, ob sie geschlossen sind.
+nicht und zeigt nicht, ob sie geschlossen sind. Das Aussehen „Relaisstellpult (ČSD)“ zeigt
+Bahnübergänge auf dem Stellpult nicht.
 
 ## Fahrtrichtung auf der Strecke
 

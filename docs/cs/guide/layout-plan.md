@@ -174,6 +174,7 @@ Nástupiště, mosty a lávky jsou jen kresba. Na jízdu vlaků nemají vliv. Ta
 
 Přejezd přidáte tlačítkem „+ Přejezd“ a kliknutím na kolej. Konce silnice přetáhněte na správná
 místa. I přejezd je jen kresba. Hradlo závory neovládá a neukazuje, jestli jsou zavřené.
+Vzhled „Reléový pult (ČSD)“ přejezdy na panelu neukazuje.
 
 ## Směr jízdy na trati
 

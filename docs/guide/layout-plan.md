@@ -176,7 +176,7 @@ Platforms, bridges and footbridges are only a drawing. They have no effect on tr
 
 To add a level crossing, click "+ Crossing" and then the track. Drag the ends of the road to the
 correct places. This is also only a drawing. Hradlo does not control the barriers and does not show
-if they are closed.
+if they are closed. The look "Relay desk (ČSD)" does not show level crossings on the panel.
 
 ## Direction of a ride on the line
 

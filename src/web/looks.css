@@ -37,6 +37,8 @@
 [data-look=desk] #plan .signal:is(:hover,:focus-visible) .mark{stroke:var(--pointed)}
 /* no real desk with such an arrow is known; the editor has to show it */
 [data-look=desk] body:not(.editing) #plan .arrow{display:none}
+/* nor with platforms and level crossings; they keep their size, names of trains are placed by it */
+[data-look=desk] body:not(.editing) #plan .structure{visibility:hidden}
 [data-look=desk] #plan text{font-family:Arial,Helvetica,sans-serif}
 
 /* Screens with a signal as a lamp on a post beside the track */
