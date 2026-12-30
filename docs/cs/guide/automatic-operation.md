@@ -149,6 +149,9 @@ pokračovat, Hradlo cestu odmítne.
 Vlak, který čeká na vás, neblokuje ostatní vlaky. Přijatý vlak můžete odmítnout, dokud neodjede.
 Hradlo dál zamyká cesty a hlídá úseky. „Stop všech vlaků“ zastaví i vlaky ve vaší stanici.
 
+V řádku vlaku je jeho odjezd z vaší stanice podle jízdního řádu a zpoždění. Odhadnutý čas má značku
+`~`. Když jízdní řád nemá žádný odjezd podle hodin, řádek čas neukazuje.
+
 Místní řízení ukončíte tlačítkem „Vrátit automatice“. Po novém spuštění Hradla jsou všechny stanice
 automatické.
 

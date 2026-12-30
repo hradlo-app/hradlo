@@ -102,6 +102,8 @@ fn split_name(name: &str) -> (&str, &str) {
 #[derive(Clone, Debug, PartialEq)]
 struct Departure {
     address: u16,
+    /// The stop in the timetable of the train.
+    stop: usize,
     station: String,
     /// None = not known yet, the train may use more of them.
     track: Option<String>,
@@ -393,6 +395,7 @@ impl Controller {
             };
             out.push(Departure {
                 address: run.address,
+                stop: k,
                 station: self.station(stop.tracks[0].sensor),
                 track: track.filter(|t| !t.is_empty()),
                 to,
@@ -408,6 +411,28 @@ impl Controller {
             }
         }
         out
+    }
+
+    /// When the train leaves the station that the user operates, for the row of the train
+    /// there. Nothing for a train without departures by the clock, or one that only
+    /// passes through.
+    pub(super) fn departure_from(&self, run: &Run, station: usize) -> String {
+        let of = |d: &Departure| {
+            let sensor = run.train.stops[d.stop].tracks[0].sensor;
+            let section = self.plan.section_with(sensor);
+            section.and_then(|s| self.section_station(s)) == Some(station)
+        };
+        // a train that is only offered still stands in the station before
+        let all = self.departures_of(run);
+        let next = all.iter().find(|d| of(d) || !d.here);
+        next.filter(|d| of(d)).map_or("null".into(), |d| {
+            format!(
+                "{{\"time\":{},\"delay\":{},\"about\":{}}}",
+                minute(d.time),
+                d.delay,
+                d.about
+            )
+        })
     }
 
     /// Departures of the trains in traffic from all stations, the nearest first.

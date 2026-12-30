@@ -17,6 +17,22 @@ const STATION_BUTTONS = {
   withdraw:[say("Withdraw", "Stáhnout nabídku", "Zurückziehen"), a => `offer ${a} 0`],
 };
 
+/// The departure from the timetable, `~` marks an estimate as on the departure board
+function departureText(d) {
+  if (!d) return "";
+  const time = (d.about ? "~" : "") + clockText(d.time);
+  return say(`departs ${time}`, `odjezd ${time}`, `Abfahrt ${time}`) + (d.delay ? `, +${d.delay} min` : "");
+}
+/// The times change often, so they are written into the rows that are there: a button must not be
+/// replaced under the hand.
+function drawDepartureTimes(trains) {
+  document.querySelectorAll("#stations td.departs").forEach((cell, i) => {
+    const d = trains[i].departs;
+    text(cell, departureText(d));
+    cell.title = !d ? "" : [d.about && say("The time is estimated from the last ride", "Čas je odhad podle poslední jízdy", "Die Zeit ist nach der letzten Fahrt geschätzt"), d.delay && say(`Delay ${d.delay} min`, `Zpoždění ${d.delay} min`, `Verspätung ${d.delay} min`)].filter(Boolean).join(". ");
+  });
+}
+
 function refreshStations(allowed) {
   const all = state.stations, tab = $("#tab-stations"), offers = offersNow().length, name = say("Stations", "Stanice", "Bahnhöfe");
   tab.hidden = !all.length;
@@ -25,8 +41,8 @@ function refreshStations(allowed) {
   if ($("#stations").hidden) return;
   const index = Math.max(0, all.findIndex(s => s.name === chosenStation)), station = all[index];
   // a list that is just open must not close under the hand, so it is drawn only after a change
-  const key = JSON.stringify([index, allowed, station, all.map(s => [s.name, s.local, s.trains.filter(t => t.kind === "offered").length]), station.trains.map(t => trainLabel(t.address))]);
-  if (key === stationKey) return;
+  const key = JSON.stringify([index, allowed, {...station, trains:station.trains.map(t => ({...t, departs:null}))}, all.map(s => [s.name, s.local, s.trains.filter(t => t.kind === "offered").length]), station.trains.map(t => trainLabel(t.address))]);
+  if (key === stationKey) { drawDepartureTimes(station.trains); return; }
   stationKey = key;
   const button = (textContent, act) => html("button", {type:"button", textContent, className:"ctl", disabled:!allowed, onclick:act});
   const about = s => { const waits = s.trains.filter(t => t.kind === "offered").length; return s.name + (s.local ? say(", local", ", místní", ", örtlich") : "") + (waits ? ` (${waits})` : ""); };
@@ -36,12 +52,13 @@ function refreshStations(allowed) {
     refreshStations(allowed);
   }}, ...all.map(s => html("option", {textContent:about(s)})));
   choice.selectedIndex = index;
-  const row = t => html("tr", {}, html("td", {}, html("b", {textContent:trainLabel(t.address)})), html("td", {textContent:t.text}),
+  const row = t => html("tr", {}, html("td", {}, html("b", {textContent:trainLabel(t.address)})), html("td", {className:"departs"}), html("td", {textContent:t.text}),
     html("td", {className:"buttons"}, ...t.buttons.map(b => button(STATION_BUTTONS[b][0], () => command(STATION_BUTTONS[b][1](t.address))))));
   $("#stations").replaceChildren(
     html("div", {className:"bar"}, choice, html("span", {className:"buttons"}, button(station.local ? say("Give back", "Vrátit automatice", "Zurückgeben") : say("Local operation", "Převzít místní řízení", "Örtlich bedienen"), () => command(`station ${index} ${station.local ? 0 : 1}`)))),
     station.trains.length ? html("table", {}, html("tbody", {}, ...station.trains.map(row)))
       : html("p", {textContent:station.local ? say("No train is in the station or on the way to it.", "Ve stanici ani na cestě do ní není žádný vlak.", "Kein Zug steht im Bahnhof oder ist dorthin unterwegs.")
         : say("Hradlo sets the routes here.", "Cesty tady staví Hradlo.", "Hier stellt Hradlo die Fahrstraßen ein.")}));
+  drawDepartureTimes(station.trains);
 }
 $("#tab-stations").onclick = () => { showTab("stations"); if (state) refresh(); };

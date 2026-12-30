@@ -1101,9 +1101,11 @@ impl Controller {
         };
         let buttons = json_list(buttons.iter().map(|b| format!("\"{b}\"")));
         Some(format!(
-            "{{\"address\":{},\"kind\":\"{kind}\",\"text\":{},\"buttons\":[{buttons}]}}",
+            "{{\"address\":{},\"kind\":\"{kind}\",\"text\":{},\"departs\":{},\
+             \"buttons\":[{buttons}]}}",
             run.address,
-            text_json(&text)
+            text_json(&text),
+            self.departure_from(run, station)
         ))
     }
 }
@@ -1277,6 +1279,55 @@ mod tests {
         assert!(z.offers("Lipová", 5, "route"));
         z.command("dispatch 5").unwrap();
         z.wait_for("the first track", |z| z.stands_at(5, 5));
+        z.no_accident();
+    }
+
+    /// The dispatcher sees when the train is to leave their station, not the one before.
+    #[test]
+    fn departures_by_the_clock() {
+        let mut plan = plan();
+        let train = plan.trains.iter_mut().find(|t| t.address == 5).unwrap();
+        train.every = 60;
+        train.stops[0].departs = Some(365);
+        train.stops[1].departs = Some(380);
+        let mut z = Bench::with_on(&[5], plan);
+        z.operate("Buková", true);
+        z.operate("Lipová", true);
+        z.command("clock 6 0").unwrap();
+        z.command("train 5 1").unwrap();
+        let departs = |z: &Bench, station: &str| {
+            let state = z.state();
+            let mut all = state["stations"].as_array().unwrap().iter();
+            let own = all.find(|s| s["name"] == station).unwrap();
+            let train = own["trains"].as_array().unwrap().first()?;
+            let d = &train["departs"];
+            assert_eq!(d["about"], false);
+            Some((d["time"].as_u64().unwrap(), d["delay"].as_u64().unwrap()))
+        };
+        z.run(2.0);
+        assert_eq!(departs(&z, "Buková"), Some((365, 0)));
+        assert_eq!(
+            departs(&z, "Lipová"),
+            None,
+            "it has nothing to do with it yet"
+        );
+        z.wait_for("a button", |z| z.offers("Buková", 5, "offer"));
+        z.command("offer 5 1").unwrap();
+        z.wait_for("an offer", |z| z.offers("Lipová", 5, "accept"));
+        // it still stands in the first station and is late, because nobody has answered
+        z.run(60.0);
+        let late = departs(&z, "Buková").unwrap();
+        assert!(late.0 == 365 && late.1 > 0, "{late:?}");
+        assert_eq!(departs(&z, "Lipová").unwrap().0, 380);
+        z.command("consent 5 1").unwrap();
+        z.wait_for("the acceptance", |z| z.offers("Buková", 5, "route"));
+        z.command("dispatch 5").unwrap();
+        z.wait_for("the entry", |z| z.offers("Lipová", 5, "route"));
+        assert_eq!(departs(&z, "Lipová").unwrap().0, 380);
+        z.command("dispatch 5").unwrap();
+        z.wait_for("the first track", |z| z.stands_at(5, 5));
+        assert_eq!(departs(&z, "Lipová").unwrap().0, 380);
+        assert_eq!(departs(&z, "Buková"), None);
         z.no_accident();
     }
 

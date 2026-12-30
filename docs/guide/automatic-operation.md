@@ -164,6 +164,9 @@ A train that waits for you does not block the other trains. You can refuse an ac
 it leaves. Hradlo continues to lock the routes and to monitor the sections. "Stop all trains" also
 stops the trains in your station.
 
+The row of a train shows its departure from your station by the timetable, and its delay. An estimated
+time has the mark `~`. If the timetable has no departure by the clock, the row shows no time.
+
 To end the local operation, click "Give back". After a restart of Hradlo, all stations are automatic.
 
 ## Departures by the clock

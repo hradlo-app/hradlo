@@ -164,6 +164,10 @@ Ein Zug, der auf Sie wartet, blockiert die anderen Züge nicht. Einen angenommen
 ablehnen, bis er abfährt. Hradlo verschließt weiter die Fahrstraßen und überwacht die Abschnitte.
 „Alle Züge anhalten“ hält auch die Züge in Ihrem Bahnhof an.
 
+Die Zeile eines Zuges zeigt seine Abfahrt aus Ihrem Bahnhof nach dem Fahrplan und seine Verspätung.
+Eine geschätzte Zeit hat das Zeichen `~`. Hat der Fahrplan keine Abfahrt nach der Uhr, zeigt die Zeile
+keine Zeit.
+
 Um die örtliche Bedienung zu beenden, klicken Sie auf „Zurückgeben“. Nach einem Neustart von Hradlo
 sind alle Bahnhöfe automatisch.
 
