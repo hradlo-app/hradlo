@@ -1,6 +1,6 @@
 //! DCC-EX and the older DCC++: messages like `<t 3 50 1>`.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::time::{Duration, Instant};
 
 use super::{LocoState, Outbox, Programmed, Report, Request, Station};
@@ -12,6 +12,22 @@ const ASK: Duration = Duration::from_secs(3);
 /// Marks our requests in the older form of programming.
 const CALLBACK: &str = "8421 1";
 
+/// What an output of the command station is for.
+#[derive(Clone, Copy, PartialEq)]
+enum Mode {
+    Main,
+    /// Analog, but DCC-EX drives it by the address of a locomotive too.
+    Dc,
+    Other,
+}
+
+/// One output (`A` to `H`), as far as it is known.
+#[derive(Clone, Copy, Default)]
+struct Track {
+    mode: Option<Mode>,
+    on: Option<bool>,
+}
+
 pub struct DccEx {
     outbox: Outbox,
     rest: Vec<u8>,
@@ -20,6 +36,13 @@ pub struct DccEx {
     version: u32,
     named: bool,
     task: Option<(u16, Option<u8>)>,
+    /// Outputs that report their power one by one, since DCC-EX 5.2.
+    tracks: BTreeMap<char, Track>,
+    /// The last power that was reported from here.
+    power: Option<bool>,
+    /// Ask for the power again: DCC-EX says nothing when a command changes nothing, and nothing
+    /// when an output has recovered from an overload.
+    check_power: bool,
     /// Turntables that are only accessory decoders, so nobody knows when they stop.
     silent: BTreeSet<u16>,
     /// Turntables that are moving now.
@@ -35,6 +58,9 @@ impl Default for DccEx {
             version: 5,
             named: false,
             task: None,
+            tracks: BTreeMap::new(),
+            power: None,
+            check_power: false,
             silent: BTreeSet::new(),
             moving: BTreeSet::new(),
         }
@@ -58,9 +84,21 @@ impl DccEx {
                     Some(&"0") => false,
                     _ => return false,
                 };
-                // power of the programming track alone says nothing about trains
-                if words.get(1) != Some(&"PROG") {
-                    out.push(Report::Power(on));
+                self.power(on, words.get(1).copied(), out);
+            }
+            // `= track mode`, sometimes with more words behind it
+            '=' => {
+                let (Some(track), Some(mode)) = (words.first().and_then(letter), words.get(1))
+                else {
+                    return true;
+                };
+                self.tracks.entry(track).or_default().mode = Some(match mode {
+                    m if m.starts_with("MAIN") => Mode::Main,
+                    m if m.starts_with("DC") => Mode::Dc,
+                    _ => Mode::Other,
+                });
+                if let Some(on) = self.trains_have_power() {
+                    self.report_power(on, out);
                 }
             }
             'Q' | 'q' => {
@@ -144,6 +182,60 @@ impl DccEx {
         true
     }
 
+    /// `p1 A` is about one output, `p1 PROG` about the programming track and `p1` about all of them.
+    fn power(&mut self, on: bool, what: Option<&str>, out: &mut Vec<Report>) {
+        if let Some(track) = what.as_ref().and_then(letter) {
+            // only their modes say which ones are for trains
+            if self.tracks.is_empty() {
+                self.send("=");
+            }
+            self.tracks.entry(track).or_default().on = Some(on);
+        }
+        let one_by_one = self.tracks.values().any(|t| t.on.is_some());
+        let power = match self.trains_have_power() {
+            Some(power) => power,
+            // the modes are not known yet, what is said about all outputs is enough until then
+            None if one_by_one => match what {
+                None | Some("MAIN" | "JOIN") => on,
+                _ => return,
+            },
+            // older versions say it by one message: only the programming track is on
+            None => match (on, what) {
+                (true, Some("PROG")) => false,
+                (false, Some("PROG")) => return,
+                _ => on,
+            },
+        };
+        self.report_power(power, out);
+    }
+
+    /// Every main track has to be on, as in DCC-EX itself. Without a main track the analog ones count.
+    fn trains_have_power(&self) -> Option<bool> {
+        let reported = self.tracks.values().filter_map(|t| Some((t.on?, t.mode)));
+        let known: Vec<(bool, Mode)> = reported
+            .map(|(on, m)| Some((on, m?)))
+            .collect::<Option<_>>()?;
+        if known.is_empty() {
+            return None;
+        }
+        let all_on = |mode| {
+            let mut tracks = known.iter().filter(|t| t.1 == mode).peekable();
+            tracks.peek().is_some().then(|| tracks.all(|t| t.0))
+        };
+        Some(
+            all_on(Mode::Main)
+                .or_else(|| all_on(Mode::Dc))
+                .unwrap_or(false),
+        )
+    }
+
+    fn report_power(&mut self, on: bool, out: &mut Vec<Report>) {
+        if self.power.replace(on) != Some(on) && !on {
+            self.check_power = true;
+        }
+        out.push(Report::Power(on));
+    }
+
     fn table(&mut self, table: i64, position: i64, moves: bool, out: &mut Vec<Report>) {
         let (Ok(table), Ok(position)) = (u16::try_from(table), u8::try_from(position)) else {
             return;
@@ -189,6 +281,14 @@ impl DccEx {
     }
 }
 
+/// The letter of an output.
+fn letter(word: &&str) -> Option<char> {
+    match word.as_bytes() {
+        [c @ b'A'..=b'H'] => Some(char::from(*c)),
+        _ => None,
+    }
+}
+
 impl Station for DccEx {
     fn outbox(&mut self) -> &mut Outbox {
         &mut self.outbox
@@ -199,6 +299,9 @@ impl Station for DccEx {
         self.task = None;
         self.named = false;
         self.moving.clear();
+        self.tracks.clear();
+        self.power = None;
+        self.check_power = false;
         self.asked = Some(now);
         self.send("s");
         self.send("Q");
@@ -211,7 +314,8 @@ impl Station for DccEx {
         {
             self.asked = Some(now);
             if self.named {
-                self.send("#");
+                let check = std::mem::take(&mut self.check_power);
+                self.send(if check { "s" } else { "#" });
             } else {
                 // opening of the port restarts an Arduino, the first question got lost
                 self.send("s");
@@ -222,7 +326,10 @@ impl Station for DccEx {
 
     fn request(&mut self, _now: Instant, r: Request, _out: &mut Vec<Report>) {
         match r {
-            Request::Power(on) => self.send(if on { "1" } else { "0" }),
+            Request::Power(on) => {
+                self.check_power = true;
+                self.send(if on { "1" } else { "0" });
+            }
             Request::EmergencyStop => self.outbox.urgent(b"<!>\n".to_vec()),
             Request::Drive {
                 loco,
@@ -355,6 +462,94 @@ mod tests {
         let all = std::iter::from_fn(|| d.outbox.next(now));
         all.map(|p| String::from_utf8(p.bytes).unwrap().trim().into())
             .collect()
+    }
+
+    /// Power after a message, `None` = nothing new was said
+    fn power(d: &mut DccEx, text: &str) -> Option<bool> {
+        let all = heard(d, text).into_iter();
+        let mut all = all.map(|r| match r {
+            Report::Power(on) => on,
+            r => panic!("{r:?}"),
+        });
+        let first = all.next()?;
+        assert!(all.all(|on| on == first), "{text} goes there and back");
+        Some(first)
+    }
+
+    #[test]
+    fn power_of_single_tracks() {
+        let mut d = DccEx::default();
+        // the modes are asked for by the first report, until then only the summary counts
+        d.outbox.clear();
+        let all_on = "<p1 A><p1 B><p1><p1 MAIN><p1 PROG>";
+        assert_eq!(power(&mut d, all_on), Some(true));
+        let ask = d.outbox.next(Instant::now()).unwrap();
+        assert_eq!(ask.bytes, b"<=>\n");
+        assert_eq!(power(&mut d, "<= A MAIN><= B PROG>"), Some(true));
+        // a programming track without power is no failure
+        assert_eq!(power(&mut d, "<p1 A><p0 B><p1 MAIN>"), Some(true));
+        // and with power it does not feed trains
+        assert_eq!(power(&mut d, "<p0 A><p1 B><p1 PROG>"), Some(false));
+        assert_eq!(power(&mut d, "<p1 A><p1 B><p1  JOIN><p1>"), Some(true));
+        assert_eq!(power(&mut d, "<p0 A><p0 B><p0>"), Some(false));
+
+        // two main tracks, an unused one and a booster
+        let modes = "<= A MAIN><= B MAIN I><= C NONE><= D BOOST>";
+        power(&mut d, modes);
+        assert_eq!(power(&mut d, "<p0 A><p0 B><p0 C><p0 D><p0>"), Some(false));
+        assert_eq!(power(&mut d, "<p1 A>"), Some(false), "B is still off");
+        assert_eq!(power(&mut d, "<p1 B><p0 C><p0 D><p1 MAIN>"), Some(true));
+        assert_eq!(power(&mut d, "<p1 A>"), Some(true));
+        assert_eq!(power(&mut d, "<p0 B><p0 C><p0 D>"), Some(false));
+
+        // only analog tracks
+        power(&mut d, "<= A DC 3><= B DCX 4><= D NONE>");
+        assert_eq!(power(&mut d, "<p1 B>"), Some(true));
+        assert_eq!(power(&mut d, "<p0 A>"), Some(false));
+        // no track for trains at all
+        assert_eq!(power(&mut d, "<= B NONE><= A PROG>"), Some(false));
+    }
+
+    #[test]
+    fn power_in_older_versions() {
+        let mut d = DccEx::default();
+        for (text, expected) in [
+            ("<p1>", Some(true)),
+            ("<p0>", Some(false)),
+            ("<p1 MAIN>", Some(true)),
+            ("<p1 PROG>", Some(false)),
+            ("<p1 JOIN>", Some(true)),
+            ("<p0 PROG>", None),
+            ("<p0 MAIN>", Some(false)),
+        ] {
+            assert_eq!(power(&mut d, text), expected, "{text}");
+        }
+        assert!(
+            d.outbox.next(Instant::now()).is_none(),
+            "they know no modes"
+        );
+    }
+
+    #[test]
+    fn power_is_asked_for_again() {
+        let mut d = DccEx::default();
+        let mut now = Instant::now();
+        d.start(now);
+        heard(&mut d, "<iDCC-EX V-5.4.0 / MEGA / X G-1><p1>");
+        let mut asks = |d: &mut DccEx| {
+            d.outbox.clear();
+            now += ASK * 2;
+            d.poll(now);
+            String::from_utf8(d.outbox.next(now).unwrap().bytes).unwrap()
+        };
+        assert_eq!(asks(&mut d), "<#>\n");
+        heard(&mut d, "<p0>");
+        assert_eq!([asks(&mut d), asks(&mut d)], ["<s>\n", "<#>\n"]);
+        heard(&mut d, "<p0>");
+        assert_eq!(asks(&mut d), "<#>\n", "that is nothing new");
+        // the output has recovered by itself, so DCC-EX does not answer the command
+        assert_eq!(sent(&mut d, Request::Power(true)), ["<1>"]);
+        assert_eq!([asks(&mut d), asks(&mut d)], ["<s>\n", "<#>\n"]);
     }
 
     #[test]

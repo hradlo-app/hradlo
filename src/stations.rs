@@ -1275,7 +1275,7 @@ mod tests {
                     System::XpressNetTcp => {
                         matches!(b[2..], [0x21, 0x21 | 0x24, _] | [0x42, _, 0x80 | 0x81, _])
                     }
-                    System::DccExTcp => ["<s>\n", "<Q>\n", "<#>\n"].contains(&&*text),
+                    System::DccExTcp => ["<s>\n", "<Q>\n", "<#>\n", "<=>\n"].contains(&&*text),
                     System::NceSerial => matches!(b[..], [0xAA] | [0x9B, _]),
                     System::Ecos => {
                         text.starts_with("get(")

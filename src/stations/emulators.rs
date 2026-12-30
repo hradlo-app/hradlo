@@ -443,6 +443,15 @@ fn ex(text: String) -> Vec<u8> {
     format!("<{text}>\r\n").into_bytes()
 }
 
+/// The main track is A, the programming track B, as version 5.4 reports them.
+fn ex_power(on: bool) -> Vec<Vec<u8>> {
+    let texts: &[&str] = match on {
+        true => &["p1 A", "p1 B", "p1 MAIN", "p1 PROG", "p1"],
+        false => &["p0 A", "p0 B", "p0"],
+    };
+    texts.iter().map(|t| ex(t.to_string())).collect()
+}
+
 /// The bridge of a turntable starts or stops.
 fn table_text(b: &[u8]) -> Option<Vec<u8>> {
     let Some(Inner::Table {
@@ -473,11 +482,14 @@ impl Emulator for DccEx {
             ex(format!("l {a} 0 {v} {}", l.functions))
         };
         match (words[0], words.len()) {
-            ("s", 1) => vec![
-                ex(format!("p{}", u8::from(power(w)))),
-                ex("iDCC-EX V-5.4.0 / MEGA / STANDARD_MOTOR_SHIELD G-75ab2ab".into()),
-                ex("H 1 0".into()),
-            ],
+            ("s", 1) => {
+                let name = "iDCC-EX V-5.4.0 / MEGA / STANDARD_MOTOR_SHIELD G-75ab2ab";
+                let mut all = vec![ex(name.into())];
+                all.extend(ex_power(power(w)));
+                all.push(ex("H 1 0".into()));
+                all
+            }
+            ("=", 1) => vec![ex("= A MAIN".into()), ex("= B PROG".into())],
             ("#", 1) => vec![ex("# 50".into())],
             ("Q", 1) => {
                 let all = occupied(w);
@@ -485,8 +497,14 @@ impl Emulator for DccEx {
                 w.sensors().into_iter().map(one).collect()
             }
             ("0" | "1", 1) => {
-                w.receive(&encode::power(words[0] == "1"));
-                vec![ex(format!("p{} MAIN", words[0]))]
+                let (before, on) = (power(w), words[0] == "1");
+                w.receive(&encode::power(on));
+                // nothing is said when nothing changes
+                if before == on {
+                    vec![]
+                } else {
+                    ex_power(on)
+                }
             }
             ("!", 1) => {
                 w.receive(&encode::emergency_stop());
