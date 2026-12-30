@@ -363,7 +363,7 @@ function showRouteBar() {
   if (!isChosen()) { bar.dataset.key = ""; return; }
   const own = state.routes.filter(l => routes[l.route] && isFromStart(routes[l.route]));
   const waiting = own.some(l => l.phase !== "passing"), automatic = own.some(l => l.train !== null);
-  const key = JSON.stringify([start, startTrack, asked, shunts, version, own.map(l => [l.id, l.phase]), state.aspects[start], state.blocks[start]]);
+  const key = JSON.stringify([start, startTrack, asked, shunts, version, own.map(l => [l.id, l.phase, l.train !== null && setByUser(l.train)]), state.aspects[start], state.blocks[start]]);
   if (bar.dataset.key === key) return;
   bar.dataset.key = key;
   const button = (textContent, onclick, className = "") => html("button", {textContent, onclick, className});
@@ -380,7 +380,7 @@ function showRouteBar() {
     ...(asked ? asked.signals.map(s => button(capital((plan.signals[s].left ? SIDES[0] : SIDES[1])[1]), () => setRoute(asked.section, s))) : []),
     ...own.flatMap(l => [
       html("span", {textContent:`${routes[l.route].shunting ? say("shunting to", "posun na", "Rangieren nach") : say("route to", "cesta na", "Fahrstraße nach")} ${targetName(plan.sections[routes[l.route].target])}: ${phases[l.phase]}${l.train === null ? "" : `, ${say("automatically", "automaticky", "automatisch")} ${locoName(l.train)}`}`}),
-      ...(l.phase === "releasing" || l.train !== null ? [] : [button(say("Cancel the route", "Zrušit cestu", "Fahrstraße auflösen"), async () => { if (await command(`cancel ${l.id}`)) selectStart(null); }, "danger")])]),
+      ...(l.phase === "releasing" || l.train !== null && !setByUser(l.train) ? [] : [button(say("Cancel the route", "Zrušit cestu", "Fahrstraße auflösen"), async () => { if (await command(`cancel ${l.id}`)) selectStart(null); }, "danger")])]),
     ...(own.length || !leads(true) ? [] : [html("button", {textContent:say("Shunting", "Posun", "Rangieren"), ariaPressed:shunts, onclick:() => selectStart(start, !shunts, startTrack),
       title:say("The train goes only behind the switches, changes direction and comes back to another track", "Vlak zajede jen za výhybky, změní směr a vrátí se na jinou kolej", "Der Zug fährt nur hinter die Weichen, wechselt die Richtung und kommt auf ein anderes Gleis zurück")})]),
     ...(n && !automatic ? [allows(state.aspects[start])
@@ -501,7 +501,7 @@ function makeCard(l) {
   // the one just asked for is shown, also when there are more of them than fit in
   // and on a small screen the page itself has to move to it
   if (wanted === a) {
-    wanted = null; showCards(true); all.scrollLeft = k.el.offsetLeft - all.offsetLeft;
+    wanted = null; showTab("cards"); all.scrollLeft = k.el.offsetLeft - all.offsetLeft;
     requestAnimationFrame(() => $(".throttles").scrollIntoView({block:"nearest", behavior:"smooth"}));
   }
   return cards[a] = k;
@@ -645,6 +645,7 @@ function refresh() {
   refreshService();
   refreshGuide();
   refreshClock();
+  refreshStations(allowed);
   if (timetable && timetable.onState) timetable.onState();
   // automatic trains are driven by the program
   const own = state.throttles.filter(l => !isAutomatic(l.address) && leaderOf(l.address) === null && !wagonOf(l.address));

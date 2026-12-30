@@ -131,6 +131,41 @@ train stops and its sections stay locked. These are examples of a fault:
 
 Examine the train. Then click "Release sections".
 
+## Local operation of a station
+
+You can be the dispatcher of a station while the other stations stay automatic. Then you set the
+routes in this station. The trains go by themselves when their signal clears.
+
+First tell Hradlo which tracks belong to the station:
+
+1. In the editor of the plan, select the tracks of the station and its switches.
+2. Fill in "Station". For tracks on the line, leave the field empty.
+3. Save the plan.
+
+A signal belongs to the station of the tracks around it. In the form of the signal, you can select a
+different station.
+
+To operate a station:
+
+1. Next to the throttles, open the tab "Stations" and select the station.
+2. Click "Local operation".
+3. If a different station offers a train, click "Accept" or "Refuse". The train leaves only after
+   you accept it.
+4. When the train comes to your entry signal, click "Set the route". The train then goes to a track
+   from its timetable.
+5. To send the train to the next station, click "Offer". When this station accepts it, click "Set the
+   route".
+
+An automatic station accepts a train when the line and one of its tracks are free. To use a
+different track, click the signal and then the track on the plan. If the train cannot continue from
+this track by its timetable, Hradlo refuses the route.
+
+A train that waits for you does not block the other trains. You can refuse an accepted train until
+it leaves. Hradlo continues to lock the routes and to monitor the sections. "Stop all trains" also
+stops the trains in your station.
+
+To end the local operation, click "Give back". After a restart of Hradlo, all stations are automatic.
+
 ## Departures by the clock
 
 To open the clock of the layout, click "Model time" in the header. The clock shows the model time

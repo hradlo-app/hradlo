@@ -130,6 +130,43 @@ an, und seine Abschnitte bleiben verschlossen. Beispiele für eine Störung:
 
 Prüfen Sie den Zug. Klicken Sie dann auf „Abschnitte freigeben“.
 
+## Einen Bahnhof örtlich bedienen
+
+Sie können Fahrdienstleiter eines Bahnhofs sein, während die anderen Bahnhöfe automatisch bleiben. In
+diesem Bahnhof stellen dann Sie die Fahrstraßen ein. Die Züge fahren von selbst, wenn ihr Signal Fahrt
+zeigt.
+
+Legen Sie zuerst fest, welche Gleise zum Bahnhof gehören:
+
+1. Wählen Sie beim Bearbeiten des Gleisplans die Gleise des Bahnhofs und seine Weichen aus.
+2. Füllen Sie „Bahnhof“ aus. Bei Gleisen auf der Strecke lassen Sie das Feld leer.
+3. Speichern Sie den Gleisplan.
+
+Ein Signal gehört zum Bahnhof der Gleise um es herum. Im Formular des Signals können Sie einen
+anderen Bahnhof auswählen.
+
+So bedienen Sie einen Bahnhof:
+
+1. Öffnen Sie neben den Fahrreglern die Registerkarte „Bahnhöfe“ und wählen Sie den Bahnhof aus.
+2. Klicken Sie auf „Örtlich bedienen“.
+3. Wenn ein anderer Bahnhof einen Zug anbietet, klicken Sie auf „Annehmen“ oder „Ablehnen“. Der Zug
+   fährt erst ab, wenn Sie ihn annehmen.
+4. Wenn der Zug zu Ihrem Einfahrsignal kommt, klicken Sie auf „Fahrstraße einstellen“. Der Zug fährt
+   dann auf ein Gleis aus seinem Fahrplan.
+5. Um den Zug zum nächsten Bahnhof zu schicken, klicken Sie auf „Anbieten“. Wenn dieser ihn annimmt,
+   klicken Sie auf „Fahrstraße einstellen“.
+
+Ein automatischer Bahnhof nimmt einen Zug an, wenn die Strecke und eines seiner Gleise frei sind. Für
+ein anderes Gleis klicken Sie im Gleisplan auf das Signal und dann auf das Gleis. Wenn der Zug von
+dort nach seinem Fahrplan nicht weiterfahren kann, lehnt Hradlo die Fahrstraße ab.
+
+Ein Zug, der auf Sie wartet, blockiert die anderen Züge nicht. Einen angenommenen Zug können Sie
+ablehnen, bis er abfährt. Hradlo verschließt weiter die Fahrstraßen und überwacht die Abschnitte.
+„Alle Züge anhalten“ hält auch die Züge in Ihrem Bahnhof an.
+
+Um die örtliche Bedienung zu beenden, klicken Sie auf „Zurückgeben“. Nach einem Neustart von Hradlo
+sind alle Bahnhöfe automatisch.
+
 ## Abfahrten nach der Uhr
 
 Klicken Sie in der Kopfzeile auf „Modellzeit“, um die Uhr der Anlage zu öffnen. Die Uhr zeigt die

@@ -19,14 +19,15 @@ use std::time::Instant;
 
 use super::interlocking::{Check, Phase, RouteState};
 use super::positions::{Arrival, Position, Restored, Spot};
+use super::stations::{Consent, Next, Offered};
 use super::{json_list, text_json, Controller};
 use crate::deadlock::{Guard, Unit, Witness};
 use crate::encode;
 use crate::journey::{Journey, START};
 use crate::loconet::{F0_F4, F5_F8};
-use crate::plan::{Plan, Train};
+use crate::plan::{Plan, StopTrack, Train};
 use crate::routes::{Part, Route};
-use crate::trips::{Node, Trip};
+use crate::trips::{Move, Node, Trip};
 
 /// All times are in seconds.
 const RETRY_STANDING: f64 = 1.0;
@@ -152,7 +153,7 @@ pub(super) struct Run {
     /// False = finishes as soon as it gets home.
     pub on: bool,
     /// Has to go once more, because it stands in the way of another train.
-    needed: bool,
+    pub(super) needed: bool,
     pub stage: Stage,
     /// Where the train is or where its latest route leads.
     pub(super) node: usize,
@@ -200,7 +201,7 @@ pub(super) struct Run {
     clear: bool,
     /// When it came to its latest place.
     arrived: f64,
-    waiting: Option<f64>,
+    pub(super) waiting: Option<f64>,
     /// Why it waits.
     reason: String,
     failures: u8,
@@ -214,6 +215,13 @@ pub(super) struct Run {
     pub delay: u32,
     /// When it left the latest stop, None = not known after a restart.
     pub(super) left: Option<f64>,
+    /// In a station under local operation, see `stations.rs`: the move prepared for it in
+    /// advance, what the dispatcher has said to it, whether the user offers it to the next
+    /// station, and tracks that he has given it in addition to the timetable.
+    pub(super) next: Option<Next>,
+    pub(super) consent: Option<Consent>,
+    pub(super) offered: Option<Offered>,
+    pub(super) extra: Vec<(usize, StopTrack)>,
 }
 
 #[derive(Default)]
@@ -304,6 +312,10 @@ impl Run {
             due: None,
             delay: 0,
             left: None,
+            next: None,
+            consent: None,
+            offered: None,
+            extra: vec![],
         }
     }
 
@@ -329,6 +341,11 @@ impl Run {
     /// The node where the train was before its latest route.
     pub fn origin(&self) -> &Node {
         &self.trip.nodes[self.last_move.0]
+    }
+
+    /// Has it stood long enough not to roll any more?
+    pub(super) fn has_stood(&self, clock: f64) -> bool {
+        self.speed == 0 && (self.origin().standing || clock - self.stopped >= ROLLING)
     }
 
     fn stop(&mut self, clock: f64) {
@@ -596,6 +613,7 @@ impl Controller {
         let acquired = !self.throttles.contains_key(&address);
         let mut run = Run::new(r.train, r.trip, self.auto.clock, acquired);
         run.journey = r.journey;
+        run.extra = r.extra;
         run.on = r.on;
         run.due = r.due;
         let (node, resumed) = match r.spot {
@@ -744,6 +762,7 @@ impl Controller {
             leaving,
             due: r.due,
             journey: r.journey.clone(),
+            extra: r.extra.clone(),
         }
     }
 
@@ -885,7 +904,7 @@ impl Controller {
     pub(super) fn can_change_trains(&self, new: &Plan) -> Result<(), String> {
         for run in self.auto.runs.values() {
             let name = self.train_name(run.address);
-            let same = |t: &Train| t.address == run.address && same_way(t, &run.train);
+            let same = |t: &Train| t.address == run.address && same_way(t, &run.timetable());
             let gone = !new.locomotives.iter().any(|l| l.address == run.address);
             if run.active() && gone && run.journey.is_some() {
                 return Err(tr!(
@@ -926,13 +945,14 @@ impl Controller {
                 }
                 continue;
             }
-            let same = |t: &&Train| t.address == run.address && same_way(t, &run.train);
+            let own = run.timetable();
+            let same = |t: &&Train| t.address == run.address && same_way(t, &own);
             match trains.iter().find(same) {
                 Some(t) if !redrawn => {
                     if departures(t) != departures(&run.train) {
                         shifted.push(run.address);
                     }
-                    run.train = t.clone();
+                    run.set_timetable(t.clone());
                 }
                 _ if matches!(run.stage, Stage::Faulty(_)) => {}
                 _ => gone.push(run.address),
@@ -1056,7 +1076,8 @@ impl Controller {
         }
         // a route that fails before the start is dealt with separately
         let setting = matches!(run.stage, Stage::Setting { .. });
-        if let Some(why) = self.failed_route(run.address, setting.then_some(run.lock)) {
+        let except = [setting.then_some(run.lock), self.waiting_route(run)];
+        if let Some(why) = self.failed_route(run.address, except) {
             return self.fault(now, run, &why);
         }
         match run.stage.clone() {
@@ -1379,6 +1400,7 @@ impl Controller {
     fn stand(&mut self, run: &mut Run) {
         let clock = self.auto.clock;
         run.stop(clock);
+        run.consent = None;
         self.reserve(run.lock, &BTreeSet::new());
         self.watch_behind(run);
         self.stops_rolling(run.address);
@@ -1408,6 +1430,15 @@ impl Controller {
         else {
             return;
         };
+        if let Some(Next { index, lock }) = run.next.filter(|n| n.lock.is_some()) {
+            // the user has set its route in advance
+            let lock = lock.unwrap_or_default();
+            let failed = |r: RouteState| r.phase == Phase::Broken;
+            match self.route_state(lock).is_none_or(failed) {
+                true => self.drop_next(now, run),
+                false => return self.take_route(run, since, index, lock),
+            }
+        }
         if run.node == 0 && !run.on && clock >= next_try {
             // nobody can send a train on from the end of its journey
             run.needed = run.journey.is_none() && !self.may_rest(now, run.address);
@@ -1432,7 +1463,9 @@ impl Controller {
             0.0
         };
         let mut free = None;
-        match self.next_route(now, run) {
+        let by_hand = self.waits_for_the_user(run);
+        let person = by_hand.is_some();
+        match by_hand.map_or_else(|| self.next_route(now, run), Err) {
             Ok((index, check, witness)) => {
                 let start = *free.insert(free_since.unwrap_or(clock));
                 if clock - start >= give_way {
@@ -1445,7 +1478,10 @@ impl Controller {
                 );
             }
             Err(why) => {
-                run.waiting.get_or_insert(clock);
+                match person {
+                    true => run.waiting = None,
+                    false => drop(run.waiting.get_or_insert(clock)),
+                }
                 run.reason = why;
                 if self.signal_time(run.place()) > 0.0 {
                     // it goes on to the signal, but no longer at line speed
@@ -1483,76 +1519,99 @@ impl Controller {
         now: Instant,
         run: &Run,
     ) -> Result<(usize, Check, [Witness; 2]), String> {
-        let behind = self.behind(run).first().copied();
-        let unseen = run.unseen.first().copied();
         let mut refused: Option<String> = None;
         let late = self.waiting_too_long(run);
         let mut preferred: Option<Vec<(u16, BTreeSet<usize>)>> = None;
         for (i, m) in run.place().moves.iter().enumerate() {
-            let mut route = Cow::Borrowed(&self.tracks.routes[m.route]);
-            if !m.beyond.is_empty() {
-                let last = route.to_mut().parts.last_mut();
-                last.into_iter().for_each(|p| p.crossings.extend(&m.beyond));
+            if let Some(why) = self.up_to_the_user(run, m) {
+                refused.get_or_insert(why);
+                continue;
             }
-            let turns = run.place().standing && m.forward != run.place().forward;
-            let why = match self.check(now, &route, Some(run.address)) {
+            let why = match self.move_possible(now, run, i) {
                 Err(e) => e,
-                Ok(_) if turns && !run.clear => self.too_long(run, None),
-                Ok(_)
-                    if behind.is_some() && turns
-                        || behind.or(unseen).is_some() && self.moves_switch_behind(&route) =>
-                {
-                    let track = self.section_name(behind.or(unseen).unwrap_or_default());
-                    tr!(
-                        "the switches behind it can be moved only after it leaves section {track}",
-                        "výhybky za ním se můžou přestavit, až uvolní úsek {track}", "die Weichen hinter dem Zug lassen sich erst stellen, wenn er Abschnitt {track} verlassen hat"
-                    )
-                }
-                Ok(c) if c.target_occupied => {
-                    tr!(
-                        "{} is occupied",
-                        "{} je obsazený",
-                        "{} ist besetzt",
-                        self.section_name(route.target)
-                    )
-                }
-                Ok(c) if !c.doubts.is_empty() => c.doubts.join("; "),
-                Ok(c) => match self.keeps_moving(now, run.address, i) {
-                    // better to wait here than somewhere on the way
-                    None if self.before_journey(run) => self.way_blocked(now, run),
-                    None => tr!(
-                        "the other trains could block each other",
-                        "ostatní vlaky by se mohly zablokovat",
-                        "die anderen Züge könnten sich gegenseitig blockieren"
-                    ),
-                    Some(w) => {
-                        let first = if late.is_empty() {
-                            let longer =
-                                preferred.get_or_insert_with(|| self.waiting_longer(now, run));
-                            let first = longer.iter().find(|p| !p.1.is_disjoint(&m.sections));
-                            first.map(|p| p.0)
-                        } else {
-                            let (units, _, obstacles) = self.situation(now);
-                            let guard = &mut self.auto.guard;
-                            guard.delays(&units, &obstacles, &late, run.address, i)
-                        };
-                        match first {
-                            None => return Ok((i, c, w)),
-                            Some(first) => {
-                                tr!(
-                                    "{} goes first, it has been waiting for long",
-                                    "přednost má {}, čeká už dlouho",
-                                    "{} fährt zuerst, der Zug wartet schon lange",
-                                    self.train_name(first)
-                                )
-                            }
+                Ok((c, w)) => {
+                    let first = if late.is_empty() {
+                        let longer = preferred.get_or_insert_with(|| self.waiting_longer(now, run));
+                        let first = longer.iter().find(|p| !p.1.is_disjoint(&m.sections));
+                        first.map(|p| p.0)
+                    } else {
+                        let (units, _, obstacles) = self.situation(now);
+                        let guard = &mut self.auto.guard;
+                        guard.delays(&units, &obstacles, &late, run.address, i)
+                    };
+                    match first {
+                        None => return Ok((i, c, w)),
+                        Some(first) => {
+                            tr!(
+                                "{} goes first, it has been waiting for long",
+                                "přednost má {}, čeká už dlouho",
+                                "{} fährt zuerst, der Zug wartet schon lange",
+                                self.train_name(first)
+                            )
                         }
                     }
-                },
+                }
             };
             refused.get_or_insert(why);
         }
         Err(refused.unwrap_or_default())
+    }
+
+    /// Can the train make the move now without any doubts and without blocking the others?
+    pub(super) fn move_possible(
+        &mut self,
+        now: Instant,
+        run: &Run,
+        index: usize,
+    ) -> Result<(Check, [Witness; 2]), String> {
+        let check = self.passable(now, run, &run.place().moves[index])?;
+        if !check.doubts.is_empty() {
+            return Err(check.doubts.join("; "));
+        }
+        match self.keeps_moving(now, run.address, index) {
+            // better to wait here than somewhere on the way
+            None if self.before_journey(run) => Err(self.way_blocked(now, run)),
+            None => Err(tr!(
+                "the other trains could block each other",
+                "ostatní vlaky by se mohly zablokovat",
+                "die anderen Züge könnten sich gegenseitig blockieren"
+            )),
+            Some(w) => Ok((check, w)),
+        }
+    }
+
+    /// Is the way free, and is it safe to set it with regard to where the train stands?
+    pub(super) fn passable(&self, now: Instant, run: &Run, m: &Move) -> Result<Check, String> {
+        let behind = self.behind(run).first().copied();
+        let unseen = run.unseen.first().copied();
+        let mut route = Cow::Borrowed(&self.tracks.routes[m.route]);
+        if !m.beyond.is_empty() {
+            let last = route.to_mut().parts.last_mut();
+            last.into_iter().for_each(|p| p.crossings.extend(&m.beyond));
+        }
+        let turns = run.place().standing && m.forward != run.place().forward;
+        let check = self.check(now, &route, Some(run.address))?;
+        if turns && !run.clear {
+            return Err(self.too_long(run, None));
+        }
+        if behind.is_some() && turns
+            || behind.or(unseen).is_some() && self.moves_switch_behind(&route)
+        {
+            let track = self.section_name(behind.or(unseen).unwrap_or_default());
+            return Err(tr!(
+                "the switches behind it can be moved only after it leaves section {track}",
+                "výhybky za ním se můžou přestavit, až uvolní úsek {track}", "die Weichen hinter dem Zug lassen sich erst stellen, wenn er Abschnitt {track} verlassen hat"
+            ));
+        }
+        if check.target_occupied {
+            return Err(tr!(
+                "{} is occupied",
+                "{} je obsazený",
+                "{} ist besetzt",
+                self.section_name(route.target)
+            ));
+        }
+        Ok(check)
     }
 
     /// Sections where the end of the train stays while it waits on its way for another route.
@@ -1579,14 +1638,20 @@ impl Controller {
         let mut units = vec![];
         let mut parked = vec![];
         for run in self.auto.runs.values() {
+            // where it gets by the move prepared for it, if there is one
+            let ahead = run.next.map(|n| &run.place().moves[n.index]);
             let unit = Unit {
                 id: run.address,
                 trip: run.trip.clone(),
-                node: run.node,
+                node: ahead.map_or(run.node, |m| m.to),
                 // even a train switched off makes way before it is parked
                 may_leave: true,
                 waits_at: run.journey.is_some().then_some(START),
-                tail: self.end_of(run),
+                tail: match ahead {
+                    Some(m) if run.trip.nodes[m.to].standing => BTreeSet::new(),
+                    Some(m) => BTreeSet::from([m.behind]),
+                    None => self.end_of(run),
+                },
             };
             match run.stage {
                 Stage::Faulty(_) => {}
@@ -1606,7 +1671,7 @@ impl Controller {
                         _ => false,
                     }),
                     None => {
-                        self.route_over(s).is_some()
+                        self.route_over(s).is_some() && !self.set_by_dispatcher(s)
                             || self
                                 .sensor(s)
                                 .is_some_and(|x| self.not_free(now, x).is_some())
@@ -1623,7 +1688,12 @@ impl Controller {
     }
 
     /// Checks that all trains can still get home after the move.
-    fn keeps_moving(&mut self, now: Instant, address: u16, index: usize) -> Option<[Witness; 2]> {
+    pub(super) fn keeps_moving(
+        &mut self,
+        now: Instant,
+        address: u16,
+        index: usize,
+    ) -> Option<[Witness; 2]> {
         let (mut units, mut parked, mut obstacles) = self.situation(now);
         let guard = &mut self.auto.guard;
         let current = guard.check(0, &units, &obstacles, address, index)?;
@@ -1660,6 +1730,7 @@ impl Controller {
             let since = r.waiting.unwrap_or(clock);
             r.address != run.address
                 && r.active()
+                && r.next.is_none()
                 && clock - since >= PRECEDENCE
                 && run.waiting.is_none_or(|w| w > since)
         };
@@ -1727,10 +1798,18 @@ impl Controller {
     ) {
         let m = run.place().moves[index].clone();
         self.auto.guard.accept(witness);
-        run.lock = self.lock(now, m.route, check, Some(run.address));
-        self.reserve(run.lock, &m.beyond);
+        let lock = self.lock(now, m.route, check, Some(run.address));
+        self.reserve(lock, &m.beyond);
+        self.take_route(run, since, index, lock);
+    }
+
+    /// The train goes on by a route that belongs to it.
+    fn take_route(&mut self, run: &mut Run, since: f64, index: usize, lock: u16) {
+        self.entered_station(run, index);
+        run.next = None;
+        run.lock = lock;
         run.last_move = (run.node, index);
-        run.node = m.to;
+        run.node = run.place().moves[index].to;
         let target = run.place().section;
         run.leaving.retain(|&s| s != target);
         run.unseen.retain(|&s| s != target);
@@ -2238,7 +2317,9 @@ impl Controller {
         let slow = self.plan.sections[p.section].slow || !p.switches.is_empty();
         let next = || run.place().moves.iter().map(|m| &run.trip.nodes[m.to]);
         // on a journey the train may have to stop in a station on its way
-        let station = run.place().standing || self.rolling_time(run) > 0.0;
+        let station = run.place().standing
+            || self.rolling_time(run) > 0.0
+            || self.section_station(p.section).is_some();
         let before_station = last && (station || next().any(|n| n.standing));
         let t = &run.train;
         f64::from(if slow || before_station {
@@ -2340,6 +2421,7 @@ impl Controller {
         run.speed = 0;
         run.on = false;
         run.stage = Stage::Faulty(why.into());
+        (run.consent, run.offered) = (None, None);
         for a in self.members(run.address) {
             if let Some(t) = self.throttles.get_mut(&a) {
                 t.speed = 0;

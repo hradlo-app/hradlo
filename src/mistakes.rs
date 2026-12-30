@@ -272,6 +272,7 @@ mod tests {
             slow: false,
             length: None,
             free_delay: 0.0,
+            station: String::new(),
         }
     }
 

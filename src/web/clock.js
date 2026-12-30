@@ -56,14 +56,14 @@ function openBoard() {
   if (window.ipc && window.hasBoard) window.ipc.postMessage("board");
   else open("/board", "hradlo-board");
 }
-// --- the board next to the throttles; the choice is remembered as "1.station", 1 = the board is shown
-const boardChoice = (document.cookie.match(/(?:^|; )departures=([01])\.([^;]*)/) || []).slice(1);
+// --- the board next to the throttles; the choice is remembered as "1.station", see TABS
+const boardChoice = (document.cookie.match(/(?:^|; )departures=([012])\.([^;]*)/) || []).slice(1);
 let boardStation = decodeURIComponent(boardChoice[1] || ""), boardText = null;
-function showCards(on) {
-  $("#cards").hidden = !on; $("#departures").hidden = on;
-  $("#tab-cards").setAttribute("aria-selected", on); $("#tab-departures").setAttribute("aria-selected", !on);
-  document.cookie = `departures=${on ? 0 : 1}.${encodeURIComponent(boardStation)}; path=/; max-age=31536000; SameSite=Strict`;
-  if (!on) loadDepartures();
+const TABS = ["cards", "departures", "stations"];
+function showTab(shown) {
+  for (const t of TABS) { $(`#${t}`).hidden = t !== shown; $(`#tab-${t}`).setAttribute("aria-selected", t === shown); }
+  document.cookie = `departures=${TABS.indexOf(shown)}.${encodeURIComponent(boardStation)}; path=/; max-age=31536000; SameSite=Strict`;
+  if (shown === "departures") loadDepartures();
 }
 async function loadDepartures() {
   if ($("#departures").hidden) return;
@@ -80,7 +80,7 @@ function drawDepartures() {
   // a list that is just open must not close under the hand
   let choice = box.querySelector("select");
   if (!choice || [...choice.options].map(o => o.value).join("\n") !== stations.join("\n")) {
-    choice = html("select", {ariaLabel:say("Station", "Stanice", "Bahnhof"), hidden:!stations.length, onchange:e => { boardStation = e.target.value; showCards(false); drawDepartures(); }}, ...stations.map(s => html("option", {textContent:s, value:s})));
+    choice = html("select", {ariaLabel:say("Station", "Stanice", "Bahnhof"), hidden:!stations.length, onchange:e => { boardStation = e.target.value; showTab("departures"); drawDepartures(); }}, ...stations.map(s => html("option", {textContent:s, value:s})));
     box.replaceChildren(html("header", {}, html("b", {textContent:say("Departures", "Odjezdy", "Abfahrt")}), choice, html("time"), iconButton("window", say("Open in its own window", "Otevřít v samostatném okně", "In eigenem Fenster öffnen"), openBoard)), html("div"));
   }
   if (station) choice.value = station;
@@ -99,9 +99,9 @@ function drawDepartures() {
       : !stations.length ? say("No train runs by the clock yet. In its timetable tick \"Departure by the clock\" at a stop.", "Žádný vlak zatím nejezdí podle hodin. V jeho jízdním řádu zaškrtněte u zastávky „Odjezd podle hodin“.", "Noch kein Zug fährt nach der Uhr. Haken Sie in seinem Fahrplan bei einem Halt „Abfahrt nach der Uhr“ an.")
       : say("No departures. Only trains with the automatic operation turned on are shown.", "Žádné odjezdy. Zobrazují se jen vlaky se zapnutým automatickým provozem.", "Keine Abfahrten. Angezeigt werden nur Züge mit eingeschaltetem Automatikbetrieb."))));
 }
-$("#tab-cards").onclick = () => showCards(true);
-$("#tab-departures").onclick = () => showCards(false);
-if (boardChoice[0] === "1") showCards(false);
+$("#tab-cards").onclick = () => showTab("cards");
+$("#tab-departures").onclick = () => showTab("departures");
+if (+boardChoice[0]) showTab(TABS[boardChoice[0]]);
 setInterval(loadDepartures, 1000);
 
 $("#modelTime").onclick = openClock;

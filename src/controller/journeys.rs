@@ -420,6 +420,7 @@ impl Controller {
                 self.section_name(run.trip.nodes[START].section)
             ));
         }
+        self.drop_next(now, &mut run);
         if let Stage::Setting { .. } = run.stage {
             self.give_back(now, &mut run);
         }

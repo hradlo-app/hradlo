@@ -34,6 +34,7 @@ pub mod positions;
 mod programming;
 mod rolling;
 mod rules;
+mod stations;
 mod traffic;
 mod turntables;
 mod upkeep;
@@ -91,7 +92,7 @@ struct Queued {
 pub fn may_start(command: &str) -> bool {
     match command.split_whitespace().collect::<Vec<_>>()[..] {
         ["speed" | "train" | "power", .., value] => value != "0",
-        ["resume" | "move-up", ..] => true,
+        ["resume" | "move-up" | "consent" | "dispatch" | "route" | "shunt", ..] => true,
         _ => false,
     }
 }
@@ -152,6 +153,8 @@ pub struct Controller {
     held_blocks: BTreeSet<usize>,
     /// Lines with an automatic block for both directions.
     lines: Vec<blocks::Line>,
+    /// Stations of the plan and which of them the user operates.
+    stations: stations::Stations,
     /// The same for the distant signals of the plan.
     distant_aspects: BTreeMap<usize, Aspect>,
     asked_distant: BTreeMap<usize, Aspect>,
@@ -257,6 +260,7 @@ impl Controller {
             asked_aspects: BTreeMap::new(),
             held_blocks: BTreeSet::new(),
             lines: vec![],
+            stations: stations::Stations::default(),
             distant_aspects: BTreeMap::new(),
             outputs: signals::Heard::default(),
             unsettled: BTreeMap::new(),
@@ -335,6 +339,7 @@ impl Controller {
             self.lines.clear();
         }
         self.find_lines();
+        self.find_stations();
         self.trains_changed(redraw);
     }
 
@@ -834,6 +839,7 @@ impl Controller {
         self.whereabouts_step(now);
         self.rolling_step(now);
         self.drive_all(now);
+        self.stations_step(now);
         self.measure_step(now);
         self.lights_by_clock(now);
         self.rules_step(now);
@@ -1097,6 +1103,15 @@ impl Controller {
             }
             ("cancel", [id, force @ ..]) if force.len() < 2 => {
                 self.cancel_route(now, *id, !force.is_empty())?;
+            }
+            // the user is the dispatcher of a station, or not any more
+            ("station", [i, local @ (0 | 1)]) if self.has_station((*i).into()) => {
+                self.operate_station(now, (*i).into(), *local == 1);
+            }
+            ("consent", [a, given @ (0 | 1)]) => self.answer_train(*a, *given == 1)?,
+            ("offer", [a, offered @ (0 | 1)]) => self.offer_train(now, *a, *offered == 1)?,
+            ("dispatch", [a, force @ ..]) if force.len() < 2 => {
+                self.dispatch(now, *a, !force.is_empty())?;
             }
             ("acquire", [a @ 1..=9983, force @ ..]) if force.len() < 2 => {
                 for a in self.members(*a) {
@@ -1413,7 +1428,7 @@ impl Controller {
         format!(
             "{{\"language\":\"{}\",\"control\":\"{}\",\"version\":{},\"connected\":{},\"error\":{},\"address\":{},\"station\":{},\"system\":{},\"sensorNumbers\":{},\"bridged\":{},\"simulator\":{},\
              \"power\":{},\"unresponsive\":{},\"received\":{},\"invalid\":{},\"disconnects\":{},\"stops\":{},\
-             \"sensors\":{{{blocks}}},\"switches\":{{{switches}}},\"lastSwitches\":{{{last_switches}}},\"contacts\":{{{contacts}}},\"aspects\":{{{aspects}}},\"distant\":{{{distant}}},\"blocks\":{{{blocks_shown}}},\"lines\":[{lines_shown}],\"routes\":[{}],\"throttles\":[{throttles}],\"foreign\":[{}],\
+             \"sensors\":{{{blocks}}},\"switches\":{{{switches}}},\"lastSwitches\":{{{last_switches}}},\"contacts\":{{{contacts}}},\"aspects\":{{{aspects}}},\"distant\":{{{distant}}},\"blocks\":{{{blocks_shown}}},\"lines\":[{lines_shown}],\"stations\":[{}],\"routes\":[{}],\"throttles\":[{throttles}],\"foreign\":[{}],\
              \"automation\":{},\"upkeep\":{},\"positions\":{},\"detectors\":{},\"clock\":{},\"programming\":{},\"rules\":[{}],\"turntables\":[{}],\"whereabouts\":[{}],\"wagons\":{{{}}},\"notices\":[{notices}]}}",
             crate::lang::get().id(),
             self.control_json(),
@@ -1432,6 +1447,7 @@ impl Controller {
             s.invalid,
             s.disconnects,
             self.stops,
+            self.stations_json(),
             self.locks_json(),
             json_list(self.foreign.iter().map(u16::to_string)),
             self.automation_json(),
@@ -2472,7 +2488,7 @@ mod tests {
             s["routes"][0]["phase"].as_str().unwrap_or("none").into()
         }
 
-        fn clear(&self, name: &str) -> bool {
+        pub fn clear(&self, name: &str) -> bool {
             let shown = self.r.aspects.get(&self.signal(name));
             shown.is_some_and(|&a| a != Aspect::Stop)
         }

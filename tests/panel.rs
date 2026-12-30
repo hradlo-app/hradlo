@@ -730,6 +730,7 @@ fn simulator_follows_the_plan() {
         slow: false,
         length: None,
         free_delay: 0.0,
+        station: String::new(),
     };
     let plan = Plan {
         sections: vec![track(71, 0.0, 300.0), track(72, 300.0, 600.0)],

@@ -103,6 +103,10 @@ pub struct Section {
     /// for occupied: the time to stop a train runs from that report.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub free_delay: f64,
+    /// Name of the station to which the track belongs, for its local operation, see
+    /// `controller/stations.rs`. Empty = the line.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub station: String,
 }
 
 const MAX_FREE_DELAY: f64 = 60.0;
@@ -255,6 +259,10 @@ pub struct Signal {
     /// `controller/blocks.rs`.
     #[serde(default, skip_serializing_if = "is_false")]
     pub automatic: bool,
+    /// The station that sets routes from it. None = the one of the tracks around it, empty =
+    /// it stands on the line.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub station: Option<String>,
     /// Not drawn by the user: the end of a track where a train can wait, see
     /// `Plan::with_track_ends`. Never stored; always behind the drawn ones.
     #[serde(default, skip_serializing_if = "is_false")]
@@ -726,7 +734,21 @@ impl Plan {
         self.validate_helpers()?;
         self.validate_wagons(locomotives)?;
         self.validate_trains()?;
+        self.validate_stations()?;
         self.rules.iter().try_for_each(|r| r.validate(self))
+    }
+
+    fn validate_stations(&self) -> Result<(), String> {
+        let sections = self.sections.iter().map(|s| s.station.as_str());
+        let mut all = sections.chain(self.signals.iter().filter_map(|n| n.station.as_deref()));
+        match all.find(|n| !valid_name(n)) {
+            Some(_) => Err(tr!(
+                "the name of a station can have at most 60 characters",
+                "název stanice může mít nejvýš 60 znaků",
+                "der Name eines Bahnhofs darf höchstens 60 Zeichen haben"
+            )),
+            None => Ok(()),
+        }
     }
 
     fn validate_names(&self) -> Result<(), String> {
@@ -1451,6 +1473,18 @@ pub fn write(file: &Path, text: &str) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn names_of_stations() {
+        let mut plan = Plan::test();
+        plan.sections[0].station = "x".repeat(60);
+        assert!(plan.validate().is_ok());
+        plan.sections[0].station = "x".repeat(61);
+        assert!(plan.validate().is_err());
+        plan.sections[0].station.clear();
+        plan.signals[0].station = Some("x".repeat(61));
+        assert!(plan.validate().is_err());
+    }
 
     #[test]
     fn a_message_says_that_it_is_a_switch() {

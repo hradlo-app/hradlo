@@ -270,6 +270,14 @@ impl Controller {
         // a train may stand right in front of the signal or have turned a section farther
         let mut found = self.tracks.find(signal, section, shunting)?;
         found.sort_by_key(|&r| !self.occupied(self.tracks.routes[r].start));
+        let start = |r: usize| self.tracks.routes[r].start;
+        let waits = found
+            .iter()
+            .find_map(|&r| Some((self.train_at(signal, start(r))?, start(r))));
+        if let Some((train, from)) = waits {
+            found.retain(|&r| self.tracks.routes[r].start == from);
+            return self.set_route_for(now, train, &found, force);
+        }
         for r in found {
             match self.check(now, &self.tracks.routes[r], None) {
                 Ok(c) if c.doubts.is_empty() => {
@@ -358,6 +366,15 @@ impl Controller {
             for &s in std::iter::once(&p.section).chain(&p.crossings) {
                 if let Some(l) = taken(s) {
                     return Err(format!("{}: {}", self.section_name(s), by(l)));
+                }
+                if let Some(a) = self.promised_to(s, train) {
+                    return Err(tr!(
+                        "{}: the way is kept for {}",
+                        "{}: cesta je zamluvená pro vlak {}",
+                        "{}: Der Weg wird für {} freigehalten",
+                        self.section_name(s),
+                        self.train_name(a)
+                    ));
                 }
                 if let Some(a) = self.owned_by_other(s, train) {
                     let name = self.section_name(s);
@@ -636,7 +653,9 @@ impl Controller {
     /// the given route.
     pub(super) fn tail(&self, train: u16, except: u16) -> Vec<usize> {
         let own = self.locks.iter();
-        own.filter(|l| l.train == Some(train) && l.id != except)
+        // one prepared in advance is still in front of it
+        let ahead = self.auto.runs.get(&train).and_then(|r| r.next?.lock);
+        own.filter(|l| l.train == Some(train) && l.id != except && Some(l.id) != ahead)
             .flat_map(|l| {
                 let passed = l.held().filter(|&i| l.parts[i].visited || i < l.first());
                 passed.map(|i| l.route.parts[i].section)
@@ -1065,6 +1084,9 @@ impl Controller {
         ))?;
         let l = &self.locks[i];
         if let Some(a) = l.train {
+            if self.cancel_for_train(now, id, a) {
+                return Ok(());
+            }
             let name = self.train_name(a);
             return Err(tr!(
                 "this route was set by the automatic operation, {name} uses it",
@@ -1199,10 +1221,10 @@ impl Controller {
         l.train
     }
 
-    /// Failure of a route of the train other than the given one.
-    pub(super) fn failed_route(&self, train: u16, except: Option<u16>) -> Option<String> {
+    /// Failure of a route of the train other than the given ones.
+    pub(super) fn failed_route(&self, train: u16, except: [Option<u16>; 2]) -> Option<String> {
         let mut own = self.locks.iter().filter(|l| l.train == Some(train));
-        own.find(|l| l.phase == Phase::Broken && Some(l.id) != except)
+        own.find(|l| l.phase == Phase::Broken && !except.contains(&Some(l.id)))
             .map(|l| l.why.clone())
     }
 
@@ -1329,6 +1351,31 @@ impl Controller {
     pub(super) fn locks_from(&self, signal: usize) -> Vec<u16> {
         let own = self.locks.iter().filter(|l| l.route.signal == signal);
         own.map(|l| l.id).collect()
+    }
+
+    /// A route set by hand from the signal on which no train is yet: its lock and its index.
+    pub(super) fn free_route_from(&self, signal: usize, start: usize) -> Option<(u16, usize)> {
+        let ready = |l: &&Lock| {
+            l.train.is_none()
+                && (l.route.signal, l.route.start) == (signal, start)
+                && matches!(l.phase, Phase::Setting | Phase::Ready)
+                && !l.target_occupied
+        };
+        self.locks.iter().find(ready).map(|l| (l.id, l.index))
+    }
+
+    /// Signal of the route set by hand over the section, while it waits for a train.
+    pub(super) fn waiting_signal(&self, section: usize) -> Option<usize> {
+        let l = self.locks.iter().find(|l| l.holds_section(section))?;
+        let waits = l.train.is_none() && matches!(l.phase, Phase::Setting | Phase::Ready);
+        waits.then_some(l.route.signal)
+    }
+
+    /// A route set by hand becomes a route of the automatic train.
+    pub(super) fn give_route(&mut self, id: u16, train: u16) {
+        if let Some(l) = self.locks.iter_mut().find(|l| l.id == id) {
+            l.train = Some(train);
+        }
     }
 
     pub(super) fn has_route_from(&self, signal: usize) -> bool {

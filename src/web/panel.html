@@ -96,9 +96,10 @@ if (location.hash) history.replaceState(null, "", location.pathname);
     </section>
     <div id="size-left" class="gap" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Width of the throttles" data-cs-aria-label="Šířka ovladačů" data-de-aria-label="Breite der Fahrregler" title="Drag to resize, double click returns the usual size" data-cs-title="Tažením změníte velikost, dvojklik vrátí obvyklou" data-de-title="Ziehen ändert die Größe, Doppelklick stellt die übliche wieder her"></div>
     <section class="throttles">
-      <div class="tabs" role="tablist"><button id="tab-cards" role="tab" aria-selected="true" aria-controls="cards" data-cs="Ovladače" data-de="Fahrregler">Throttles</button><button id="tab-departures" role="tab" aria-selected="false" aria-controls="departures" data-cs="Odjezdová tabule" data-de="Abfahrtstafel">Departure board</button></div>
+      <div class="tabs" role="tablist"><button id="tab-cards" role="tab" aria-selected="true" aria-controls="cards" data-cs="Ovladače" data-de="Fahrregler">Throttles</button><button id="tab-departures" role="tab" aria-selected="false" aria-controls="departures" data-cs="Odjezdová tabule" data-de="Abfahrtstafel">Departure board</button><button id="tab-stations" role="tab" aria-selected="false" aria-controls="stations" data-cs="Stanice" data-de="Bahnhöfe" hidden>Stations</button></div>
       <div id="cards" role="tabpanel" aria-labelledby="tab-cards"></div>
       <div id="departures" class="scroll" role="tabpanel" aria-labelledby="tab-departures" hidden></div>
+      <div id="stations" class="scroll" role="tabpanel" aria-labelledby="tab-stations" hidden></div>
     </section>
     <div id="size-right" class="gap" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Width of the notices" data-cs-aria-label="Šířka hlášení" data-de-aria-label="Breite der Meldungen" title="Drag to resize, double click returns the usual size" data-cs-title="Tažením změníte velikost, dvojklik vrátí obvyklou" data-de-title="Ziehen ändert die Größe, Doppelklick stellt die übliche wieder her"></div>
     <div class="side">
@@ -141,6 +142,7 @@ if (location.hash) history.replaceState(null, "", location.pathname);
 <script src="/arrows.js"></script>
 <script src="/wagons.js"></script>
 <script src="/clock.js"></script>
+<script src="/stations.js"></script>
 <script src="/drawings.js"></script>
 <script src="/service.js"></script>
 <script src="/tablet.js"></script>

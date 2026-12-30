@@ -31,7 +31,7 @@ use super::clock::Clock;
 use super::{json_list, text_json, Controller};
 use crate::deadlock::Witness;
 use crate::journey::Journey;
-use crate::plan::{Plan, Train};
+use crate::plan::{Plan, StopTrack, Train};
 use crate::routes::Route;
 use crate::trips::{Node, Trip};
 
@@ -109,6 +109,9 @@ pub struct Position {
     /// The train was not driving by its timetable, the user had sent it somewhere.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub journey: Option<Journey>,
+    /// Stops and tracks that the user has given it in addition to its timetable.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub extra: Vec<(usize, StopTrack)>,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq)]
@@ -176,6 +179,7 @@ pub(super) struct Restored {
     pub leaving: Vec<usize>,
     pub due: Option<f64>,
     pub journey: Option<Journey>,
+    pub extra: Vec<(usize, StopTrack)>,
 }
 
 #[derive(Default)]
@@ -391,6 +395,11 @@ impl Controller {
                         "der Zug hat keinen Fahrplan mehr",
                     ))?
                     .clone();
+                let mut train = train;
+                for (stop, track) in &p.extra {
+                    let stop = train.stops.get_mut(*stop);
+                    stop.into_iter().for_each(|s| s.tracks.push(track.clone()));
+                }
                 let trip = Trip::new(&train, &self.plan, &self.tracks)?;
                 (train, trip)
             }
@@ -616,6 +625,7 @@ impl Controller {
                 leaving,
                 due: o.position.due,
                 journey: o.position.journey.clone(),
+                extra: o.position.extra.clone(),
             },
         )?;
         let waits = matches!(spot, Spot::Node(n, _) if n == known.node);

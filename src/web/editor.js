@@ -803,6 +803,13 @@ class Editor {
   }
 
   // --- right panel
+  /// Names of stations on the plan
+  stations() { return [...new Set(this.p.sections.map(u => u.station).filter(Boolean))].sort((a, b) => a.localeCompare(b, LOCALE)); }
+  stationField(input, value, act) {
+    const e = input(say("Station", "Stanice", "Bahnhof"), value, act, {id:"station", maxLength:60, title:say("Empty for tracks on the line", "Koleje na trati ji nemají", "Leer bei Gleisen auf der Strecke")});
+    e.setAttribute("list", "stationNames");
+    e.after(html("datalist", {id:"stationNames"}, ...this.stations().map(value => html("option", {value}))));
+  }
   showProperties() {
     const f = $("#properties"), v = this.selected, d = [];
     f.onsubmit = e => e.preventDefault();
@@ -820,6 +827,11 @@ class Editor {
       heading(say(`Selected things: ${count}`, `Vybráno položek: ${count}`, `Ausgewählt: ${count}`));
       d.push(html("p", {textContent:say("Drag any of them, all of them move together. Tracks that lead out stretch and bend.", "Přetáhněte kteroukoli z nich a přesunou se všechny. Koleje, které vedou ven, se natáhnou a ohnou.", "Ziehen Sie an einem davon, dann bewegen sich alle zusammen. Hinausführende Gleise werden gedehnt und gebogen.")}),
         html("p", {textContent:say("A click with the key Shift adds a thing or takes it out.", "Kliknutí s klávesou Shift položku přidá nebo odebere.", "Ein Klick mit der Umschalttaste fügt etwas hinzu oder nimmt es weg.")}));
+      const tracks = [...new Set([...this.group].filter(k => k.startsWith("sections.")).map(k => this.p.sections[k.split(".")[1]]))];
+      if (tracks.length) {
+        const same = new Set(tracks.map(u => u.station || "")).size === 1;
+        this.stationField(input, same ? tracks[0].station || "" : "", t => this.change(() => tracks.forEach(u => { if (t) u.station = t; else delete u.station; })));
+      }
       deleteButton();
     } else if (!v) {
       heading(say("Layout plan", "Plán kolejiště", "Gleisplan"));
@@ -851,6 +863,7 @@ class Editor {
     } else if (this.sel.list === "sections") {
       heading(say("Track", "Kolej", "Gleis"));
       input(say("Name", "Název", "Name"), v.name, t => this.change(() => v.name = t), {maxLength:60});
+      this.stationField(input, v.station || "", t => this.change(() => { if (t) v.station = t; else delete v.station; }));
       input(say("Number of the occupancy sensor", "Číslo snímače obsazení", "Nummer des Belegtmelders"), v.sensor, t => {
         const n = toNumber(t, 4096);
         if (t && n === null) return reject(say("A sensor number is 1 to 4096.", "Číslo snímače je 1 až 4096.", "Eine Meldernummer ist 1 bis 4096."));
@@ -889,6 +902,15 @@ class Editor {
         const c = v.proceed.shunting || v.proceed.clear || Object.values(v.proceed)[0];
         v.proceed = c ? {[x ? "shunting" : "clear"]:c} : {};
       });
+      const stations = this.stations();
+      if (stations.length || v.station) {
+        // without a choice it belongs to the tracks around it
+        const choice = html("select", {id:"signalStation", onchange:() => this.change(() => { if (choice.selectedIndex) v.station = choice.value; else delete v.station; })},
+          html("option", {textContent:say("by the tracks", "podle kolejí", "nach den Gleisen")}), html("option", {value:"", textContent:say("none, it stands on the line", "žádná, stojí na trati", "keiner, es steht auf der Strecke")}),
+          ...[...new Set([...stations, ...(v.station ? [v.station] : [])])].map(value => html("option", {value, textContent:value})));
+        choice.selectedIndex = v.station == null ? 0 : [...choice.options].findIndex((o, i) => i && o.value === v.station);
+        d.push(html("label", {}, say("Station that sets routes from it", "Stanice, která od něj staví cesty", "Bahnhof, der von ihm Fahrstraßen einstellt"), choice));
+      }
       if (!v.shunting) checkbox(say("Automatic block signal (clears by itself when the next section is free)", "Oddílové návěstidlo autobloku (povolí jízdu samo, když je další úsek volný)", "Selbstblocksignal (zeigt von selbst Fahrt, wenn der nächste Abschnitt frei ist)"), !!v.automatic, x => v.automatic = x);
       if (!v.shunting) checkbox(say("Has a distant signal (entry from a long line)", "Má předvěst (vjezd z dlouhé trati)", "Hat ein Vorsignal (Einfahrt von einer langen Strecke)"), v.distant, x => v.distant = x);
       if (!v.shunting) input(say("At stop, trains halt after (s)", "Na Stůj zastavit po (s)", "Bei Halt anhalten nach (s)"), v.stops_after ? v.stops_after.toLocaleString(LOCALE) : "", t => {

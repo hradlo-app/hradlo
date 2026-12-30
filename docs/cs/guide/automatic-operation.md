@@ -118,6 +118,40 @@ zůstanou zamčené. Příklady poruchy:
 
 Vlak zkontrolujte. Potom klikněte na „Uvolnit úseky“.
 
+## Místní řízení stanice
+
+Můžete být výpravčím jedné stanice, zatímco ostatní stanice zůstanou automatické. V této stanici pak
+stavíte cesty vy. Vlaky se rozjíždějí samy, když návěstidlo povolí jízdu.
+
+Nejdřív Hradlu řekněte, které koleje ke stanici patří:
+
+1. V úpravě plánu vyberte koleje stanice a její výhybky.
+2. Vyplňte „Stanice“. U kolejí na trati nechte pole prázdné.
+3. Uložte plán.
+
+Návěstidlo patří ke stanici podle okolních kolejí. Ve formuláři návěstidla můžete vybrat jinou stanici.
+
+Stanici řídíte takto:
+
+1. Vedle ovladačů otevřete záložku „Stanice“ a vyberte stanici.
+2. Klikněte na „Převzít místní řízení“.
+3. Když sousední stanice nabídne vlak, klikněte na „Přijmout“ nebo „Odmítnout“. Vlak odjede, až ho
+   přijmete.
+4. Když vlak přijíždí k vjezdovému návěstidlu, klikněte na „Postavit cestu“. Vlak pak dojede na
+   kolej podle svého jízdního řádu.
+5. Vlak do další stanice nabídnete tlačítkem „Nabídnout“. Až ho stanice přijme, klikněte na
+   „Postavit cestu“.
+
+Automatická stanice vlak přijme, když je volná trať a některá její kolej. Jinou kolej zvolíte tak, že
+v plánu kliknete na návěstidlo a potom na kolej. Když vlak z této koleje nemůže podle jízdního řádu
+pokračovat, Hradlo cestu odmítne.
+
+Vlak, který čeká na vás, neblokuje ostatní vlaky. Přijatý vlak můžete odmítnout, dokud neodjede.
+Hradlo dál zamyká cesty a hlídá úseky. „Stop všech vlaků“ zastaví i vlaky ve vaší stanici.
+
+Místní řízení ukončíte tlačítkem „Vrátit automatice“. Po novém spuštění Hradla jsou všechny stanice
+automatické.
+
 ## Odjezdy podle hodin
 
 Hodiny kolejiště otevřete v záhlaví tlačítkem „Modelový čas“. Ukazují modelový čas a jeho rychlost,
