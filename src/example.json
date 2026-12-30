@@ -100,11 +100,11 @@
     {"address": 224, "name": "Goods yard|Nákladiště|Ladegleis"}
   ],
   "locomotives": [
-    {"address": 3, "name": "Express|Rychlík|Schnellzug", "train_number": "701", "functions": ["Lights|Světla|Licht", "Engine sound|Zvuk motoru|Motorgeräusch", "Horn|Houkačka|Horn", "Whistle|Píšťala|Pfeife", "", "", "", "", "", "Announcement|Hlášení|Durchsage", "Cab light|Světlo v kabině|Führerstandslicht"]},
-    {"address": 4, "name": "Local train|Osobní vlak|Personenzug", "train_number": "4205", "functions": ["Lights|Světla|Licht", "Engine sound|Zvuk motoru|Motorgeräusch", "Horn|Houkačka|Horn", "Whistle|Píšťala|Pfeife", "", "", "", "", ""]},
-    {"address": 5, "name": "Freight train|Nákladní vlak|Güterzug", "train_number": "60310", "functions": ["Lights|Světla|Licht", "Engine sound|Zvuk motoru|Motorgeräusch", "Horn|Houkačka|Horn", "Whistle|Píšťala|Pfeife", "", "", "", "", ""], "helpers": [{"address": 6, "functions": true}]},
+    {"address": 3, "name": "Express|Rychlík|Schnellzug", "train_number": "Ex 701|R 701|D 701", "functions": ["Lights|Světla|Licht", "Engine sound|Zvuk motoru|Motorgeräusch", "Horn|Houkačka|Horn", "Whistle|Píšťala|Pfeife", "", "", "", "", "", "Announcement|Hlášení|Durchsage", "Cab light|Světlo v kabině|Führerstandslicht"]},
+    {"address": 4, "name": "Local train|Osobní vlak|Personenzug", "train_number": "P 4205|Os 4205|P 4205", "functions": ["Lights|Světla|Licht", "Engine sound|Zvuk motoru|Motorgeräusch", "Horn|Houkačka|Horn", "Whistle|Píšťala|Pfeife", "", "", "", "", ""]},
+    {"address": 5, "name": "Freight train|Nákladní vlak|Güterzug", "train_number": "G 60310|Pn 60310|Dg 60310", "functions": ["Lights|Světla|Licht", "Engine sound|Zvuk motoru|Motorgeräusch", "Horn|Houkačka|Horn", "Whistle|Píšťala|Pfeife", "", "", "", "", ""], "helpers": [{"address": 6, "functions": true}]},
     {"address": 6, "name": "Banking engine|Postrk|Schiebelok", "functions": ["Lights|Světla|Licht", "Engine sound|Zvuk motoru|Motorgeräusch", "Horn|Houkačka|Horn", "Whistle|Píšťala|Pfeife", "", "", "", "", ""]},
-    {"address": 8, "name": "Railbus|Motoráček|Schienenbus", "train_number": "8114", "functions": ["Lights|Světla|Licht", "Engine sound|Zvuk motoru|Motorgeräusch", "Horn|Houkačka|Horn", "Whistle|Píšťala|Pfeife", "", "", "", "", ""]},
+    {"address": 8, "name": "Railbus|Motoráček|Schienenbus", "train_number": "P 8114|Os 8114|P 8114", "functions": ["Lights|Světla|Licht", "Engine sound|Zvuk motoru|Motorgeräusch", "Horn|Houkačka|Horn", "Whistle|Píšťala|Pfeife", "", "", "", "", ""]},
     {"address": 14, "name": "Shunter|Posunovačka|Rangierlok", "functions": ["Lights|Světla|Licht", "Engine sound|Zvuk motoru|Motorgeräusch", "Horn|Houkačka|Horn", "Whistle|Píšťala|Pfeife", "", "", "", "", ""]}
   ],
   "wagons": [
