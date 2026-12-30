@@ -351,6 +351,10 @@ impl Source {
 /// The start screen with the layouts and the command station of the chosen one.
 /// `problem` = something the user should know about.
 fn start_page(source: &Source, version: &Version, problem: Option<&str>) -> String {
+    // nothing runs now, and the language may be another one
+    let prepared = source.profiles.as_ref().map(Profiles::prepare);
+    let refused = prepared.and_then(Result::err);
+    let problem = problem.or(refused.as_deref());
     let file = source.file();
     let loaded = file.as_deref().map(plan::load).transpose();
     let problem = problem.map(String::from).or(loaded.as_ref().err().cloned());
@@ -358,7 +362,7 @@ fn start_page(source: &Source, version: &Version, problem: Option<&str>) -> Stri
     let layouts = source.profiles.as_ref().map(|p| {
         let chosen = p.chosen();
         let all = p.list().into_iter();
-        all.map(|p| serde_json::json!({"chosen": chosen.as_ref() == Some(&p.id), "id": p.id, "name": p.name}))
+        all.map(|p| serde_json::json!({"chosen": chosen.as_ref() == Some(&p.id), "id": p.id, "name": p.name, "example": p.example}))
             .collect::<Vec<_>>()
     });
     let systems: Vec<_> = SYSTEMS

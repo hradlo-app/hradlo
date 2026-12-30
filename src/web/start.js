@@ -78,14 +78,16 @@ const FORMS = {
   new:{title:say("New profile", "Nový profil", "Neues Profil"), ok:say("Create", "Vytvořit", "Anlegen")},
   rename:{title:say("Rename the profile", "Přejmenovat profil", "Profil umbenennen"), ok:say("Rename", "Přejmenovat", "Umbenennen")},
   delete:{title:say("Delete the profile", "Smazat profil", "Profil löschen"), ok:say("Delete", "Smazat", "Löschen")},
+  // the example can not be deleted, it comes back as it was
+  restore:{title:say("Restore the example", "Obnovit ukázku", "Beispiel wiederherstellen"), ok:say("Restore", "Obnovit", "Wiederherstellen")},
 };
 function showForm(kind) {
-  const {name} = start.layouts.find(l => l.chosen), create = kind === "new";
+  const {name, example} = start.layouts.find(l => l.chosen), create = kind === "new", texts = FORMS[kind === "delete" && example ? "restore" : kind];
   clearProblem();
   $("form").dataset.kind = kind;
-  $("formTitle").textContent = FORMS[kind].title; $("ok").textContent = FORMS[kind].ok;
+  $("formTitle").textContent = texts.title; $("ok").textContent = texts.ok;
   $("kinds").hidden = !create; $("names").hidden = kind === "delete"; $("question").hidden = kind !== "delete";
-  $("question").textContent = say(`Delete the profile ${name}? Its files are only moved to the folder “deleted”.`, `Smazat profil ${name}? Jeho soubory se jen přesunou do složky „deleted“.`, `Profil ${name} löschen? Die Dateien werden nur in den Ordner „deleted“ verschoben.`);
+  $("question").textContent = example ? say(`Return the profile ${name} to its original state? Its present files are moved to the folder “deleted”.`, `Vrátit profil ${name} do původní podoby? Dosavadní soubory se přesunou do složky „deleted“.`, `Profil ${name} in den ursprünglichen Zustand zurücksetzen? Die bisherigen Dateien werden in den Ordner „deleted“ verschoben.`) : say(`Delete the profile ${name}? Its files are only moved to the folder “deleted”.`, `Smazat profil ${name}? Jeho soubory se jen přesunou do složky „deleted“.`, `Profil ${name} löschen? Die Dateien werden nur in den Ordner „deleted“ verschoben.`);
   $("name").value = create ? "" : name;
   $("kind").value = "example"; showKind();
   $("dialog").showModal();
@@ -109,6 +111,7 @@ async function submitForm(event) {
 if (start.layouts) {
   $("layouts").hidden = false;
   $("layout").replaceChildren(...start.layouts.map(l => option(l.id, l.name, l.chosen)));
+  if (start.layouts.some(l => l.chosen && l.example)) document.querySelector("[data-form=delete]").textContent = say("Restore…", "Obnovit…", "Wiederherstellen…");
   $("layout").onchange = e => layoutRequest({do:"choose", id:e.target.value});
   $("kind").replaceChildren(option("example", say("a small example", "malou ukázkou", "einem kleinen Beispiel")), option("empty", say("an empty plan", "prázdným plánem", "einem leeren Gleisplan")),
     option("copy", say("a copy of the chosen profile", "kopií vybraného profilu", "einer Kopie des gewählten Profils")), option("file", say("a profile or a plan from a file", "profilem nebo plánem ze souboru", "einem Profil oder Gleisplan aus einer Datei")));

@@ -10,6 +10,10 @@
 //!
 //! The name of the layout is in its plan, the folder is only named after it. No two layouts
 //! have the same name.
+//!
+//! One of them is always the example. The program keeps it the same as its own one, so that
+//! a new version brings a new example. What the user has changed in it is never lost: it
+//! then becomes an ordinary layout next to the new example.
 
 use std::io;
 use std::path::{Path, PathBuf};
@@ -22,6 +26,8 @@ use crate::transfer::{self, Bundle};
 use crate::{lang, settings, tr};
 
 const FILE: &str = "layout.json";
+/// The example as the program wrote it. Only the profile that is the example has it.
+const ORIGINAL: &str = "layout.example.json";
 /// The layout used last.
 const CHOSEN: &str = "layout";
 
@@ -34,16 +40,22 @@ pub struct Profile {
     /// Name of its folder.
     pub id: String,
     pub name: String,
+    /// The one that the program keeps up to date.
+    pub example: bool,
 }
 
 /// A small layout to begin with, in the language of the program.
 pub fn example() -> Plan {
-    fn translate(v: &mut serde_json::Value) {
+    example_in(lang::get())
+}
+
+fn example_in(language: lang::Language) -> Plan {
+    fn translate(v: &mut serde_json::Value, language: lang::Language) {
         use serde_json::Value;
         match v {
             Value::String(s) => {
                 if let [english, czech, german] = s.split('|').collect::<Vec<_>>()[..] {
-                    *s = match lang::get() {
+                    *s = match language {
                         lang::Language::English => english,
                         lang::Language::Czech => czech,
                         lang::Language::German => german,
@@ -51,14 +63,34 @@ pub fn example() -> Plan {
                     .into();
                 }
             }
-            Value::Array(a) => a.iter_mut().for_each(translate),
-            Value::Object(o) => o.values_mut().for_each(translate),
+            Value::Array(a) => a.iter_mut().for_each(|v| translate(v, language)),
+            Value::Object(o) => o.values_mut().for_each(|v| translate(v, language)),
             _ => {}
         }
     }
     let mut plan = serde_json::from_str(include_str!("example.json")).expect("a valid example");
-    translate(&mut plan);
+    translate(&mut plan, language);
     serde_json::from_value(plan).expect("a valid example")
+}
+
+/// The plan without its command station. The user chooses that one on the start screen, which
+/// is not a change of the example.
+fn drawn(mut plan: Plan) -> Plan {
+    let nothing = Plan::default();
+    plan.command_station = nothing.command_station;
+    plan.command_station_system = nothing.command_station_system;
+    plan
+}
+
+/// The same as it is after reading from a file.
+fn as_stored(plan: &Plan) -> Plan {
+    drawn(Plan::from_json(&plan.json()).expect("a valid example"))
+}
+
+/// Is it the example of this version, in any language?
+fn is_current(plan: &Plan) -> bool {
+    let mut all = lang::LANGUAGES.iter();
+    all.any(|(l, _)| as_stored(&example_in(*l)) == *plan)
 }
 
 /// Icons of the locomotives and the wagon of the example, by their addresses.
@@ -161,7 +193,11 @@ impl Profiles {
         self.folder(id).join(FILE)
     }
 
-    /// All layouts by their names. One with a damaged plan is there too. A folder copied by
+    fn original(&self, id: &str) -> PathBuf {
+        self.folder(id).join(ORIGINAL)
+    }
+
+    /// All layouts by their names, the example is the last one. One with a damaged plan is there too. A folder copied by
     /// hand may bring a name that is already there, it is then shown with that folder.
     pub fn list(&self) -> Vec<Profile> {
         let folders = std::fs::read_dir(self.folder.join("profiles"));
@@ -171,10 +207,11 @@ impl Profiles {
             .filter(|id| self.file(id).is_file())
             .map(|id| Profile {
                 name: plan::load(&self.file(&id)).map_or_else(|_| id.clone(), |p| p.name),
+                example: self.original(&id).is_file(),
                 id,
             })
             .collect();
-        all.sort_by_key(|p| (p.name.to_lowercase(), p.id.clone()));
+        all.sort_by_key(|p| (p.example, p.name.to_lowercase(), p.id.clone()));
         for i in 1..all.len() {
             if all[..i].iter().any(|p| same(&p.name, &all[i].name)) {
                 all[i].name = format!("{} ({})", all[i].name, all[i].id);
@@ -217,7 +254,7 @@ impl Profiles {
     }
 
     /// Before the first use: takes over the layout of an older version, which had only
-    /// one, and gives a new user the example.
+    /// one. Puts the example of this version among the layouts.
     pub fn prepare(&self) -> Result<(), String> {
         if self.folder.join(FILE).is_file() {
             self.take_over().map_err(|e| {
@@ -231,17 +268,115 @@ impl Profiles {
                 )
             })?;
         }
-        if self.list().is_empty() {
-            self.create_example(&example())?;
-        }
-        Ok(())
+        self.refresh_example(lang::get())
     }
 
     /// The example with the icons of its locomotives.
-    fn create_example(&self, plan: &Plan) -> Result<(), String> {
-        let pictures = Pictures::of(&self.file(&self.create(plan)?));
+    fn create_example(&self, plan: &Plan) -> Result<String, String> {
+        let id = self.create(plan)?;
+        self.save_icons(&id)?;
+        Ok(id)
+    }
+
+    fn save_icons(&self, id: &str) -> Result<(), String> {
+        let pictures = Pictures::of(&self.file(id));
         let mut all = EXAMPLE_PICTURES.iter();
         all.try_for_each(|(address, png)| pictures.save(*address, png))
+    }
+
+    /// There is always one example, and it is the one of this version. An example that the
+    /// user has changed stays as it is until the program brings another one.
+    fn refresh_example(&self, language: lang::Language) -> Result<(), String> {
+        let cannot_refresh = |e| {
+            cannot(
+                tr!(
+                    "the example can not be updated",
+                    "ukázku se nepodařilo aktualizovat",
+                    "das Beispiel kann nicht aktualisiert werden"
+                ),
+                e,
+            )
+        };
+        let fresh = example_in(language);
+        let mark = |id: &str| std::fs::write(self.original(id), fresh.json());
+        let forget = |id: &str| std::fs::remove_file(self.original(id));
+        let mut marked = self.list().into_iter().filter(|p| p.example);
+        let known = marked.next();
+        // copies of its folder made by hand
+        for copy in marked {
+            forget(&copy.id).map_err(cannot_refresh)?;
+        }
+        if let Some(Profile { id, .. }) = known {
+            let read = |file| plan::load(file).map(|p| (drawn(p.clone()), p));
+            match (read(&self.file(&id)), read(&self.original(&id))) {
+                (Ok((now, whole)), Ok((original, _))) => {
+                    if now == original {
+                        if original != as_stored(&fresh) {
+                            self.replace_example(&id, &fresh, &whole)
+                                .map_err(cannot_refresh)?;
+                            mark(&id).map_err(cannot_refresh)?;
+                            self.save_icons(&id)?;
+                        }
+                        return Ok(());
+                    }
+                    // with another name it is a layout of the user
+                    let renamed = !same(&now.name, &original.name);
+                    if !renamed && is_current(&original) {
+                        return Ok(());
+                    }
+                    forget(&id).map_err(cannot_refresh)?;
+                }
+                // it can not be read, so it is only put aside
+                _ => self.move_aside(&id).map_err(cannot_refresh)?,
+            }
+        }
+        // one from an older version, or changed by the user
+        let list = self.list();
+        if let Some(old) = list.iter().find(|p| same(&p.name, &fresh.name)) {
+            match plan::load(&self.file(&old.id)) {
+                Ok(p) if is_current(&drawn(p.clone())) => {
+                    return mark(&old.id).map_err(cannot_refresh);
+                }
+                Ok(mut p) => {
+                    p.name = self.free_name(&tr!(
+                        "{} (previous)",
+                        "{} (předchozí)",
+                        "{} (bisheriges)",
+                        p.name
+                    ));
+                    plan::save(&self.file(&old.id), &p).map_err(cannot_refresh)?;
+                }
+                // a damaged one is shown under the name of its folder
+                Err(_) => self.move_aside(&old.id).map_err(cannot_refresh)?,
+            }
+        }
+        let last = settings::get(&self.settings(), CHOSEN);
+        let id = self.create_example(&fresh)?;
+        mark(&id).map_err(cannot_refresh)?;
+        // it does not take the place of what the user works with
+        match last.filter(|l| self.file(l).is_file()) {
+            Some(last) => self.choose(&last),
+            None => match self.list().first() {
+                Some(first) => self.choose(&first.id),
+                None => Ok(()),
+            },
+        }
+    }
+
+    /// The new example instead of the one that nobody has changed. The simulator begins with
+    /// it again, the tracks may be different.
+    fn replace_example(&self, id: &str, fresh: &Plan, old: &Plan) -> io::Result<()> {
+        let mut plan = fresh.clone();
+        plan.command_station = old.command_station.clone();
+        plan.command_station_system = old.command_station_system.clone();
+        plan::save(&self.file(id), &plan)?;
+        for file in ["layout.simulator.json", "layout.simulated-trains.json"] {
+            match std::fs::remove_file(self.folder(id).join(file)) {
+                Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
+                _ => {}
+            }
+        }
+        Ok(())
     }
 
     /// Moves layout.json and the files next to it. The plan goes last, so that an
@@ -388,22 +523,24 @@ impl Profiles {
         })
     }
 
-    /// Only moves the folder aside, the user can put it back.
-    pub fn delete(&self, id: &str) -> Result<(), String> {
+    fn move_aside(&self, id: &str) -> io::Result<()> {
         let deleted = self.folder.join("deleted");
-        let move_aside = || {
-            std::fs::create_dir_all(&deleted)?;
-            let mut places = (1..).map(|n| match n {
-                1 => deleted.join(id),
-                n => deleted.join(format!("{id}-{n}")),
-            });
-            let place = places.find(|p| !p.exists());
-            std::fs::rename(
-                self.folder(id),
-                place.expect("there is always another number"),
-            )
-        };
-        move_aside().map_err(|e| {
+        std::fs::create_dir_all(&deleted)?;
+        let mut places = (1..).map(|n| match n {
+            1 => deleted.join(id),
+            n => deleted.join(format!("{id}-{n}")),
+        });
+        let place = places.find(|p| !p.exists());
+        std::fs::rename(
+            self.folder(id),
+            place.expect("there is always another number"),
+        )
+    }
+
+    /// Only moves the folder aside, the user can put it back. The example comes back at
+    /// once as the program has it.
+    pub fn delete(&self, id: &str) -> Result<(), String> {
+        self.move_aside(id).map_err(|e| {
             cannot(
                 tr!(
                     "it can not be deleted",
@@ -457,7 +594,7 @@ pub fn request(profiles: &Profiles, json: &str) -> Result<(), String> {
     };
     match text("do").as_str() {
         "choose" => profiles.choose(&profiles.find(&text("id"))?),
-        "example" => profiles.create_example(&named(example())?),
+        "example" => profiles.create_example(&named(example())?).map(|_| ()),
         "empty" => profiles.create(&named(Plan::default())?).map(|_| ()),
         "file" => match Bundle::read(&text("text")) {
             Some(bundle) => profiles.unpack(&bundle?, &name).map(|_| ()),
@@ -589,7 +726,7 @@ mod tests {
         f.0.take_over_settings();
         f.0.prepare().unwrap();
         let id = f.0.chosen().unwrap();
-        assert_eq!((id.as_str(), f.names().len()), ("layout", 1));
+        assert_eq!((id.as_str(), f.names().len()), ("layout", 2));
         assert_eq!(plan::load(&f.0.file(&id)), Ok(Plan::test()));
         let read = |p: PathBuf| std::fs::read_to_string(p).unwrap();
         assert_eq!(read(f.0.folder(&id).join("layout.backup.json")), "backup");
@@ -601,7 +738,123 @@ mod tests {
         // another layout put there does not overwrite the first one
         plan::save(&folder.join(FILE), &Plan::test()).unwrap();
         f.0.prepare().unwrap();
-        assert_eq!(f.names().len(), 2);
+        assert_eq!(f.names().len(), 3);
+    }
+
+    fn change(file: &Path, by: impl FnOnce(&mut Plan)) {
+        let mut plan = plan::load(file).unwrap();
+        by(&mut plan);
+        plan::save(file, &plan).unwrap();
+    }
+
+    /// Makes the profile look as if an older version of the program had written it.
+    fn as_from_an_older_version(f: &Folder, id: &str) {
+        for file in [f.0.file(id), f.0.original(id)] {
+            change(&file, |p| p.locomotives[0].train_number = "1".into());
+        }
+    }
+
+    fn number(f: &Folder, id: &str) -> String {
+        let plan = plan::load(&f.0.file(id)).unwrap();
+        plan.locomotives[0].train_number.clone()
+    }
+
+    #[test]
+    fn example_follows_the_program() {
+        let f = Folder::new("follows");
+        f.0.prepare().unwrap();
+        let (file, new) = (f.0.file("example"), number(&f, "example"));
+        as_from_an_older_version(&f, "example");
+        // the choice of the command station is not a change of the example
+        change(&file, |p| p.command_station = "10.0.0.5:5550".into());
+        std::fs::write(file.with_extension("simulator.json"), "{}").unwrap();
+        f.0.prepare().unwrap();
+        assert_eq!(
+            (f.names(), number(&f, "example")),
+            (vec!["Example".into()], new)
+        );
+        let plan = plan::load(&file).unwrap();
+        assert_eq!(plan.command_station, "10.0.0.5:5550");
+        assert!(!file.with_extension("simulator.json").exists());
+        // and the language
+        f.0.refresh_example(lang::Language::Czech).unwrap();
+        assert_eq!(f.names(), ["Ukázka"]);
+        f.0.refresh_example(lang::Language::English).unwrap();
+        assert_eq!(f.names(), ["Example"]);
+    }
+
+    /// Nothing that the user has drawn may get lost.
+    #[test]
+    fn changed_example_stays() {
+        let f = Folder::new("changed");
+        f.0.prepare().unwrap();
+        let mine = |p: &mut Plan| p.locomotives[1].train_number = "mine".into();
+        change(&f.0.file("example"), mine);
+        let changed = plan::load(&f.0.file("example")).unwrap();
+        for language in [lang::Language::English, lang::Language::German] {
+            f.0.refresh_example(language).unwrap();
+            assert_eq!(f.names(), ["Example"], "still the same version");
+            assert_eq!(plan::load(&f.0.file("example")).unwrap(), changed);
+        }
+        // a new version puts its example next to it
+        as_from_an_older_version(&f, "example");
+        for _ in 0..3 {
+            f.0.prepare().unwrap();
+            assert_eq!(f.names(), ["Example (previous)", "Example"]);
+        }
+        let kept = plan::load(&f.0.file("example")).unwrap();
+        assert_eq!(kept.locomotives[1].train_number, "mine");
+        assert_eq!(f.0.chosen().as_deref(), Some("example"), "still that one");
+        assert!(is_current(&plan::load(&f.0.file("example-2")).unwrap()));
+        // with a name of its own it belongs to the user
+        f.0.rename("example-2", "Garden").unwrap();
+        f.0.prepare().unwrap();
+        assert_eq!(f.names(), ["Example (previous)", "Garden", "Example"]);
+    }
+
+    /// Up to 0.2.33 the example was written only at the first start.
+    #[test]
+    fn example_of_an_older_version() {
+        let f = Folder::new("unmarked");
+        f.0.create_example(&example()).unwrap();
+        f.0.prepare().unwrap();
+        assert_eq!(f.names(), ["Example"]);
+        assert!(f.0.list()[0].example, "it is the same one");
+        std::fs::remove_file(f.0.original("example")).unwrap();
+        change(&f.0.file("example"), |p| {
+            p.locomotives[0].train_number.clear();
+        });
+        f.0.prepare().unwrap();
+        assert_eq!(f.names(), ["Example (previous)", "Example"]);
+        assert_eq!(number(&f, "example"), "");
+        // damaged or copied by hand
+        let own = f.0.folder("example-2");
+        let copy = f.0.folder("copied");
+        std::fs::create_dir_all(&copy).unwrap();
+        for file in [FILE, ORIGINAL] {
+            std::fs::copy(own.join(file), copy.join(file)).unwrap();
+        }
+        f.0.prepare().unwrap();
+        assert_eq!(f.0.list().iter().filter(|p| p.example).count(), 1);
+    }
+
+    #[test]
+    fn deleted_example_comes_back() {
+        let f = Folder::new("restored");
+        f.0.prepare().unwrap();
+        f.0.create(&Plan::test()).unwrap();
+        f.0.prepare().unwrap();
+        assert_eq!(f.names(), ["Layout", "Example"], "the example is the last");
+        f.0.choose("example").unwrap();
+        change(&f.0.file("example"), |p| p.locomotives.clear());
+        f.0.delete("example").unwrap();
+        assert_eq!(f.names(), ["Layout", "Example"]);
+        assert_eq!(f.0.chosen().as_deref(), Some("example"));
+        assert!(!number(&f, "example").is_empty());
+        assert!(f.0.folder.join("deleted/example").join(FILE).exists());
+        // the last one of the user
+        f.0.delete("layout").unwrap();
+        assert_eq!(f.names(), ["Example"]);
     }
 
     #[test]
@@ -612,7 +865,7 @@ mod tests {
         use serde_json::json;
         ask(json!({"do": "empty", "name": "Garden"})).unwrap();
         assert_eq!(f.0.chosen().as_deref(), Some("garden"));
-        assert_eq!(f.names(), ["Example", "Garden"]);
+        assert_eq!(f.names(), ["Garden", "Example"]);
         // no name twice, not even in other letters
         for taken in ["Garden", " garden ", "EXAMPLE"] {
             for what in ["empty", "example", "copy"] {
@@ -629,12 +882,12 @@ mod tests {
         // a name that nobody has typed gets a number
         ask(json!({"do": "example", "name": ""})).unwrap();
         assert_eq!(f.0.chosen().as_deref(), Some("example-2"));
-        assert_eq!(f.names(), ["Example", "Example 2", "Garden"]);
+        assert_eq!(f.names(), ["Example 2", "Garden", "Example"]);
         // a folder copied by hand
         let copied = f.0.file("by-hand");
         std::fs::create_dir_all(copied.parent().unwrap()).unwrap();
         std::fs::copy(&garden, &copied).unwrap();
-        assert_eq!(f.names()[2..], ["Garden", "Garden (garden)"]);
+        assert_eq!(f.names()[1..3], ["Garden", "Garden (garden)"]);
         std::fs::remove_dir_all(copied.parent().unwrap()).unwrap();
         ask(json!({"do": "rename", "name": "Cellar"})).unwrap();
         ask(json!({"do": "choose", "id": "example"})).unwrap();
@@ -646,7 +899,7 @@ mod tests {
         known.locomotives.entry(11).or_default().run = 5.0;
         service::save(&service::file_for(&file, false), &known).unwrap();
         ask(json!({"do": "copy", "name": "Trial"})).unwrap();
-        assert_eq!(f.names(), ["Cellar", "Example", "Garden", "Trial"]);
+        assert_eq!(f.names(), ["Cellar", "Garden", "Trial", "Example"]);
         let copy = f.0.file("trial");
         let mut plan = plan::load(&copy).unwrap();
         let whole = |file: &Path| {
@@ -661,7 +914,7 @@ mod tests {
         plan.name = "Example".into();
         assert_eq!(plan, plan::load(&file).unwrap());
         ask(json!({"do": "file", "name": "", "text": Plan::test().json()})).unwrap();
-        assert_eq!(f.names()[3], "Layout");
+        assert_eq!(f.names()[2], "Layout");
         ask(json!({"do": "delete"})).unwrap();
         // the whole profile in one file
         let first = f.0.export("trial", &f.0.folder).unwrap();

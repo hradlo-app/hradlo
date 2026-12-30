@@ -1,8 +1,12 @@
 # Profiles
 
 Hradlo contains no layout of its own. Each layout is a profile in its own folder on your computer.
-You select the profile on the start screen. At the first start, Hradlo makes a small example with
-three stations and four trains.
+You select the profile on the start screen.
+
+The profile "Example" is always there. It is a small layout with three stations and four trains. When
+a new version of Hradlo brings a new example, Hradlo updates this profile. If you changed the example,
+Hradlo keeps your profile as "Example (previous)" and adds the new example. To get the original
+example back, click "More" and then "Restore…".
 
 To make a new profile, click "New…". Each profile has its own name. A new profile starts from one of
 these:
