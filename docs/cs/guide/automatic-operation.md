@@ -172,7 +172,7 @@ tlačítkem se šipkou přímo na tabuli. Toto okno můžete otevřít i z okna 
 
 Tabule ukazuje vlaky, které mají aspoň jeden odjezd podle hodin. Ukazuje i jejich ostatní zastávky.
 U zastávky bez času odjezdu Hradlo čas odhadne podle poslední jízdy. Odhadnutý čas má značku `~`.
-Dvě minuty modelového času před odjezdem začne řádek blikat.
+Když je vlak už ve stanici, jeho řádek bliká poslední dvě minuty modelového času před odjezdem.
 
 Když chcete tabuli na jiném zařízení, zapněte „Povolit ovládání z dalších zařízení“. Potom otevřete
 adresu s `/board` na konci. Tabule jen ukazuje odjezdy. Otevřený panel nenahrazuje, viz

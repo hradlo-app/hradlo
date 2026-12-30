@@ -19,7 +19,8 @@ use crate::plan::{Stop, Train};
 use crate::trips::Node;
 
 const DAY: f64 = 24.0 * 3600.0;
-/// A train that leaves within this time blinks on the board, in seconds of the model time.
+/// A train in the station that leaves within this time blinks on the board, in seconds of
+/// the model time.
 const SOON: f64 = 120.0;
 /// Rows of one train on the board with departures by the clock.
 const ROWS: usize = 4;
@@ -429,7 +430,7 @@ impl Controller {
                 d.delay,
                 d.here,
                 d.about,
-                runs && left <= SOON
+                runs && d.here && left <= SOON
             )
         });
         format!(
@@ -557,6 +558,21 @@ mod tests {
         assert!(!soon(&z), "nobody leaves while the time stands");
         z.command("clock-run 1").unwrap();
         assert!(soon(&z));
+    }
+
+    /// A train that is only coming has nothing to blink for, also when it is late.
+    #[test]
+    fn blinks_only_in_the_station() {
+        let mut z = train_11(366);
+        let mut coming = false;
+        for _ in 0..2400 {
+            z.run(0.05);
+            for r in z.board()["rows"].as_array().unwrap() {
+                assert!(r["soon"] == false || r["here"] == true, "{r}");
+                coming |= r["here"] == false && r["delay"].as_u64() > Some(0);
+            }
+        }
+        assert!(coming, "it was never late on the way");
     }
 
     #[test]

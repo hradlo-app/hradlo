@@ -190,8 +190,8 @@ Sie auch aus der Uhr öffnen.
 
 Die Tafel zeigt die Züge mit mindestens einer Abfahrt nach der Uhr. Sie zeigt auch deren andere
 Halte. Bei einem Halt ohne Abfahrtszeit schätzt Hradlo die Zeit nach der letzten Fahrt. Eine
-geschätzte Zeit hat das Zeichen `~`. Zwei Minuten der Modellzeit vor der Abfahrt beginnt die
-Zeile zu blinken.
+geschätzte Zeit hat das Zeichen `~`. Steht der Zug schon im Bahnhof,
+blinkt seine Zeile in den letzten zwei Minuten der Modellzeit vor der Abfahrt.
 
 Schalten Sie „Steuerung von weiteren Geräten erlauben“ ein, um die Tafel auf einem anderen Gerät zu
 öffnen. Öffnen Sie dann die Adresse mit `/board` am Ende. Die Tafel zeigt nur die Abfahrten. Sie

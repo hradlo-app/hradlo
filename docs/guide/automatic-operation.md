@@ -188,8 +188,8 @@ also open this window from the clock.
 
 The board shows the trains that have a minimum of one departure by the clock. It also shows their
 other stops. For a stop without a departure time, Hradlo estimates the time from the last ride. An
-estimated time has the mark `~`. Two minutes of the model time before the departure, the row starts to
-blink.
+estimated time has the mark `~`. If the train is in the station, its
+row blinks for the last two minutes of the model time before the departure.
 
 To open the board on a different device, turn on "Allow control from other devices". Then open the
 address with `/board` at its end. The board only shows the departures. It does not replace an open
