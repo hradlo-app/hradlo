@@ -91,7 +91,7 @@ struct Queued {
 /// Could this command of the panel set a train in motion?
 pub fn may_start(command: &str) -> bool {
     match command.split_whitespace().collect::<Vec<_>>()[..] {
-        ["speed" | "train" | "power", .., value] => value != "0",
+        ["speed" | "train" | "power" | "accept-from", .., value] => value != "0",
         ["resume" | "move-up" | "consent" | "dispatch" | "route" | "shunt", ..] => true,
         _ => false,
     }
@@ -1124,6 +1124,11 @@ impl Controller {
             ("station", [i, local @ (0 | 1)]) if self.has_station((*i).into()) => {
                 self.operate_station(now, (*i).into(), *local == 1);
             }
+            ("accept-from", [i, from, on @ (0 | 1)])
+                if self.has_station((*i).into()) && self.has_station((*from).into()) =>
+            {
+                self.accept_from((*i).into(), (*from).into(), *on == 1);
+            }
             ("consent", [a, given @ (0 | 1)]) => self.answer_train(*a, *given == 1)?,
             ("offer", [a, offered @ (0 | 1)]) => self.offer_train(now, *a, *offered == 1)?,
             ("dispatch", [a, force @ ..]) if force.len() < 2 => {
@@ -1958,6 +1963,7 @@ mod tests {
             "resume",
             "move-up 11",
             "power 1",
+            "accept-from 0 1 1",
         ] {
             assert!(may_start(p), "{p}");
         }
@@ -1966,6 +1972,7 @@ mod tests {
             "train 11 0",
             "stop",
             "power 0",
+            "accept-from 0 1 0",
             "alive",
             "light 221 1",
         ] {

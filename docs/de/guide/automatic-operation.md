@@ -163,6 +163,12 @@ hält. Der Zug hält dann wie gewohnt und wartet auf seine Abfahrt. Wechselt der
 Richtung, warten Sie, bis er hält. Eine Fahrstraße im Voraus verschließt die Strecke, andere Züge
 warten deshalb vielleicht länger.
 
+Wenn Sie nicht jeden Zug einzeln annehmen wollen, haken Sie den Bahnhof bei „Züge selbsttätig annehmen
+aus“ an. Die Züge aus diesem Bahnhof fahren dann ohne Rückfrage ab, und Sie stellen nur ihre
+Fahrstraßen ein. Ein Zug ohne Fahrstraße hält an Ihrem Einfahrsignal. „Andere“ sind Züge von Gleisen
+ohne Bahnhof. Einen Zug können Sie weiterhin ablehnen, bis er abfährt. Die Einstellung gilt, bis Sie
+Hradlo schließen.
+
 Ein automatischer Bahnhof nimmt einen Zug an, wenn die Strecke und eines seiner Gleise frei sind. Sie
 können auch ein Gleis wählen, das nicht im Fahrplan steht. Wenn der Zug von dort nach seinem Fahrplan
 nicht weiterfahren kann, lehnt Hradlo die Fahrstraße ab.

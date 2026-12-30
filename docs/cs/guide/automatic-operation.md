@@ -146,6 +146,11 @@ k návěstidlu. Vlak můžete také nabídnout a postavit mu odjezd dřív, než
 zastaví a počká na svůj odjezd. Když vlak ve stanici mění směr, počkejte, až zastaví. Cesta postavená
 předem zamyká trať, ostatní vlaky proto mohou čekat déle.
 
+Když nechcete přijímat každý vlak zvlášť, zaškrtněte stanici u „Samočinně přijímat vlaky ze stanic“.
+Vlaky z této stanice pak odjíždějí bez dotazu a vy jim jen stavíte cesty. Vlak bez cesty zastaví
+u vašeho vjezdového návěstidla. „Ostatní“ jsou vlaky z kolejí bez stanice. Vlak můžete i tak
+odmítnout, dokud neodjede. Nastavení platí, dokud Hradlo nezavřete.
+
 Automatická stanice vlak přijme, když je volná trať a některá její kolej. Můžete zvolit
 i kolej, která v jízdním řádu není. Když vlak z této koleje nemůže podle jízdního řádu pokračovat,
 Hradlo cestu odmítne.

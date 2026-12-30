@@ -30,6 +30,13 @@ struct Station {
     name: String,
     /// The user sets its routes.
     local: bool,
+    /// Stations next to it, trains come from them.
+    neighbours: BTreeSet<usize>,
+    /// Trains come to it also from tracks without a station.
+    others: bool,
+    /// Under local operation it accepts trains from these stations by itself, as a line with
+    /// a given consent does. "" = from tracks without a station.
+    accepts: BTreeSet<String>,
 }
 
 /// Stations of the plan, by the names that its tracks and signals have.
@@ -96,6 +103,11 @@ impl Stations {
         station.is_some_and(|i| self.all[i].local)
     }
 
+    /// Does the station accept trains from the other one without asking the user?
+    fn accepts(&self, station: usize, from: Option<usize>) -> bool {
+        self.all[station].accepts.contains(self.name(from))
+    }
+
     fn name(&self, station: Option<usize>) -> &str {
         station.map_or("", |i| &self.all[i].name)
     }
@@ -117,6 +129,9 @@ impl Controller {
                 all.push(Station {
                     name: name.into(),
                     local: false,
+                    neighbours: BTreeSet::new(),
+                    others: false,
+                    accepts: BTreeSet::new(),
                 });
                 all.len() - 1
             }))
@@ -144,15 +159,59 @@ impl Controller {
                 sections[route.start].or_else(|| sections[behind?.section])
             })
             .collect();
-        for s in &mut all {
-            let before = self.stations.all.iter().find(|b| b.name == s.name);
-            s.local = before.is_some_and(|b| b.local);
+        let stops = plan.trains.iter().flat_map(|t| &t.stops);
+        let mut stops = stops.flat_map(|s| &s.tracks);
+        let elsewhere = stops.any(|t| {
+            let section = plan.section_with(t.sensor);
+            section.is_some_and(|s| sections[s].is_none())
+        });
+        let next_to = self.next_to_each_other(&signals, &sections);
+        for (i, s) in all.iter_mut().enumerate() {
+            let from = next_to.iter().filter(|(_, to)| *to == i);
+            s.neighbours = from.map(|(from, _)| *from).collect();
+            s.others = elsewhere || s.neighbours.is_empty();
+            if let Some(before) = self.stations.all.iter().find(|b| b.name == s.name) {
+                s.local = before.local;
+                s.accepts = before.accepts.clone();
+            }
         }
         self.stations = Stations {
             all,
             signals,
             sections,
         };
+    }
+
+    /// Pairs of stations where a train gets from the first one right to the second one.
+    fn next_to_each_other(
+        &self,
+        signals: &[Option<usize>],
+        sections: &[Option<usize>],
+    ) -> BTreeSet<(usize, usize)> {
+        let mut pairs = BTreeSet::new();
+        let ordinary = || {
+            let all = self.tracks.routes.iter();
+            all.filter(|r| !r.shunting && !r.from_afar)
+        };
+        for (first, from) in signals.iter().enumerate() {
+            let Some(from) = *from else {
+                continue;
+            };
+            let (mut seen, mut ahead) = (BTreeSet::from([first]), vec![first]);
+            while let Some(signal) = ahead.pop() {
+                for r in ordinary().filter(|r| r.signal == signal) {
+                    let there = r.end_signal.and_then(|s| signals[s]);
+                    match (there.or(sections[r.target]), r.end_signal) {
+                        (Some(to), _) if to != from => drop(pairs.insert((from, to))),
+                        // the line has more sections with signals, the first one may still be
+                        // a part of the station
+                        (_, Some(s)) if there.is_none() && seen.insert(s) => ahead.push(s),
+                        _ => {}
+                    }
+                }
+            }
+        }
+        pairs
     }
 
     fn signal_station(&self, signal: usize) -> Option<usize> {
@@ -382,15 +441,30 @@ impl Controller {
     }
 
     fn offer(&mut self, run: &mut Run, station: usize, from: Option<usize>) {
+        let accepted = self.stations.accepts(station, from);
         run.consent = Some(Consent {
             station,
-            answer: Answer::Offered,
+            answer: if accepted {
+                Answer::Given
+            } else {
+                Answer::Offered
+            },
         });
         let (name, to) = (
             self.train_name(run.address),
             self.stations.name(Some(station)),
         );
         let text = match self.stations.name(from) {
+            "" if accepted => tr!(
+                "{to}: {name} is accepted automatically",
+                "{to}: vlak {name} je přijatý samočinně",
+                "{to}: {name} wird selbsttätig angenommen"
+            ),
+            from if accepted => tr!(
+                "{to}: {name} from {from} is accepted automatically",
+                "{to}: vlak {name} je přijatý samočinně ({from})",
+                "{to}: {name} von {from} wird selbsttätig angenommen"
+            ),
             "" => tr!(
                 "{to}: {name} is offered",
                 "{to}: nabídnutý vlak {name}",
@@ -673,6 +747,41 @@ impl Controller {
                 "{name}: Automatikbetrieb"
             ),
         });
+    }
+
+    /// From now on the station accepts trains from the other one by itself, or not any more.
+    /// `from` = the station itself means trains from tracks without a station.
+    pub(super) fn accept_from(&mut self, station: usize, from: usize, on: bool) {
+        let from = Some(from).filter(|f| *f != station);
+        let name = self.stations.name(from).to_string();
+        let accepts = &mut self.stations.all[station].accepts;
+        if !on {
+            accepts.remove(&name);
+            return;
+        }
+        accepts.insert(name);
+        // those that already wait for the answer; one refused by the user stays refused
+        let offered = Some(Consent {
+            station,
+            answer: Answer::Offered,
+        });
+        let waits = |r: &&Run| {
+            let first = r.place().moves.first();
+            r.consent == offered && first.is_some_and(|m| self.station_of(m) == from)
+        };
+        let waiting: Vec<u16> = self
+            .active_runs()
+            .filter(waits)
+            .map(|r| r.address)
+            .collect();
+        for a in waiting {
+            self.auto.runs.entry(a).and_modify(|r| {
+                r.consent = Some(Consent {
+                    station,
+                    answer: Answer::Given,
+                });
+            });
+        }
     }
 
     /// The user gives or refuses the consent to an offered train.
@@ -1003,8 +1112,14 @@ impl Controller {
         json_list(all.map(|(i, s)| {
             let runs = self.active_runs().filter(|_| s.local);
             let trains = json_list(runs.filter_map(|r| self.train_for(i, r)));
+            // whose trains it may accept by itself, and whether it does
+            let from = s.neighbours.iter().map(|&n| (n, Some(n)));
+            let from = json_list(from.chain(s.others.then_some((i, None))).map(|(n, from)| {
+                let (name, on) = (self.stations.name(from), self.stations.accepts(i, from));
+                format!("[{n},{},{on}]", text_json(name))
+            }));
             format!(
-                "{{\"name\":{},\"local\":{},\"trains\":[{trains}]}}",
+                "{{\"name\":{},\"local\":{},\"from\":[{from}],\"trains\":[{trains}]}}",
                 text_json(&s.name),
                 s.local
             )
@@ -1357,6 +1472,100 @@ mod tests {
         z.command("dispatch 5").unwrap();
         z.wait_for("the first track", |z| z.stands_at(5, 5));
         z.no_accident();
+    }
+
+    fn accept_from(z: &mut Bench, station: &str, from: &str, on: bool) {
+        let (i, n) = (z.station(station), z.station(from));
+        z.command(&format!("accept-from {i} {n} {}", u8::from(on)))
+            .unwrap();
+    }
+
+    #[test]
+    fn neighbours_of_stations() {
+        let from = |z: &Bench, name: &str| z.state()["stations"][z.station(name)]["from"].clone();
+        let z = Bench::with_on(&[5], plan());
+        let (first, second) = (z.station("Buková"), z.station("Lipová"));
+        // some trains stop also where no station is filled in
+        let others = |i: usize| serde_json::json!([i, "", false]);
+        assert_eq!(
+            from(&z, "Lipová"),
+            serde_json::json!([[first, "Buková", false], others(second)])
+        );
+        assert_eq!(
+            from(&z, "Buková"),
+            serde_json::json!([[second, "Lipová", false], others(first)])
+        );
+        // signals of the line stand already in sections that belong to the station behind them
+        let mut long = plan();
+        for (i, n) in long.signals.iter_mut().enumerate() {
+            let mut own = z.r.tracks.routes.iter().filter(|r| r.signal == i);
+            let start = own.next().map(|r| r.start);
+            let start = start.filter(|&s| z.r.section_station(s).is_none());
+            if let Some(start) = start.filter(|_| z.r.signal_station(i) == Some(second)) {
+                n.station = Some(String::new());
+                long.sections[start].station = "Buková".into();
+            }
+        }
+        let long = Bench::with_on(&[5], long);
+        assert_eq!(from(&long, "Lipová")[0][1], "Buková");
+        // only one station has a name
+        let mut alone = plan();
+        for s in alone.sections.iter_mut().filter(|s| s.station == "Buková") {
+            s.station.clear();
+        }
+        let z = Bench::with_on(&[5], alone);
+        assert_eq!(from(&z, "Lipová"), serde_json::json!([others(0)]));
+    }
+
+    #[test]
+    fn trains_accepted_automatically() {
+        let mut z = Bench::with_on(&[5], plan());
+        z.operate("Lipová", true);
+        accept_from(&mut z, "Lipová", "Buková", true);
+        z.command("train 5 1").unwrap();
+        // nobody touches anything, the train only waits for its route in front of the signal
+        z.wait_for("the entry signal", |z| {
+            assert!(!z.offers("Lipová", 5, "accept"));
+            z.r.auto.runs[&5].stands() && z.at(5).contains(&30)
+        });
+        assert!(z.said("is accepted automatically") && !z.said("offers"));
+        z.command("dispatch 5").unwrap();
+        z.wait_for("the first track", |z| z.stands_at(5, 5));
+        // a change of the plan and the end of the local operation do not lose it
+        let p = z.r.plan().clone();
+        z.r.set_plan(p);
+        z.operate("Lipová", false);
+        z.wait_for("home", |z| z.stands_at(5, 10));
+        z.operate("Lipová", true);
+        z.wait_for("the consent", |z| z.seen("Lipová", 5).is_some());
+        // the user may still refuse the train, and it is not accepted again
+        z.command("consent 5 0").unwrap();
+        z.run(120.0);
+        assert_eq!(z.seen("Lipová", 5).unwrap().0, "refused");
+        accept_from(&mut z, "Lipová", "Buková", false);
+        accept_from(&mut z, "Lipová", "Buková", true);
+        z.run(10.0);
+        assert_eq!(
+            (z.at(5), z.seen("Lipová", 5).unwrap().0),
+            (vec![10], "refused".into())
+        );
+    }
+
+    /// It holds only for one direction, and helps also the train that already waits.
+    #[test]
+    fn accepted_automatically_from_one_side_only() {
+        let mut z = Bench::with_on(&[5], plan());
+        z.operate("Lipová", true);
+        let own = z.station("Lipová");
+        z.command(&format!("accept-from {own} {own} 1")).unwrap();
+        z.command("train 5 1").unwrap();
+        z.wait_for("an offer", |z| z.offers("Lipová", 5, "accept"));
+        z.run(60.0);
+        assert_eq!(z.at(5), [10]);
+        accept_from(&mut z, "Lipová", "Buková", true);
+        assert_eq!(z.seen("Lipová", 5).unwrap().0, "accepted");
+        z.wait_for("the departure", |z| z.at(5) != [10]);
+        assert!(z.command("accept-from 0 9 1").is_err());
     }
 
     /// The dispatcher sees when the train is to leave their station, not the one before.
@@ -1724,6 +1933,10 @@ mod tests {
                 {
                     *arrivals.entry(a).or_default() += 1;
                 }
+            }
+            if step % 150 == 149 && all.len() > 1 {
+                let from = below(2) as usize;
+                accept_from(&mut z, all[from], all[1 - from], below(2) == 0);
             }
             if step % 200 == 199 && all.len() > 1 {
                 let name = all[below(all.len() as u64) as usize];

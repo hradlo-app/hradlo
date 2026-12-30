@@ -160,6 +160,11 @@ to the signal. You can also offer a train and set its departure before it stops.
 and waits for its departure as usual. If the train changes its direction in the station, wait until it
 stops. A route in advance locks the line, thus other trains can wait longer.
 
+If you do not want to accept each train, tick the station under "Accept trains automatically from".
+The trains from this station then leave without a question, and you only set their routes. If a train
+has no route, it stops at your entry signal. "Others" are trains from tracks without a station. You
+can still refuse a train until it leaves. Hradlo keeps this setting until you close it.
+
 An automatic station accepts a train when the line and one of its tracks are free. You
 can also select a track that is not in the timetable. If the train cannot continue from this track by
 its timetable, Hradlo refuses the route.

@@ -54,10 +54,14 @@ function refreshStations(allowed) {
     refreshStations(allowed);
   }}, ...all.map(s => html("option", {textContent:about(s)})));
   choice.selectedIndex = index;
+  // trains from these stations are accepted without asking, as on a line with a given consent
+  const from = station.local && station.from.length ? html("div", {className:"bar from"}, html("span", {}, say("Accept trains automatically from:", "Samočinně přijímat vlaky ze stanic:", "Züge selbsttätig annehmen aus:")),
+    ...station.from.map(([i, name, on]) => html("label", {className:"inline"}, html("input", {type:"checkbox", checked:on, disabled:!allowed, onchange:async e => { const box = e.target; if (!await command(`accept-from ${index} ${i} ${box.checked ? 1 : 0}`)) box.checked = on; }}),
+      name || (station.from.length > 1 ? say("others", "ostatní", "andere") : say("all", "všechny", "alle"))))) : "";
   const row = t => html("tr", {}, html("td", {}, html("b", {textContent:trainLabel(t.address)})), html("td", {className:"departs"}), html("td", {}, t.text, ...(t.ways.length ? [html("span", {className:"ways", textContent:wayText(t.ways)})] : [])),
     html("td", {className:"buttons"}, ...t.buttons.map(b => button(STATION_BUTTONS[b][0], () => command(STATION_BUTTONS[b][1](t.address))))));
   $("#stations").replaceChildren(
-    html("div", {className:"bar"}, choice, html("span", {className:"buttons"}, button(station.local ? say("Give back", "Vrátit automatice", "Zurückgeben") : say("Local operation", "Převzít místní řízení", "Örtlich bedienen"), () => command(`station ${index} ${station.local ? 0 : 1}`)))),
+    html("div", {className:"bar"}, choice, html("span", {className:"buttons"}, button(station.local ? say("Give back", "Vrátit automatice", "Zurückgeben") : say("Local operation", "Převzít místní řízení", "Örtlich bedienen"), () => command(`station ${index} ${station.local ? 0 : 1}`)))), from,
     station.trains.length ? html("table", {}, html("tbody", {}, ...station.trains.map(row)))
       : html("p", {textContent:station.local ? say("No train is in the station or on the way to it.", "Ve stanici ani na cestě do ní není žádný vlak.", "Kein Zug steht im Bahnhof oder ist dorthin unterwegs.")
         : say("Hradlo sets the routes here.", "Cesty tady staví Hradlo.", "Hier stellt Hradlo die Fahrstraßen ein.")}));
