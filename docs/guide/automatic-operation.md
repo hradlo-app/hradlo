@@ -151,14 +151,18 @@ To operate a station:
 2. Click "Local operation".
 3. If a different station offers a train, click "Accept" or "Refuse". The train leaves only after
    you accept it.
-4. When the train comes to your entry signal, click "Set the route". The train then goes to a track
-   from its timetable.
-5. To send the train to the next station, click "Offer". When this station accepts it, click "Set the
-   route".
+4. To set the route of the train, click your entry signal on the plan and then the track.
+5. To send the train to the next station, click "Offer".
+6. When this station accepts it, click the departure signal on the plan and then the track of the line.
 
-An automatic station accepts a train when the line and one of its tracks are free. To use a
-different track, click the signal and then the track on the plan. If the train cannot continue from
-this track by its timetable, Hradlo refuses the route.
+The row of the train shows the tracks from its timetable. You can set a route before the train comes
+to the signal. You can also offer a train and set its departure before it stops. The train then stops
+and waits for its departure as usual. If the train changes its direction in the station, wait until it
+stops. A route in advance locks the line, thus other trains can wait longer.
+
+An automatic station accepts a train when the line and one of its tracks are free. You
+can also select a track that is not in the timetable. If the train cannot continue from this track by
+its timetable, Hradlo refuses the route.
 
 A train that waits for you does not block the other trains. You can refuse an accepted train until
 it leaves. Hradlo continues to lock the routes and to monitor the sections. "Stop all trains" also

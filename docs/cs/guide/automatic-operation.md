@@ -137,14 +137,18 @@ Stanici řídíte takto:
 2. Klikněte na „Převzít místní řízení“.
 3. Když sousední stanice nabídne vlak, klikněte na „Přijmout“ nebo „Odmítnout“. Vlak odjede, až ho
    přijmete.
-4. Když vlak přijíždí k vjezdovému návěstidlu, klikněte na „Postavit cestu“. Vlak pak dojede na
-   kolej podle svého jízdního řádu.
-5. Vlak do další stanice nabídnete tlačítkem „Nabídnout“. Až ho stanice přijme, klikněte na
-   „Postavit cestu“.
+4. Cestu postavíte v plánu: klikněte na vjezdové návěstidlo a potom na kolej.
+5. Vlak do další stanice nabídnete tlačítkem „Nabídnout“.
+6. Až ho stanice přijme, klikněte v plánu na odjezdové návěstidlo a potom na traťovou kolej.
 
-Automatická stanice vlak přijme, když je volná trať a některá její kolej. Jinou kolej zvolíte tak, že
-v plánu kliknete na návěstidlo a potom na kolej. Když vlak z této koleje nemůže podle jízdního řádu
-pokračovat, Hradlo cestu odmítne.
+Řádek vlaku ukazuje koleje podle jeho jízdního řádu. Cestu můžete postavit, ještě než vlak přijede
+k návěstidlu. Vlak můžete také nabídnout a postavit mu odjezd dřív, než zastaví. Vlak pak normálně
+zastaví a počká na svůj odjezd. Když vlak ve stanici mění směr, počkejte, až zastaví. Cesta postavená
+předem zamyká trať, ostatní vlaky proto mohou čekat déle.
+
+Automatická stanice vlak přijme, když je volná trať a některá její kolej. Můžete zvolit
+i kolej, která v jízdním řádu není. Když vlak z této koleje nemůže podle jízdního řádu pokračovat,
+Hradlo cestu odmítne.
 
 Vlak, který čeká na vás, neblokuje ostatní vlaky. Přijatý vlak můžete odmítnout, dokud neodjede.
 Hradlo dál zamyká cesty a hlídá úseky. „Stop všech vlaků“ zastaví i vlaky ve vaší stanici.

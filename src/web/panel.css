@@ -247,7 +247,7 @@ form input[type=range]{padding:0!important;border:0!important;background:none!im
 #cards{display:flex;overflow:auto;flex:1;min-width:278px;min-height:0}
 #stations{min-width:360px}#stations .bar{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;min-height:36px;padding:0 8px 0 12px;border-bottom:1px solid var(--line)}
 #stations select{width:auto;min-width:0}#stations table{width:100%;border-spacing:0}#stations td{padding:4px 6px;border-bottom:1px solid var(--line)}#stations td:first-child{padding-left:12px;white-space:nowrap}
-#stations td.departs{white-space:nowrap;font-variant-numeric:tabular-nums}#stations td.buttons{text-align:right;white-space:nowrap}#stations td button{margin-left:4px}#stations p{margin:0;padding:12px;color:var(--muted)}
+#stations .ways{display:block;color:var(--caution)}#stations td.departs{white-space:nowrap;font-variant-numeric:tabular-nums}#stations td.buttons{text-align:right;white-space:nowrap}#stations td button{margin-left:4px}#stations p{margin:0;padding:12px;color:var(--muted)}
 /* the board has the look of its own window, see board.html; the way through other stations is shown where there is room */
 #departures{min-width:360px;container-type:inline-size;background:#071a33;color:#fff}
 #departures header{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#0d2b54;font-size:18px;border:0;min-height:0}

@@ -173,6 +173,8 @@ pub(super) struct Run {
     opposite: Vec<usize>,
     /// Since when one of them has been occupied.
     backwards: Option<(usize, f64)>,
+    /// While stopping it has rolled into the route that the user had set for it in advance.
+    entered: bool,
     /// Sections through which it has gone and when it came there, until the first is free.
     trail: Vec<(usize, Instant)>,
     /// The end of its route has reported it only after a question.
@@ -291,6 +293,7 @@ impl Run {
             beyond: vec![],
             opposite: vec![],
             backwards: None,
+            entered: false,
             trail: vec![],
             late: false,
             asked: None,
@@ -1400,7 +1403,10 @@ impl Controller {
     fn stand(&mut self, run: &mut Run) {
         let clock = self.auto.clock;
         run.stop(clock);
-        run.consent = None;
+        // the user may have offered it to the next station already
+        let here = self.station_at(&run.trip, run.node);
+        let onwards = |c: &Consent| self.stations.is_local(here) && Some(c.station) != here;
+        run.consent = run.consent.filter(onwards);
         self.reserve(run.lock, &BTreeSet::new());
         self.watch_behind(run);
         self.stops_rolling(run.address);
@@ -1831,7 +1837,12 @@ impl Controller {
             return self.give_back(now, run);
         }
         let rolling = run.speed > 0 || clock - run.stopped < ROLLING && !run.origin().standing;
-        match self.route_state(run.lock).map(|r| (r.phase, r.why)) {
+        let state = self.route_state(run.lock).map(|r| match r.phase {
+            // nobody else can be there, and it still waits for its departure
+            Phase::Passing if run.entered => (Phase::Ready, r.why),
+            phase => (phase, r.why),
+        });
+        match state {
             Some((Phase::Setting, _)) => {
                 let limit = self.signal_time(run.origin()).max(NOT_READY);
                 if run.speed > 0 && clock - since >= limit {
@@ -1930,6 +1941,7 @@ impl Controller {
             false => vec![],
         };
         (run.backwards, run.asked, run.late) = (None, None, false);
+        run.entered = false;
         let start = run.origin().section;
         if run.trail.last().is_none_or(|t| t.0 != start) {
             run.trail.push((start, now));
@@ -2352,6 +2364,24 @@ impl Controller {
     /// Has the train run past the place where it should have stopped?
     fn check_overrun(&mut self, now: Instant, run: &mut Run) {
         let rolling = run.speed > 0 || self.auto.clock - run.stopped < ROLLING;
+        let next = run.next.and_then(|n| Some((n.index, n.lock?)));
+        if let Some((index, lock)) = next.filter(|_| rolling && !run.entered) {
+            if self
+                .route_state(lock)
+                .is_some_and(|r| r.phase == Phase::Passing)
+            {
+                run.entered = true;
+                let route = &self.tracks.routes[run.place().moves[index].route];
+                let mut parts = route.parts.iter().skip(route.approach.into());
+                if let Some(s) = parts.find(|p| self.occupied(p.section)).map(|p| p.section) {
+                    self.tell_overrun(run.address, run.place().section, s);
+                }
+                if matches!(run.stage, Stage::Arriving { .. }) {
+                    self.stand(run);
+                }
+                return;
+            }
+        }
         let over = run.beyond.iter().copied();
         let Some(s) = over
             .filter(|_| rolling)

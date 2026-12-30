@@ -1,6 +1,6 @@
 "use strict";
 // Local operation of a station, the third tab next to the throttles: the user is its dispatcher,
-// answers to trains that other stations offer, offers trains to them and sets their routes.
+// answers to trains that other stations offer and offers trains to them. Routes are set on the plan, as on the JOP.
 
 const stationChoice = (document.cookie.match(/(?:^|; )station=([^;]*)/) || [])[1];
 let chosenStation = decodeURIComponent(stationChoice || ""), stationKey = null;
@@ -12,7 +12,6 @@ const setByUser = address => state.stations.some(s => s.trains.some(t => t.addre
 const STATION_BUTTONS = {
   accept:[say("Accept", "Přijmout", "Annehmen"), a => `consent ${a} 1`],
   refuse:[say("Refuse", "Odmítnout", "Ablehnen"), a => `consent ${a} 0`],
-  route:[say("Set the route", "Postavit cestu", "Fahrstraße einstellen"), a => `dispatch ${a}`],
   offer:[say("Offer", "Nabídnout", "Anbieten"), a => `offer ${a} 1`],
   withdraw:[say("Withdraw", "Stáhnout nabídku", "Zurückziehen"), a => `offer ${a} 0`],
 };
@@ -33,6 +32,9 @@ function drawDepartureTimes(trains) {
   });
 }
 
+/// What the user can set on the plan now, by the timetable
+const wayText = ways => `${say("Set the route", "Postavte cestu", "Fahrstraße einstellen")}: ${ways.join(say(" or ", " nebo ", " oder "))}`;
+
 function refreshStations(allowed) {
   const all = state.stations, tab = $("#tab-stations"), offers = offersNow().length, name = say("Stations", "Stanice", "Bahnhöfe");
   tab.hidden = !all.length;
@@ -52,7 +54,7 @@ function refreshStations(allowed) {
     refreshStations(allowed);
   }}, ...all.map(s => html("option", {textContent:about(s)})));
   choice.selectedIndex = index;
-  const row = t => html("tr", {}, html("td", {}, html("b", {textContent:trainLabel(t.address)})), html("td", {className:"departs"}), html("td", {textContent:t.text}),
+  const row = t => html("tr", {}, html("td", {}, html("b", {textContent:trainLabel(t.address)})), html("td", {className:"departs"}), html("td", {}, t.text, ...(t.ways.length ? [html("span", {className:"ways", textContent:wayText(t.ways)})] : [])),
     html("td", {className:"buttons"}, ...t.buttons.map(b => button(STATION_BUTTONS[b][0], () => command(STATION_BUTTONS[b][1](t.address))))));
   $("#stations").replaceChildren(
     html("div", {className:"bar"}, choice, html("span", {className:"buttons"}, button(station.local ? say("Give back", "Vrátit automatice", "Zurückgeben") : say("Local operation", "Převzít místní řízení", "Örtlich bedienen"), () => command(`station ${index} ${station.local ? 0 : 1}`)))),

@@ -169,7 +169,7 @@ impl Controller {
     }
 
     /// The station of the place where the train gets by its latest route.
-    fn station_at(&self, trip: &Trip, node: usize) -> Option<usize> {
+    pub(super) fn station_at(&self, trip: &Trip, node: usize) -> Option<usize> {
         let n = &trip.nodes[node];
         match n.signal {
             Some(s) if !n.standing => self.signal_station(s),
@@ -416,7 +416,7 @@ impl Controller {
         }
         let mut refused: Option<String> = None;
         for (i, m) in run.trip.clone().nodes[run.node].moves.iter().enumerate() {
-            if self.need(run, m) != Need::Acceptance {
+            if self.need(run, m) != Need::Acceptance || !self.can_prepare(run, m) {
                 continue;
             }
             let why = match self.move_possible(now, run, i) {
@@ -724,9 +724,15 @@ impl Controller {
             self.auto.runs.insert(address, run);
             return Ok(());
         }
-        let moves = run.place().moves.iter();
-        let needs = moves.map(|m| (self.need(&run, m), self.station_of(m)));
-        let Some((need, from)) = needs.into_iter().find(|n| n.0 != Need::Nobody) else {
+        let mut needs = run.place().moves.iter().map(|m| {
+            let need = (self.need(&run, m), self.station_of(m));
+            (need, self.can_prepare(&run, m))
+        });
+        let found = needs.clone().find(|n| n.0 .0 != Need::Nobody && n.1);
+        if found.is_none() && needs.any(|n| n.0 .0 != Need::Nobody) {
+            return Err(self.not_stopped(address));
+        }
+        let Some(((need, from), _)) = found else {
             return Err(tr!(
                 "{} does not leave for another station from here",
                 "{} odsud do jiné stanice neodjíždí",
@@ -766,6 +772,35 @@ impl Controller {
         })
     }
 
+    fn not_stopped(&self, address: u16) -> String {
+        tr!(
+            "{} has not stopped yet",
+            "{} ještě nezastavil",
+            "{} hat noch nicht angehalten",
+            self.train_name(address)
+        )
+    }
+
+    /// Can the user already offer the train and set its route for the move? Also while it is
+    /// only coming to the track where it stops, but not when it turns there: the switches
+    /// that it has just passed have to be free first.
+    fn can_prepare(&self, run: &Run, m: &Move) -> bool {
+        let place = run.place();
+        let goes_on = || {
+            let route = &self.tracks.routes[m.route];
+            m.forward == place.forward
+                && !run.train.stops[place.stop].shunting()
+                && !(route.shunting || route.early || route.from_afar)
+        };
+        match run.stage {
+            _ if run.resumed.is_some() => false,
+            Stage::Standing { .. } | Stage::Asking { .. } => true,
+            Stage::Setting { .. } | Stage::Riding { .. } => !place.standing || goes_on(),
+            Stage::Arriving { .. } => goes_on(),
+            _ => false,
+        }
+    }
+
     /// Why no route can be set for the train now.
     fn can_not_get_route(&self, run: &Run) -> Option<String> {
         let name = self.train_name(run.address);
@@ -783,19 +818,8 @@ impl Controller {
                 "{name} endet hier"
             ));
         }
-        let ready = match run.stage {
-            _ if run.resumed.is_some() => false,
-            Stage::Standing { .. } | Stage::Asking { .. } => true,
-            Stage::Setting { .. } | Stage::Riding { .. } => !run.place().standing,
-            _ => false,
-        };
-        (!ready).then(|| {
-            tr!(
-                "{name} has not stopped yet",
-                "{name} ještě nezastavil",
-                "{name} hat noch nicht angehalten"
-            )
-        })
+        let ready = run.place().moves.iter().any(|m| self.can_prepare(run, m));
+        (!ready).then(|| self.not_stopped(run.address))
     }
 
     /// The train under automatic operation that waits for a route from the signal, or will
@@ -859,6 +883,9 @@ impl Controller {
     ) -> Result<(), String> {
         let mut run = before.clone();
         let index = self.choose_move(&mut run, route)?;
+        if !self.can_prepare(&run, &run.place().moves[index]) {
+            return Err(self.not_stopped(run.address));
+        }
         let changed = run.extra.len() != before.extra.len();
         let accepted = match run.next {
             Some(n) if n.index == index && !changed => Accepted::This,
@@ -987,6 +1014,8 @@ impl Controller {
     /// A train that has something to do with the station, for its dispatcher.
     fn train_for(&self, station: usize, run: &Run) -> Option<String> {
         let mut buttons: Vec<&str> = vec![];
+        // tracks where the user may lead it now by its timetable, on the plan
+        let mut ways: Vec<String> = vec![];
         let consent = run.consent.filter(|c| c.station == station);
         let place = run.place();
         let here = self.station_at(&run.trip, run.node) == Some(station);
@@ -994,7 +1023,9 @@ impl Controller {
             let next = place.moves.iter().enumerate();
             let mut leaves = next.clone().map(|(_, m)| self.need(run, m));
             let need = leaves.find(|n| *n != Need::Nobody);
-            let agreed = next.clone().any(|(i, _)| self.is_agreed(run, i));
+            let mut ready = next.clone().filter(|(_, m)| self.can_prepare(run, m));
+            let agreed = ready.clone().any(|(i, _)| self.is_agreed(run, i));
+            let can_offer = ready.any(|(_, m)| self.need(run, m) != Need::Nobody);
             let set = run.next.is_some_and(|n| n.lock.is_some());
             let free = self.can_not_get_route(run).is_none() && !place.moves.is_empty();
             let mut to = place
@@ -1006,9 +1037,21 @@ impl Controller {
             let offered =
                 run.offered.is_some() || run.consent.is_some_and(|c| c.station != station);
             if free && agreed {
-                buttons.push("route");
+                let agreed = next
+                    .clone()
+                    .filter(|(i, m)| self.can_prepare(run, m) && self.is_agreed(run, *i));
+                for (_, m) in agreed {
+                    let target = self.tracks.routes[m.route].target;
+                    let name = match self.plan.sections[target].name.as_str() {
+                        "" => self.section_name(target),
+                        name => name.into(),
+                    };
+                    if !ways.contains(&name) {
+                        ways.push(name);
+                    }
+                }
             }
-            if let Some(need) = need.filter(|_| free) {
+            if let Some(need) = need.filter(|_| free && can_offer) {
                 let accepted = match need {
                     Need::Consent(s) => run.has_consent(s),
                     _ => run.next.is_some(),
@@ -1019,10 +1062,15 @@ impl Controller {
                 });
             }
             let track = self.section_name(place.section);
-            let whereabouts = match place.standing {
+            let arrived = !matches!(
+                run.stage,
+                Stage::Setting { .. } | Stage::Riding { .. } | Stage::Arriving { .. }
+            );
+            let whereabouts = match place.standing && arrived {
                 true => track,
                 false => {
-                    let signal = place.signal.map(|s| self.plan.signals[s].name.as_str());
+                    let signal = place.signal.filter(|_| !place.standing);
+                    let signal = signal.map(|s| self.plan.signals[s].name.as_str());
                     tr!(
                         "coming to {}",
                         "jede k {}",
@@ -1102,10 +1150,11 @@ impl Controller {
         let buttons = json_list(buttons.iter().map(|b| format!("\"{b}\"")));
         Some(format!(
             "{{\"address\":{},\"kind\":\"{kind}\",\"text\":{},\"departs\":{},\
-             \"buttons\":[{buttons}]}}",
+             \"buttons\":[{buttons}],\"ways\":[{}]}}",
             run.address,
             text_json(&text),
-            self.departure_from(run, station)
+            self.departure_from(run, station),
+            json_list(ways.iter().map(|w| text_json(w)))
         ))
     }
 }
@@ -1189,13 +1238,28 @@ mod tests {
             let mut trains = own["trains"].as_array().unwrap().iter();
             let t = trains.find(|t| t["address"] == address)?;
             let buttons = t["buttons"].as_array().unwrap().iter();
-            let buttons = buttons.map(|b| b.as_str().unwrap().into()).collect();
+            let mut buttons: Vec<String> = buttons.map(|b| b.as_str().unwrap().into()).collect();
+            if !t["ways"].as_array().unwrap().is_empty() {
+                buttons.push("route".into());
+            }
             Some((t["kind"].as_str().unwrap().into(), buttons))
         }
 
         fn offers(&self, station: &str, address: u16, button: &str) -> bool {
             let seen = self.seen(station, address);
             seen.is_some_and(|s| s.1.iter().any(|b| b == button))
+        }
+
+        /// The dispatcher does all that can be done for the train.
+        fn serve(&mut self, station: &str, address: u16) {
+            for (button, command) in [("accept", "consent"), ("offer", "offer")] {
+                if self.offers(station, address, button) {
+                    self.command(&format!("{command} {address} 1")).unwrap();
+                }
+            }
+            if self.offers(station, address, "route") {
+                let _ = self.command(&format!("dispatch {address}"));
+            }
         }
 
         fn wait_for(&mut self, what: &str, mut done: impl FnMut(&mut Bench) -> bool) {
@@ -1205,6 +1269,19 @@ mod tests {
                 }
                 self.run(0.25);
                 self.no_accident();
+            }
+            panic!("{what}: {:#?}", self.r.notices);
+        }
+
+        /// The same for a train that may stop too late, only a fault is a mistake then.
+        fn wait_long(&mut self, what: &str, mut done: impl FnMut(&mut Bench) -> bool) {
+            for _ in 0..4800 {
+                if done(self) {
+                    return;
+                }
+                self.run(0.25);
+                assert!(!self.said("Fault"), "{what}: {:#?}", self.r.notices);
+                assert!(self.s.notices.is_empty(), "{:?}", self.s.notices);
             }
             panic!("{what}: {:#?}", self.r.notices);
         }
@@ -1329,6 +1406,97 @@ mod tests {
         assert_eq!(departs(&z, "Lipová").unwrap().0, 380);
         assert_eq!(departs(&z, "Buková"), None);
         z.no_accident();
+    }
+
+    /// Everything for the departure is ready before the train stops. It stops anyway.
+    fn departure_in_advance(time: Option<f64>) {
+        let mut changed = plan();
+        let train = changed.trains.iter_mut().find(|t| t.address == 11).unwrap();
+        for stop in &mut train.stops {
+            stop.wait = 40.0;
+        }
+        let mut z = Bench::with_on(&[11], changed);
+        z.operate("Lipová", true);
+        z.command("train 11 1").unwrap();
+        // only the train, the simulator makes the tracks as long as its times say
+        let run = z.r.auto.runs.get_mut(&11).unwrap();
+        let all = run.train.stops.iter_mut().flat_map(|s| &mut s.tracks);
+        for t in all.filter(|t| SECOND.contains(&t.sensor)) {
+            t.time = time.unwrap_or(t.time);
+        }
+        let ready = |z: &mut Bench, button: &str| {
+            z.r.auto.runs[&11].place().standing && z.offers("Lipová", 11, button)
+        };
+        let mut over = false;
+        for round in 0..3 {
+            let mut rides = false;
+            z.wait_long("a button before it stops", |z| {
+                z.serve("Lipová", 11);
+                let run = &z.r.auto.runs[&11];
+                rides = !run.stands();
+                run.place().standing && run.next.is_some_and(|n| n.lock.is_some())
+            });
+            assert!(rides, "round {round}");
+            assert!(!ready(&mut z, "offer") && !ready(&mut z, "route"));
+            let node = z.r.auto.runs[&11].node;
+            z.wait_long("the stop", |z| z.r.auto.runs[&11].stands());
+            z.run(6.0);
+            let run = &z.r.auto.runs[&11];
+            assert_eq!(run.node, node);
+            let sections = &run.place().moves[run.next.unwrap().index].sections;
+            over |= sections.iter().any(|&s| z.r.occupied(s));
+            z.run(24.0);
+            assert!(
+                z.r.auto.runs[&11].stands(),
+                "it waits as its timetable says"
+            );
+            z.wait_long("the departure", |z| !z.r.auto.runs[&11].stands());
+            z.wait_long("the other station", |z| {
+                let run = &z.r.auto.runs[&11];
+                run.stands() && run.place().standing && run.node != node
+            });
+        }
+        assert_eq!(over, time.is_some(), "it rolled behind the signal");
+        assert_eq!(z.said("Shorten its stopping time"), over);
+    }
+
+    #[test]
+    fn departure_before_it_stops() {
+        departure_in_advance(None);
+    }
+
+    /// It rolls behind the signal, where its route already leads.
+    #[test]
+    fn departure_before_it_stops_too_late() {
+        departure_in_advance(Some(16.0));
+    }
+
+    /// A train that turns has to free the switches behind it first.
+    #[test]
+    fn no_departure_in_advance_for_a_turning_train() {
+        let mut z = Bench::with_on(&[1], plan());
+        z.operate("Lipová", true);
+        z.command("train 1 1").unwrap();
+        for _ in 0..5 {
+            z.wait_for("a ride to a track", |z| {
+                z.serve("Lipová", 1);
+                let run = &z.r.auto.runs[&1];
+                run.place().standing && !run.stands()
+            });
+            let place = z.r.auto.runs[&1].place().clone();
+            let turns = place.moves.iter().all(|m| m.forward != place.forward);
+            if !turns || z.place_of(1) != Some(6) {
+                z.wait_for("the stop", |z| z.r.auto.runs[&1].stands());
+                continue;
+            }
+            for command in ["offer 1 1", "dispatch 1"] {
+                let e = z.command(command).unwrap_err();
+                assert!(e.contains("has not stopped yet"), "{e}");
+            }
+            assert_eq!(z.seen("Lipová", 1).unwrap().1, [""; 0]);
+            return z.wait_for("the stop", |z| z.offers("Lipová", 1, "offer"));
+        }
+        panic!("it has not turned there");
     }
 
     /// The user leads it to a track that its timetable does not have, before it has to stop.
@@ -1568,7 +1736,10 @@ mod tests {
                     let Some(json) = z.r.train_for(i, run) else {
                         continue;
                     };
-                    let has = |b: &str| json.contains(&format!("\"{b}\""));
+                    let has = |b: &str| match b {
+                        "route" => !json.contains("\"ways\":[]"),
+                        _ => json.contains(&format!("\"{b}\"")),
+                    };
                     let a = run.address;
                     // any track where a route leads, also one that is not in the timetable
                     let own = z.r.tracks.routes.iter();

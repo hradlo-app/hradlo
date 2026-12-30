@@ -151,14 +151,21 @@ So bedienen Sie einen Bahnhof:
 2. Klicken Sie auf „Örtlich bedienen“.
 3. Wenn ein anderer Bahnhof einen Zug anbietet, klicken Sie auf „Annehmen“ oder „Ablehnen“. Der Zug
    fährt erst ab, wenn Sie ihn annehmen.
-4. Wenn der Zug zu Ihrem Einfahrsignal kommt, klicken Sie auf „Fahrstraße einstellen“. Der Zug fährt
-   dann auf ein Gleis aus seinem Fahrplan.
-5. Um den Zug zum nächsten Bahnhof zu schicken, klicken Sie auf „Anbieten“. Wenn dieser ihn annimmt,
-   klicken Sie auf „Fahrstraße einstellen“.
+4. Um die Fahrstraße einzustellen, klicken Sie im Gleisplan auf das Einfahrsignal und dann auf das
+   Gleis.
+5. Um den Zug zum nächsten Bahnhof zu schicken, klicken Sie auf „Anbieten“.
+6. Wenn dieser ihn annimmt, klicken Sie im Gleisplan auf das Ausfahrsignal und dann auf das
+   Streckengleis.
 
-Ein automatischer Bahnhof nimmt einen Zug an, wenn die Strecke und eines seiner Gleise frei sind. Für
-ein anderes Gleis klicken Sie im Gleisplan auf das Signal und dann auf das Gleis. Wenn der Zug von
-dort nach seinem Fahrplan nicht weiterfahren kann, lehnt Hradlo die Fahrstraße ab.
+Die Zeile des Zuges zeigt die Gleise aus seinem Fahrplan. Sie können eine Fahrstraße einstellen, bevor
+der Zug zum Signal kommt. Sie können einen Zug auch anbieten und seine Ausfahrt einstellen, bevor er
+hält. Der Zug hält dann wie gewohnt und wartet auf seine Abfahrt. Wechselt der Zug im Bahnhof die
+Richtung, warten Sie, bis er hält. Eine Fahrstraße im Voraus verschließt die Strecke, andere Züge
+warten deshalb vielleicht länger.
+
+Ein automatischer Bahnhof nimmt einen Zug an, wenn die Strecke und eines seiner Gleise frei sind. Sie
+können auch ein Gleis wählen, das nicht im Fahrplan steht. Wenn der Zug von dort nach seinem Fahrplan
+nicht weiterfahren kann, lehnt Hradlo die Fahrstraße ab.
 
 Ein Zug, der auf Sie wartet, blockiert die anderen Züge nicht. Einen angenommenen Zug können Sie
 ablehnen, bis er abfährt. Hradlo verschließt weiter die Fahrstraßen und überwacht die Abschnitte.
