@@ -1051,7 +1051,7 @@ impl Controller {
     pub(super) fn command_waits(&self, address: u16, position: bool) -> bool {
         let command = self.switch_command(address, position, true);
         self.queue.iter().any(|p| p.data == command)
-            || self.awaiting_ack.as_ref().is_some_and(|c| c.1 == command)
+            || self.unconfirmed.iter().any(|u| u.data == command)
     }
 
     fn fail(&mut self, now: Instant, l: &mut Lock, why: &str) {

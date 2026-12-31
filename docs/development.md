@@ -63,6 +63,7 @@ If a sensor changes 10 times or more in one minute, Hradlo reports that it flick
 | `src/controller/interlocking.rs` | setting, locking and releasing train routes |
 | `src/controller/aspects.rs` | what signals show, also those put together from several addresses |
 | `src/controller/blocks.rs` | signals of an automatic block, which clear by themselves, and the consent of a line with both directions |
+| `src/controller/delivery.rs` | messages that the command station refused or did not confirm: sending them again |
 | `src/controller/feedback.rs` | contacts of switches: waiting for the position, the second command, faults |
 | `src/controller/automation.rs` | automatic operation: drives trains by their timetables |
 | `src/controller/stations.rs`, `src/web/stations.js` | local operation of a station: offers of trains, consent, routes set by the user for automatic trains; its tab |

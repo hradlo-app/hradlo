@@ -115,13 +115,21 @@ impl Writer {
             line.push_str(&format!(" {b:02X}"));
         }
         line.push_str("\r\n");
-        match self.0.lock().unwrap().as_mut() {
-            Some(s) => s.write_all(line.as_bytes()),
-            None => Err(io::Error::new(
+        let mut connection = self.0.lock().unwrap();
+        let Some(s) = connection.as_mut() else {
+            return Err(io::Error::new(
                 ErrorKind::NotConnected,
                 pick("no connection", "bez spojení", "keine Verbindung"),
-            )),
+            ));
+        };
+        let result = s.write_all(line.as_bytes());
+        if result.is_err() {
+            // A part of the line may have gone out and the next one would only follow it.
+            // The reading side opens a new connection, after which the trains are stopped.
+            let _ = s.shutdown(std::net::Shutdown::Both);
+            *connection = None;
         }
+        result
     }
 }
 
@@ -289,6 +297,30 @@ mod tests {
         assert!(s.push(b"RECEI").is_empty());
         assert_eq!(s.push(b"VE 83 7C\r\nRECEIVE 8"), ["RECEIVE 83 7C"]);
         assert_eq!(s.push(b"2 7D\n"), ["RECEIVE 82 7D"]);
+    }
+
+    /// After a message that did not go out whole nothing may follow it.
+    #[test]
+    fn failed_message_ends_the_connection() {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let s = TcpStream::connect(l.local_addr().unwrap()).unwrap();
+        // it accepts the connection and reads nothing
+        let (_other, _) = l.accept().unwrap();
+        s.set_write_timeout(Some(Duration::from_millis(50)))
+            .unwrap();
+        let mut reader = s.try_clone().unwrap();
+        reader
+            .set_read_timeout(Some(Duration::from_secs(5)))
+            .unwrap();
+        let writer = Writer::default();
+        writer.set(Some(s));
+        let message = [0; 50_000];
+        let failed = (0..1000).find_map(|_| writer.send(&message).err());
+        assert_ne!(failed.unwrap().kind(), ErrorKind::NotConnected);
+        let next = writer.send(&message).unwrap_err();
+        assert_eq!(next.kind(), ErrorKind::NotConnected);
+        // the reading side finds out at once
+        assert!(matches!(reader.read(&mut [0; 16]), Ok(0)));
     }
 
     #[test]

@@ -405,8 +405,13 @@ impl Controller {
             }
         };
         let nodes = trip.nodes.iter().enumerate();
-        let mut found = nodes.filter(|(_, n)| self.place(n) == p.place).map(|x| x.0);
-        let (Some(node), None) = (found.next(), found.next()) else {
+        let found = nodes.filter(|(_, n)| self.place(n) == p.place).map(|x| x.0);
+        let found: Vec<usize> = found.collect();
+        // only a place that the train passes may be there for each track it comes from
+        let (Some(&(mut node)), true) = (
+            found.first(),
+            found.len() < 2 || found.iter().all(|&n| !trip.nodes[n].standing),
+        ) else {
             return Err(tr!(
                 "the plan or the timetable has changed in the meantime",
                 "plán nebo jízdní řád se mezitím změnil",
@@ -420,8 +425,15 @@ impl Controller {
                     self.ride_on(r, ride.released.clone(), ride.current) == *ride
                         && ride.released.len() == r.parts.len()
                 };
-                let mut moves = trip.nodes[node].moves.iter();
-                let index = moves.position(|m| same(&self.tracks.routes[m.route]));
+                let ways = found.iter().filter_map(|&n| {
+                    let mut moves = trip.nodes[n].moves.iter();
+                    let index = moves.position(|m| same(&self.tracks.routes[m.route]))?;
+                    Some((n, index))
+                });
+                let index = ways.min().map(|(n, index)| {
+                    node = n;
+                    index
+                });
                 Some(index.ok_or(pick(
                     "the tracks on its way have changed in the meantime",
                     "koleje na jeho cestě se mezitím změnily",

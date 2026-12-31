@@ -24,6 +24,7 @@ mod automation;
 mod blocks;
 pub mod clock;
 mod coupling;
+mod delivery;
 mod detectors;
 mod feedback;
 mod interlocking;
@@ -112,7 +113,10 @@ pub struct Controller {
     queue: VecDeque<Queued>,
     /// Ends of pulses that did not go out before the connection was lost.
     unfinished: Vec<Vec<u8>>,
-    awaiting_ack: Option<(Instant, Vec<u8>)>,
+    /// Sent and not confirmed yet, in the order in which they went out.
+    unconfirmed: VecDeque<delivery::Unconfirmed>,
+    /// How many times in a row the command station has not taken a message.
+    failures: BTreeMap<Vec<u8>, u8>,
     /// Switches whose contacts have not confirmed our command yet.
     awaited: BTreeMap<u16, feedback::Awaited>,
     /// The next answer to a packet for a decoder belongs to repeated functions.
@@ -239,7 +243,8 @@ impl Controller {
             higher: BTreeMap::new(),
             queue: VecDeque::new(),
             unfinished: vec![],
-            awaiting_ack: None,
+            unconfirmed: VecDeque::new(),
+            failures: BTreeMap::new(),
             awaited: BTreeMap::new(),
             repeating: false,
             last_repeat: (0, 0),
@@ -422,35 +427,24 @@ impl Controller {
         }
     }
 
-    /// The next message to send. One at a time, until the previous one is confirmed.
+    /// The next message to send. One at a time, until the previous one is confirmed; only
+    /// urgent ones do not wait.
     pub fn next_to_send(&mut self, now: Instant) -> Option<Vec<u8>> {
         if !self.state.connected {
             return None;
         }
-        if let Some((sent_at, _)) = &self.awaiting_ack {
-            let urgent = self.queue.front().is_some_and(|p| p.urgent);
-            if now.duration_since(*sent_at) >= ACK_TIMEOUT {
-                self.unanswered += 1;
-                if self.unanswered == 3 {
-                    self.notify(pick(
-                        "the command station does not confirm commands",
-                        "centrála nepotvrzuje povely",
-                        "die Zentrale bestätigt keine Befehle",
-                    ));
-                }
-            } else if !urgent {
+        self.expire_unconfirmed(now);
+        let p = loop {
+            let i = self.next_ready(now)?;
+            if !self.queue[i].urgent && !self.unconfirmed.is_empty() {
                 return None;
             }
-        }
-        self.awaiting_ack = None;
-        let p = loop {
-            let i = self.queue.iter().position(|p| p.not_before <= now)?;
             let p = self.queue.remove(i)?;
             if self.may_send(&p.data) {
                 break p;
             }
         };
-        self.awaiting_ack = Some((now, p.data.clone()));
+        self.on_its_way(now, &p.data);
         self.program_sent(now, &p.data);
         if p.repeat {
             self.repeating = true;
@@ -477,8 +471,9 @@ impl Controller {
         });
     }
 
+    /// Nothing is left to send, and the command station has taken everything.
     pub fn queue_empty(&self) -> bool {
-        self.queue.is_empty()
+        self.queue.is_empty() && self.unconfirmed.is_empty()
     }
 
     /// Nobody can ask signals what they show.
@@ -514,7 +509,8 @@ impl Controller {
         match u {
             Event::Connected => {
                 self.notify(text.unwrap_or_default());
-                self.awaiting_ack = None;
+                self.unconfirmed.clear();
+                self.failures.clear();
                 self.unanswered = 0;
                 self.quiet = (now, 0);
                 self.silent = false;
@@ -563,7 +559,8 @@ impl Controller {
                 self.remember(now, true);
                 self.connection_lost();
                 self.trains_lost(now);
-                self.awaiting_ack = None;
+                self.unconfirmed.clear();
+                self.failures.clear();
                 self.awaited.clear();
                 self.doubts.clear();
                 if let Some(t) = text {
@@ -579,9 +576,7 @@ impl Controller {
             Event::Line(r) => {
                 self.quiet = (now, 0);
                 if r.starts_with("SENT") {
-                    self.awaiting_ack = None;
-                    self.unanswered = 0;
-                    return;
+                    return self.answered(now, r);
                 }
                 let b = match parse_line(r) {
                     Line::Message(b) => b,
@@ -593,6 +588,7 @@ impl Controller {
                     Line::Wire(text) => return self.wire(&text),
                     _ => return,
                 };
+                self.echo_heard(&b);
                 self.message_received(&b);
                 self.peer_heard(now, &b);
                 if let Some(encode::Inner::Table {
@@ -629,7 +625,7 @@ impl Controller {
     }
 
     fn handle_message(&mut self, now: Instant, b: &[u8], z: Message) {
-        let ours = self.awaiting_ack.as_ref().is_some_and(|c| c.1 == b)
+        let ours = self.unconfirmed.iter().any(|u| u.data == b)
             || b.len() > 2 && self.queue.iter().any(|p| same_command(&p.data, b));
         let in_slot = |l: &&mut Throttle, s: u8| l.slot == Some(s);
         match z {
@@ -804,12 +800,11 @@ impl Controller {
             .collect()
     }
 
-    /// The waiting messages that end pulses of switches; the question about sensors is similar.
+    /// The messages that end pulses of switches and have not certainly got through.
     fn pulse_ends(&self) -> impl Iterator<Item = Vec<u8>> + '_ {
-        let queued = self.queue.iter().map(|p| &p.data);
-        let asks = |b: &[u8]| b[1] >= 0x78 && b[2] & 0x0F == 7;
-        let ends = queued.filter(move |b| b[0] == 0xB0 && b[2] & 0x10 == 0 && !asks(b));
-        ends.cloned()
+        let sent = self.unconfirmed.iter().map(|u| &u.data);
+        let all = sent.chain(self.queue.iter().map(|p| &p.data));
+        all.filter(|b| delivery::ends_pulse(b)).cloned()
     }
 
     /// The time by the clock of the computer.
@@ -1492,6 +1487,19 @@ mod tests {
     use crate::stations::emulators::{emulator, nce_input, Emulator, EMULATED, LONG};
     use crate::stations::{protocol, Out, Protocol, Settings};
 
+    /// What happens to a message on its way to the command station.
+    #[derive(Clone, Copy, Debug, PartialEq)]
+    pub(super) enum Fate {
+        Taken,
+        Refused,
+        /// It has not got there.
+        Lost,
+        /// It has got there and is repeated, but never confirmed.
+        Unconfirmed,
+    }
+
+    pub(super) type Decide = Box<dyn FnMut(&[u8]) -> Fate>;
+
     /// Controller against a simulated command station, without network, with its own time.
     pub(super) struct Bench {
         pub r: Controller,
@@ -1506,6 +1514,8 @@ mod tests {
         pub dead: Option<u16>,
         /// So many reports of sensors come until one is lost, and how many are left.
         pub losses: Option<(u32, u32)>,
+        /// Decides about every message for the command station.
+        pub(super) fate: Decide,
         /// Another system between the program and the layout.
         pub(super) other: Option<(Box<dyn Protocol>, Box<dyn Emulator>)>,
         /// Sensors have other numbers than in the plan.
@@ -1557,6 +1567,7 @@ mod tests {
                 dt: 0.02,
                 dead: None,
                 losses: None,
+                fate: Box::new(|_| Fate::Taken),
                 other: system.map(|(s, l)| (protocol(s, None), emulator(s, l))),
                 nce: false,
             };
@@ -1602,9 +1613,22 @@ mod tests {
                         self.through(|p, t, o| p.command(t, &b, o));
                         continue;
                     }
-                    self.receive(&b);
-                    self.r
-                        .handle_event(self.wall(), self.t, &Event::Line("SENT OK".into()));
+                    let fate = (self.fate)(&b);
+                    if fate == Fate::Lost {
+                        continue;
+                    }
+                    if fate != Fate::Refused {
+                        self.receive(&b);
+                    }
+                    if fate != Fate::Unconfirmed {
+                        let ok = fate == Fate::Taken;
+                        let answer = if ok { "SENT OK" } else { "SENT ERROR" };
+                        let answer = Event::Line(answer.into());
+                        self.r.handle_event(self.wall(), self.t, &answer);
+                    }
+                    if fate == Fate::Refused {
+                        continue;
+                    }
                     for o in self.s.receive(&b) {
                         self.hear(&o);
                     }

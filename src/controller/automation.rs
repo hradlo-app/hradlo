@@ -2676,6 +2676,7 @@ impl Controller {
 mod tests {
     use super::super::tests::Bench;
     use super::*;
+    use crate::plan::{Side, Stop};
     use crate::simulator::Detectors;
     use crate::stations::System;
 
@@ -2773,6 +2774,41 @@ mod tests {
         train_7_alone 7 train_9_alone 9 train_10_alone 10 train_11_alone 11
         train_12_alone 12 train_13_alone 13 train_14_alone 14 train_15_alone 15
         train_16_alone 16 train_17_alone 17 train_18_alone 18
+    }
+
+    /// The ways from both tracks of the first stop pass the same places in the opposite
+    /// order (see `ways_that_would_go_round` in `trips.rs`).
+    #[test]
+    fn ways_in_the_opposite_order() {
+        let mut plan = Plan::test();
+        let known = plan.trains.iter().flat_map(|t| &t.stops);
+        let known: Vec<StopTrack> = known.flat_map(|s| s.tracks.clone()).collect();
+        let track = |sensor: &u16| known.iter().find(|t| t.sensor == *sensor).unwrap().clone();
+        let stop = |tracks: &[u16], departure| Stop {
+            tracks: tracks.iter().map(track).collect(),
+            departure,
+            wait: 5.0,
+            departs: None,
+        };
+        let stops = vec![
+            stop(&[4], Side::Left),
+            stop(&[12, 3], Side::Right),
+            stop(&[5, 12, 6], Side::Right),
+        ];
+        let train = plan.trains.iter_mut().find(|t| t.address == 11).unwrap();
+        (train.stops, train.forward) = (stops, false);
+        let mut z = Bench::with_on(&[11], plan);
+        z.command("train 11 1").unwrap();
+        let mut rounds = 0;
+        let mut home = true;
+        for _ in 0..3000 {
+            z.run(0.5);
+            z.no_accident();
+            let now = z.r.auto.runs[&11].node == 0;
+            rounds += usize::from(now && !home);
+            home = now;
+        }
+        assert!(rounds >= 2, "{rounds}: {:?}", z.stage(11));
     }
 
     /// Small generator of repeatable random numbers.

@@ -89,6 +89,9 @@ struct Builder<'a> {
     tracks: &'a Tracks,
     stops: Vec<Vec<usize>>,
     nodes: Vec<Node>,
+    /// The stop from which the train gets to each of the nodes, only when the ways from
+    /// several tracks of one stop must not share the places that they pass.
+    origins: Option<Vec<usize>>,
     /// Tracks of every stop that the train can get to.
     reached: Vec<BTreeSet<usize>>,
     /// How the train comes home: signal in front of it, direction.
@@ -136,29 +139,37 @@ impl Trip {
             .iter()
             .map(|s| s.tracks.iter().map(|t| section(t.sensor)).collect())
             .collect::<Result<Vec<Vec<usize>>, _>>()?;
-        let mut b = Builder {
-            nodes: vec![Node {
-                stop: 0,
-                standing: true,
-                section: stops[0][0],
-                signal: None,
-                forward: train.forward,
-                moves: vec![],
-                distance: 0,
-            }],
-            reached: vec![BTreeSet::new(); stops.len()],
-            arrivals: vec![],
-            train,
-            plan,
-            tracks,
-            stops,
-        };
-        let mut next = 0;
-        while next < b.nodes.len() {
-            if b.nodes[next].standing {
-                b.leave(next)?;
+        let explore = |origins: Option<Vec<usize>>| {
+            let mut b = Builder {
+                nodes: vec![Node {
+                    stop: 0,
+                    standing: true,
+                    section: stops[0][0],
+                    signal: None,
+                    forward: train.forward,
+                    moves: vec![],
+                    distance: 0,
+                }],
+                origins,
+                reached: vec![BTreeSet::new(); stops.len()],
+                arrivals: vec![],
+                train,
+                plan,
+                tracks,
+                stops: stops.clone(),
+            };
+            let mut next = 0;
+            while next < b.nodes.len() {
+                if b.nodes[next].standing {
+                    b.leave(next)?;
+                }
+                next += 1;
             }
-            next += 1;
+            Ok::<_, String>(b)
+        };
+        let mut b = explore(None)?;
+        if b.goes_round() {
+            b = explore(Some(vec![0]))?;
         }
         b.check()?;
         Ok(b.finish())
@@ -316,9 +327,9 @@ impl Builder<'_> {
         for w in used {
             let way = &ways[w];
             let to = if !goals.contains(&way.section) {
-                self.node(node.stop, false, way)
+                self.node(node.stop, false, way, n)
             } else if goal > 0 {
-                self.node(goal, true, way)
+                self.node(goal, true, way, n)
             } else {
                 self.arrivals.push((way.signal, way.forward));
                 0
@@ -326,7 +337,7 @@ impl Builder<'_> {
             for &(from, route) in &way.links {
                 let from = match from {
                     0 => n,
-                    f => self.node(node.stop, false, &ways[f]),
+                    f => self.node(node.stop, false, &ways[f], n),
                 };
                 let m = Move::new(route, &self.tracks.routes[route], way.forward, to);
                 if !self.nodes[from].moves.contains(&m) {
@@ -349,14 +360,20 @@ impl Builder<'_> {
         ways[1..].iter().find(back).map(|w| w.section)
     }
 
-    /// Finds or adds a node.
-    fn node(&mut self, stop: usize, standing: bool, w: &Way) -> usize {
+    /// Finds or adds a node on the way from node `origin`.
+    fn node(&mut self, stop: usize, standing: bool, w: &Way, origin: usize) -> usize {
         let place = (stop, standing, w.section, w.signal, w.forward);
-        let known = self.nodes.iter().skip(1);
-        let mut known =
-            known.map(|n| (n.stop, n.standing, n.section, n.signal, n.forward) == place);
-        if let Some(i) = known.position(|same| same) {
-            return i + 1;
+        let known = (1..self.nodes.len()).find(|&i| {
+            let n = &self.nodes[i];
+            let shared = |all: &Vec<usize>| standing || all[i] == origin;
+            (n.stop, n.standing, n.section, n.signal, n.forward) == place
+                && self.origins.as_ref().is_none_or(shared)
+        });
+        if let Some(i) = known {
+            return i;
+        }
+        if let Some(all) = &mut self.origins {
+            all.push(origin);
         }
         self.nodes.push(Node {
             stop,
@@ -368,6 +385,24 @@ impl Builder<'_> {
             distance: usize::MAX,
         });
         self.nodes.len() - 1
+    }
+
+    /// Could the train pass the same places again and again? The way from one track of a stop
+    /// may lead from A to B and the way from another one from B to A. Neither of them goes
+    /// round, only both of them together do.
+    fn goes_round(&self) -> bool {
+        let mut left: BTreeSet<usize> = (0..self.nodes.len())
+            .filter(|&n| !self.nodes[n].standing)
+            .collect();
+        loop {
+            let before = left.len();
+            let ends = |n: &usize| !self.nodes[*n].moves.iter().any(|m| left.contains(&m.to));
+            let done: Vec<usize> = left.iter().copied().filter(ends).collect();
+            left.retain(|n| !done.contains(n));
+            if left.is_empty() || left.len() == before {
+                return !left.is_empty();
+            }
+        }
     }
 
     fn check(&self) -> Result<(), String> {
@@ -406,14 +441,15 @@ impl Builder<'_> {
     }
 
     /// Order of the tracks as the user wants them; a passed signal leads to the best one.
+    /// The ways must not go round.
     fn rank(&self, n: usize) -> usize {
         let node = &self.nodes[n];
         if node.standing {
             let tracks = &self.stops[node.stop];
             return tracks.iter().position(|&s| s == node.section).unwrap_or(0);
         }
-        let next = node.moves.iter().filter(|m| m.to != n);
-        next.map(|m| self.rank(m.to)).min().unwrap_or(usize::MAX)
+        let next = node.moves.iter().map(|m| self.rank(m.to));
+        next.min().unwrap_or(usize::MAX)
     }
 
     fn finish(mut self) -> Trip {
@@ -465,6 +501,74 @@ mod tests {
         change(&mut train);
         let trip = Trip::new(&train, &p, &t)?;
         Ok((p, t, trip))
+    }
+
+    /// The way from one track of a stop leads through the same places as the way from another
+    /// one, only in the opposite order. It used to end the whole program.
+    #[test]
+    fn ways_that_would_go_round() {
+        let mut x: u64 = 88_172_645_463_325_252;
+        let mut below = move |n: usize| {
+            x ^= x << 13;
+            x ^= x >> 7;
+            x ^= x << 17;
+            (x % n as u64) as usize
+        };
+        for by_sections in [false, true] {
+            let mut p = Plan::test();
+            p.by_sections = by_sections;
+            let t = Tracks::new(&p);
+            let stops = p.trains.iter().flat_map(|t| &t.stops);
+            let used: Vec<u16> = stops.flat_map(|s| &s.tracks).map(|t| t.sensor).collect();
+            let (mut valid, mut separate) = (0, 0);
+            for _ in 0..1500 {
+                let mut train = p.trains[below(p.trains.len())].clone();
+                train.stops = (0..3)
+                    .map(|i| {
+                        let mut tracks: Vec<StopTrack> = vec![];
+                        for _ in 0..if i == 0 { 1 } else { 1 + below(3) } {
+                            let sensor = used[below(used.len())];
+                            if tracks.iter().all(|t| t.sensor != sensor) {
+                                tracks.push(StopTrack { sensor, time: 3.0 });
+                            }
+                        }
+                        let departure = [Side::Left, Side::Right][below(2)];
+                        Stop {
+                            tracks,
+                            departure,
+                            wait: 5.0,
+                            departs: None,
+                        }
+                    })
+                    .collect();
+                let Ok(trip) = Trip::new(&train, &p, &t) else {
+                    continue;
+                };
+                valid += 1;
+                // no place on the way comes twice before the train stops
+                for start in (0..trip.nodes.len()).filter(|&n| trip.nodes[n].standing) {
+                    let mut ends = 0;
+                    let mut open = vec![vec![start]];
+                    while let Some(way) = open.pop() {
+                        for m in &trip.nodes[way[way.len() - 1]].moves {
+                            assert!(!way[1..].contains(&m.to), "{way:?} {}", m.to);
+                            if trip.nodes[m.to].standing {
+                                ends += 1;
+                            } else {
+                                open.push([&way[..], &[m.to]].concat());
+                            }
+                        }
+                    }
+                    assert!(ends > 0);
+                }
+                let place = |n: &Node| (n.stop, n.section, n.signal, n.forward);
+                let passed: Vec<_> = trip.nodes.iter().filter(|n| !n.standing).collect();
+                let all: BTreeSet<_> = passed.iter().map(|n| place(n)).collect();
+                separate += usize::from(all.len() < passed.len());
+            }
+            println!("{by_sections}: {valid} valid, {separate} with separate ways");
+            assert!(valid > 100 && separate > 0, "{valid} {separate}");
+        }
     }
 
     /// Sensors on the way when the train always takes its preferred move.

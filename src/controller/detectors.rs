@@ -275,7 +275,7 @@ impl Controller {
         // a Stop on its way must stay the last word
         let stops = |b: &Vec<u8>| matches!(b[0], 0x82 | 0x85);
         let calm = !self.queue.iter().any(|p| stops(&p.data))
-            && !self.awaiting_ack.as_ref().is_some_and(|a| stops(&a.1))
+            && !self.unconfirmed.iter().any(|u| stops(&u.data))
             && !self.is_paused();
         let wakes =
             |d: &Doubt| d.occupied && d.wakes < WAKES && past(now, d.woken, WAKE_AGAIN) && calm;
