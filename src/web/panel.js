@@ -192,6 +192,18 @@ const switchLegs = (p, {x, y, right, down, slanted}) => {
   return slanted ? [branchEnd(p, x, y, -sx, sy), branchEnd(p, x, y, sx, -sy), [x + 12 * sx, y]]
     : [[x - 12 * sx, y], [x + 12 * sx, y], branchEnd(p, x, y, sx, sy)];
 };
+/// Shapes of a switch symbol: [the leg to which it is set, the other one] for each position, and
+/// the mask that interrupts the tracks under it
+function switchShapes(p, m) {
+  const {x, y} = m, [h, r, b] = switchLegs(p, m);
+  const piece = ([kx, ky], from, to) => `M${x + (kx - x) * from} ${y + (ky - y) * from}L${x + (kx - x) * to} ${y + (ky - y) * to}`;
+  const via = k => polyline([h, [x, y], k], 1);
+  return {
+    straight:[via(r), piece(b, m.slanted ? .6 : .42, 1)],
+    branch:[via(b), piece(r, m.slanted ? .42 : .6, 1)],
+    unknown:[via(r) + via(b), ""],
+    mask:[h, r, b].map(k => piece(k, 0, .95)).join("")};
+}
 const TILE = 40;
 /// Short lines across the tracks where two sections meet, except at switches
 function joints(p) {
@@ -248,19 +260,12 @@ function draw(p, view) {
   const masks = svg("g", {class:"switch"}, s);
   switchViews = p.switches.flatMap((v, i) => v.symbols.map((m, z) => {
     const g = svg("g", {class:"switch", tabindex:0, role:"button", "data-list":"switches", "data-i":i, "data-z":z}, s);
-    const {x, y} = m, sx = m.right ? 1 : -1, sy = m.down ? 1 : -1;
-    const [h, r, b] = switchLegs(p, m);
-    const piece = ([kx, ky], from, to) => `M${x + (kx - x) * from} ${y + (ky - y) * from}L${x + (kx - x) * to} ${y + (ky - y) * to}`;
-    const via = k => polyline([h, [x, y], k], 1);
+    const {x, y} = m, sx = m.right ? 1 : -1, sy = m.down ? 1 : -1, shapes = switchShapes(p, m);
     const t = svg("title", {}, g);
-    svg("path", {d:[h, r, b].map(k => piece(k, 0, .95)).join(""), class:"mask"}, masks);
+    svg("path", {d:shapes.mask, class:"mask"}, masks);
     const idle = svg("path", {class:"idle"}, g), active = svg("path", {class:"active"}, g);
     svg("circle", {cx:x + 2 * sx, cy:y + (m.slanted ? 0 : 6 * sy), r:15, class:"touch"}, g);
     const where = p.sections.reduce((a, u) => { const d = distance([x, y], u); return d < a[0] ? [d, u] : a; }, [20, null])[1];
-    const shapes = {
-      straight:[via(r), piece(b, m.slanted ? .6 : .42, 1)],
-      branch:[via(b), piece(r, m.slanted ? .42 : .6, 1)],
-      unknown:[via(r) + via(b), ""]};
     // one whose contacts do not know goes by its last command
     const toggle = () => editor || command(`switch ${v.address} ${(state.switches[v.address] ?? state.lastSwitches[v.address] ?? (state.contacts[v.address] || [])[0]) === true ? 0 : 1}`);
     g.onclick = toggle; g.onkeydown = onKey(toggle);
@@ -268,18 +273,9 @@ function draw(p, view) {
   }));
   drawDistantSignals(p, s);
   signalViews = drawnSignals(p).map((n, i) => {
-    const g = svg("g", {tabindex:0, role:"button", "data-list":"signals", "data-i":i}, s), k = n.left ? -1 : 1, {x, y} = n;
+    const g = svg("g", {tabindex:0, role:"button", "data-list":"signals", "data-i":i}, s), {x, y} = n;
     const t = svg("title", {}, g);
-    if (n.shunting) svg("rect", {x:x - 8, y:y - 3, width:16, height:6, class:"backdrop"}, g);
-    svg("path", {class:"mark flag", d:n.shunting ? `M${x - 4 * k} ${y - 7}L${x + 3 * k} ${y}L${x - 4 * k} ${y + 7}`
-      : `M${x - 5 * k} ${y - 8}Q${x + 6 * k} ${y - 6} ${x + 6 * k} ${y}Q${x + 6 * k} ${y + 6} ${x - 5 * k} ${y + 8}Z`}, g);
-    // a lamp on a post on the left of the track, on the right for the German one
-    if (!n.shunting) for (const [look, side] of [["estw", 1], ["iecc", -1]]) {
-      const h = y + 9 * k * side, lamp = x + 9 * k;
-      svg("path", {class:`stem ${look}`, d:`M${x} ${y}V${h}H${lamp - 4 * k}`}, g);
-      svg("path", {class:`mark post ${look}`, d:`M${lamp - 4} ${h}a4 4 0 1 0 8 0a4 4 0 1 0 -8 0Z`}, g);
-    }
-    const desk = deskSignal(n, g);
+    const desk = signalShapes(n, g);
     svg("rect", {x:x - 13, y:y - 14, width:26, height:28, class:"touch"}, g);
     const toggle = () => editor || clickSignal(i);
     g.onclick = toggle; g.onkeydown = onKey(toggle);
@@ -290,6 +286,20 @@ function draw(p, view) {
   canvas = s;
   setView(view);
   return s;
+}
+/// Shapes of a signal for all looks, each shows only its own. Returns the lamps of the relay desk.
+function signalShapes(n, g) {
+  const k = n.left ? -1 : 1, {x, y} = n;
+  if (n.shunting) svg("rect", {x:x - 8, y:y - 3, width:16, height:6, class:"backdrop"}, g);
+  svg("path", {class:"mark flag", d:n.shunting ? `M${x - 4 * k} ${y - 7}L${x + 3 * k} ${y}L${x - 4 * k} ${y + 7}`
+    : `M${x - 5 * k} ${y - 8}Q${x + 6 * k} ${y - 6} ${x + 6 * k} ${y}Q${x + 6 * k} ${y + 6} ${x - 5 * k} ${y + 8}Z`}, g);
+  // a lamp on a post on the left of the track, on the right for the German one
+  if (!n.shunting) for (const [look, side] of [["estw", 1], ["iecc", -1]]) {
+    const h = y + 9 * k * side, lamp = x + 9 * k;
+    svg("path", {class:`stem ${look}`, d:`M${x} ${y}V${h}H${lamp - 4 * k}`}, g);
+    svg("path", {class:`mark post ${look}`, d:`M${lamp - 4} ${h}a4 4 0 1 0 8 0a4 4 0 1 0 -8 0Z`}, g);
+  }
+  return deskSignal(n, g);
 }
 /// Signal of the relay desk: a button in the track, beside it on the right of the driver its
 /// name and lamps. One that also permits shunting is a departure signal, and like on the real
@@ -417,6 +427,7 @@ function renderAll() {
   renderTrains();
   renderList();
   renderPanels();
+  renderLegend();
 }
 async function loadPlan() {
   const o = await (await fetch("/plan")).json();

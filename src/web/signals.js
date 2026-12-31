@@ -246,10 +246,14 @@ const distantName = i => {
   const [, main] = state && state.distant[i] || [], n = main === undefined || main === null ? null : plan.signals[main], repeats = (plan.distant_signals[i] || {}).repeats;
   return [repeats ? say("Repeating distant signal", "Opakovací předvěst", "Vorsignalwiederholer") : say("Distant signal", "Předvěst", "Vorsignal"), n && n.name].filter(Boolean).join(" ");
 };
+const distantShape = ({x, y, left, repeats}) => {
+  const k = left ? -1 : 1;
+  return `M${x - 4 * k} ${y - 7}Q${x + 5 * k} ${y - 5} ${x + 5 * k} ${y}Q${x + 5 * k} ${y + 5} ${x - 4 * k} ${y + 7}Z${repeats ? `M${x - 9 * k} ${y - 7}V${y + 7}` : ""}`;
+};
 function drawDistantSignals(p, s) {
   distantViews = (p.distant_signals || []).map((d, i) => {
-    const g = svg("g", {"data-list":"distant_signals", "data-i":i}, s), k = d.left ? -1 : 1, {x, y} = d, t = svg("title", {}, g);
-    svg("path", {class:"mark", d:`M${x - 4 * k} ${y - 7}Q${x + 5 * k} ${y - 5} ${x + 5 * k} ${y}Q${x + 5 * k} ${y + 5} ${x - 4 * k} ${y + 7}Z${d.repeats ? `M${x - 9 * k} ${y - 7}V${y + 7}` : ""}`}, g);
+    const g = svg("g", {"data-list":"distant_signals", "data-i":i}, s), {x, y} = d, t = svg("title", {}, g);
+    svg("path", {class:"mark", d:distantShape(d)}, g);
     svg("rect", {x:x - 12, y:y - 13, width:24, height:26, class:"touch"}, g);
     return {g, t};
   });

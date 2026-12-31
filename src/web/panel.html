@@ -70,12 +70,13 @@ if (location.hash) history.replaceState(null, "", location.pathname);
 <div id="sensorBar" class="banner" role="status" hidden><span></span> <progress></progress> <small></small></div>
 <div class="stage"><main>
   <div id="tools" hidden></div>
-  <div id="panels" hidden><div class="tabs" role="tablist" aria-label="Panels" data-cs-aria-label="Panely" data-de-aria-label="Ansichten"></div><button id="addPanel" data-cs="+ Panel" data-de="+ Ansicht">+ Panel</button><button id="editPanel" data-cs="Upravit panel" data-de="Ansicht bearbeiten" hidden>Edit panel</button></div>
+  <div id="panels" hidden><div class="tabs" role="tablist" aria-label="Panels" data-cs-aria-label="Panely" data-de-aria-label="Ansichten"></div><button id="addPanel" data-cs="+ Panel" data-de="+ Ansicht">+ Panel</button><button id="editPanel" data-cs="Upravit panel" data-de="Ansicht bearbeiten" hidden>Edit panel</button><button id="showLegend" data-cs="Legenda" data-de="Legende" title="What the colors and marks of the plan mean" data-cs-title="Co znamenají barvy a značky na plánku" data-de-title="Bedeutung der Farben und Zeichen im Gleisplan" aria-expanded="false" aria-controls="legend">Legend</button></div>
   <div class="workspace"><div id="plan"></div>
     <div id="zoom" role="group" aria-label="Zoom of the plan" data-cs-aria-label="Přiblížení plánu" data-de-aria-label="Vergrößerung des Gleisplans"><button id="zoomAll" title="Key 0" data-cs-title="Klávesa 0" data-de-title="Taste 0" data-cs="Celý plán" data-de="Ganzer Plan" hidden>Whole plan</button><button id="zoomOut" title="Zoom out (key -)" data-cs-title="Oddálit (klávesa -)" data-de-title="Verkleinern (Taste -)" aria-label="Zoom out" data-cs-aria-label="Oddálit" data-de-aria-label="Verkleinern"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.8 15.8l5.2 5.2M18 10.5a7.5 7.5 0 1 1-15 0a7.5 7.5 0 0 1 15 0zM7.3 10.5h6.4"/></svg></button><button id="zoomIn" title="Zoom in (key +, mouse wheel or two fingers)" data-cs-title="Přiblížit (klávesa +, kolečko myši nebo dva prsty)" data-de-title="Vergrößern (Taste +, Mausrad oder zwei Finger)" aria-label="Zoom in" data-cs-aria-label="Přiblížit" data-de-aria-label="Vergrößern"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.8 15.8l5.2 5.2M18 10.5a7.5 7.5 0 1 1-15 0a7.5 7.5 0 0 1 15 0zM7.3 10.5h6.4M10.5 7.3v6.4"/></svg></button></div>
     <div id="loading" role="status" hidden><b data-cs="Načítám stav kolejiště" data-de="Zustand der Anlage wird gelesen">Reading the state of the layout</b><progress></progress><span></span><small></small></div>
     <div id="ask" role="alert" hidden><b></b><span></span><div><button class="primary"></button><button></button></div></div>
     <div id="routebar" role="status" hidden></div><form id="properties" hidden></form>
+    <aside id="legend" aria-label="Legend" data-cs-aria-label="Legenda" data-de-aria-label="Legende" hidden></aside>
     <div id="size-form" class="gap" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Width of the form" data-cs-aria-label="Šířka formuláře" data-de-aria-label="Breite des Formulars" title="Drag to resize, double click returns the usual size" data-cs-title="Tažením změníte velikost, dvojklik vrátí obvyklou" data-de-title="Ziehen ändert die Größe, Doppelklick stellt die übliche wieder her"></div></div>
   <div class="bottom">
     <div id="size-bottom" class="gap" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Height of the lower part" data-cs-aria-label="Výška spodní části" data-de-aria-label="Höhe des unteren Teils" title="Drag to resize, double click returns the usual size" data-cs-title="Tažením změníte velikost, dvojklik vrátí obvyklou" data-de-title="Ziehen ändert die Größe, Doppelklick stellt die übliche wieder her"></div>
@@ -131,6 +132,7 @@ if (location.hash) history.replaceState(null, "", location.pathname);
 <script src="/zoom.js"></script>
 <script src="/sounds.js"></script>
 <script src="/panels.js"></script>
+<script src="/legend.js"></script>
 <script src="/sizes.js"></script>
 <script src="/editor.js"></script>
 <script src="/ride.js"></script>

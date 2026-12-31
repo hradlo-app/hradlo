@@ -98,7 +98,7 @@ mod tests {
     }
     /// The color of a look; what it does not have comes from the first one.
     fn color(id: &str, name: &str) -> &'static str {
-        let own = web::LOOKS.split_once(&format!("[data-look={id}] #plan{{"));
+        let own = web::LOOKS.split_once(&format!("[data-look={id}] :is(#plan,.sample){{"));
         let usual = web::STYLE.split_once(":root{").unwrap().1;
         let find = |css: &'static str| {
             let (block, _) = css.split_once('}')?;

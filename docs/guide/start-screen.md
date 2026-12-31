@@ -95,6 +95,10 @@ plan. In German, settings that only one model of decoder has keep their English 
 The plan can look like the control panel of a real railway. To select the look, click the three dots
 ("More") on the panel. Each device has its own look.
 
+To see what the colors and marks mean, click "Legend" on the right above the plan. The legend opens
+beside the plan and uses the selected look. It shows only the marks that your plan can have. To close
+the legend, click "Legend" again.
+
 | Look | Free track | Train route | Shunting route | Occupied | Flickering sensor, faulty route |
 |---|---|---|---|---|---|
 | JOP (Czechia) | white | green | green | red | orange |

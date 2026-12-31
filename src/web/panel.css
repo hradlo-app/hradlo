@@ -309,6 +309,14 @@ form input[type=range]{padding:0!important;border:0!important;background:none!im
 #tools .spacer{flex:1}#tools button:not(.only){padding:0 8px}
 #panels{display:flex;align-items:center;gap:14px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line);flex:none}#panels[hidden],.editing #panels{display:none}
 #panels .tabs{border:0;padding:0;flex-wrap:wrap}#panels>button{min-height:24px;flex:none;border-color:transparent;background:none;color:var(--muted)}#panels>button:hover{background:var(--hover);color:var(--text)}#panels .tabs button{min-height:32px}
+/* legend: a column beside the plan, on a small screen under it; the samples have the styles of the plan */
+body.legended:not(.editing) .workspace{grid-template-columns:minmax(0,1fr) 250px}.legended:not(.editing) #routebar{max-width:calc(100% - 274px)}
+#legend{grid-column:2;grid-row:1;overflow:auto;background:var(--panel);border-left:1px solid var(--edge)}.editing #legend{display:none}
+#legend .top{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;padding:4px 8px 4px 12px;background:var(--panel);border-bottom:1px solid var(--line)}#legend .only{border-color:transparent;background:none}#legend .only:hover{background:var(--hover)}
+#legend h3{margin:0;padding:10px 12px 4px;font-size:13px;font-weight:600;color:var(--heading)}#legend ul{margin:0;padding:0 12px 6px;list-style:none}
+#legend li{display:grid;grid-template-columns:66px minmax(0,1fr);gap:10px;align-items:center;padding:2px 0}
+.sample{display:block;background:var(--plan);border-radius:3px;pointer-events:none}
+#panels #showLegend{margin-left:auto}#panels #showLegend[aria-expanded=true]{color:var(--text)}
 .workspace{--usual:290px}.editing .workspace{grid-template-columns:minmax(0,1fr) min(var(--form,var(--usual)),60%)}
 #size-form{position:absolute;top:0;bottom:0;right:min(var(--form,var(--usual)),60%);width:1px}body:not(.editing) #size-form{display:none}
 .editing .bottom{display:none}
@@ -367,7 +375,7 @@ dialog .actions{position:sticky;bottom:-16px;z-index:1;margin:4px -16px -16px;pa
 @media(max-width:860px),(max-width:1050px) and (pointer:coarse){body{display:block;height:auto}.workspace{flex:1 1 auto}.workspace,#plan svg{min-height:260px}
   .gap{display:none}:root:root .bottom{flex:none;gap:1px;background:var(--line);grid-template:none/minmax(0,1fr)}
   section.locos{max-height:360px}.throttles{order:-1}#cards:empty{display:none}.side section{max-height:220px}.editing .workspace{grid-template-columns:minmax(0,1fr)}
-  .editing.timetable .workspace{grid-template-columns:minmax(0,1fr)}
+  .editing.timetable .workspace,body.legended:not(.editing) .workspace{grid-template-columns:minmax(0,1fr)}#legend{grid-area:auto;border-left:0;border-top:1px solid var(--edge)}.legended:not(.editing) #routebar{max-width:calc(100% - 24px)}
   #properties{border-left:0;border-top:1px solid var(--edge)}}
 /* decoder */
 #decoder form{display:flex;flex-direction:column;gap:10px}

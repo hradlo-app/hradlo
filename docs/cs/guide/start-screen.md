@@ -91,6 +91,10 @@ zůstávají anglicky názvy nastavení, která má jen jeden model dekodéru.
 Plánek může vypadat jako ovládací pult skutečné železnice. Vzhled vyberete na panelu pod třemi
 tečkami („Více“). Každé zařízení má svůj vzhled.
 
+Co znamenají barvy a značky, zjistíte kliknutím na „Legenda“ vpravo nad plánkem. Legenda se otevře
+vedle plánku a používá zvolený vzhled. Ukazuje jen značky, které váš plánek může mít. Dalším
+kliknutím na „Legenda“ ji zavřete.
+
 | Vzhled | Volná kolej | Vlaková cesta | Posunová cesta | Obsazeno | Blikající snímač, cesta s poruchou |
 |---|---|---|---|---|---|
 | JOP (Česko) | bílá | zelená | zelená | červená | oranžová |

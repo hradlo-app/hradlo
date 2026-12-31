@@ -99,6 +99,10 @@ behalten im Deutschen ihre englischen Namen.
 Der Gleisplan kann wie das Stellpult einer echten Bahn aussehen. Wählen Sie das Aussehen in der
 Bedienoberfläche unter den drei Punkten („Mehr“). Jedes Gerät hat sein eigenes Aussehen.
 
+Klicken Sie rechts über dem Gleisplan auf „Legende“, um die Bedeutung der Farben und Zeichen zu
+sehen. Die Legende öffnet sich neben dem Gleisplan und verwendet das gewählte Aussehen. Sie zeigt nur
+Zeichen, die Ihr Gleisplan haben kann. Ein weiterer Klick auf „Legende“ schließt sie.
+
 | Aussehen | Freies Gleis | Zugfahrstraße | Rangierfahrstraße | Besetzt | Flackernder Melder, gestörte Fahrstraße |
 |---|---|---|---|---|---|
 | JOP (Tschechien) | weiß | grün | grün | rot | orange |
