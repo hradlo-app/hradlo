@@ -24,7 +24,7 @@ use hradlo::web;
 use tao::dpi::LogicalSize;
 use tao::event::{Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy, EventLoopWindowTarget};
-use tao::window::{Fullscreen, Theme, Window, WindowBuilder};
+use tao::window::{Fullscreen, ResizeDirection, Theme, Window, WindowBuilder};
 use wry::{BackgroundThrottlingPolicy, WebContext, WebViewBuilder};
 
 use crate::{address_for_tablet, options, panel, Options, PORT};
@@ -33,9 +33,11 @@ const START_PAGE: &str = include_str!("web/start.html");
 const START_STYLE: &str = include_str!("web/start.css");
 const START_SCRIPT: &str = include_str!("web/start.js");
 const INTRO: &str = include_str!("web/intro.js");
-/// Lets the user move the window by the top of its pages.
-#[cfg(target_os = "macos")]
+/// Lets the user move the window by the top of its pages; on Windows with the buttons of the window.
 const TITLE_BAR: &str = include_str!("web/titlebar.js");
+const TITLE_BAR_STYLE: &str = include_str!("web/titlebar.css");
+/// Does the page of the panel stand for the title bar? Linux keeps the one of the system.
+const OWN_TITLE_BAR: bool = cfg!(any(target_os = "macos", windows));
 const START_PICTURE: &str = include_str!("web/start.svg");
 
 enum AppEvent {
@@ -62,8 +64,7 @@ enum AppEvent {
     Board,
     /// A link of the window "About Hradlo", see `about::link`.
     Open(String),
-    /// The page is the title bar too: "drag", "zoom" or "state", see `src/web/titlebar.js`.
-    #[cfg(target_os = "macos")]
+    /// The page is the title bar too, see `src/web/titlebar.js`.
     Bar(String),
     /// Stop the trains and go back to the start screen.
     Leave,
@@ -528,7 +529,6 @@ fn message_of_page(text: String) -> AppEvent {
         Some(("learned", s)) => AppEvent::Learned(s.into()),
         Some(("sounds", s)) => AppEvent::Sounds(s == "on"),
         Some(("open", name)) => AppEvent::Open(name.into()),
-        #[cfg(target_os = "macos")]
         Some(("bar", what)) => AppEvent::Bar(what.into()),
         Some(("other", address)) => AppEvent::Other(address.into()),
         _ => AppEvent::Selected(text),
@@ -619,9 +619,12 @@ pub fn start(
     let builder = {
         use wry::WebViewBuilderExtDarwin;
         // the page covers the view of the window that would keep the buttons in their place
+        builder.with_traffic_light_inset(BUTTONS_AT)
+    };
+    let builder = if OWN_TITLE_BAR {
+        builder.with_initialization_script(title_bar_script(std::env::consts::OS))
+    } else {
         builder
-            .with_initialization_script(TITLE_BAR)
-            .with_traffic_light_inset(BUTTONS_AT)
     };
     let web = build_view(builder, &window)?;
     let mut panel_url = String::new();
@@ -686,16 +689,21 @@ pub fn start(
                 ..
             } => {
                 resized = Instant::now();
-                #[cfg(target_os = "macos")]
                 show_bar(&web, &window);
             }
-            #[cfg(target_os = "macos")]
             Event::UserEvent(AppEvent::Bar(what)) => match what.as_str() {
                 "drag" => {
                     let _ = window.drag_window();
                 }
                 "zoom" => window.set_maximized(!window.is_maximized()),
-                _ => show_bar(&web, &window),
+                "minimize" => window.set_minimized(true),
+                "close" => quitting = true,
+                edge => match edge_of_window(edge) {
+                    Some(edge) => {
+                        let _ = window.drag_resize_window(edge);
+                    }
+                    None => show_bar(&web, &window),
+                },
             },
             Event::UserEvent(AppEvent::Language(l)) => {
                 lang::choose(l);
@@ -1011,8 +1019,8 @@ fn window_builder() -> WindowBuilder {
 #[cfg(target_os = "macos")]
 const BUTTONS_AT: tao::dpi::LogicalPosition<f64> = tao::dpi::LogicalPosition::new(14.0, 24.0);
 
-/// On macOS the header of the panel is the title bar too, the buttons of the window are in it.
-/// The other systems keep their own bar.
+/// The header of the panel is the title bar too, the buttons of the window are in it. On Windows the
+/// window keeps its shadow and the edges by which it is resized, except the top one.
 fn without_title_bar(builder: WindowBuilder) -> WindowBuilder {
     #[cfg(target_os = "macos")]
     {
@@ -1024,14 +1032,34 @@ fn without_title_bar(builder: WindowBuilder) -> WindowBuilder {
             .with_traffic_light_inset(BUTTONS_AT)
     }
     #[cfg(not(target_os = "macos"))]
-    builder
+    builder.with_decorations(!OWN_TITLE_BAR)
+}
+
+/// `system` = "macos" or "windows"
+fn title_bar_script(system: &str) -> String {
+    let style = serde_json::json!(TITLE_BAR_STYLE).to_string();
+    TITLE_BAR
+        .replace("/*system*/", system)
+        .replace("\"/*titlebar.css*/\"", &style)
 }
 
 /// In full screen there are no buttons, so the page needs no room for them.
-#[cfg(target_os = "macos")]
 fn show_bar(web: &wry::WebView, window: &Window) {
-    let full = window.fullscreen().is_some();
-    let _ = web.evaluate_script(&format!("window.showTitleBar && showTitleBar({})", !full));
+    if OWN_TITLE_BAR {
+        let (shown, maximized) = (window.fullscreen().is_none(), window.is_maximized());
+        let call = format!("window.showTitleBar && showTitleBar({shown}, {maximized})");
+        let _ = web.evaluate_script(&call);
+    }
+}
+
+/// The edge that the page covers, so it has to say when somebody drags it.
+fn edge_of_window(name: &str) -> Option<ResizeDirection> {
+    match name {
+        "north" => Some(ResizeDirection::North),
+        "northwest" => Some(ResizeDirection::NorthWest),
+        "northeast" => Some(ResizeDirection::NorthEast),
+        _ => None,
+    }
 }
 
 fn board_title() -> &'static str {
@@ -1121,7 +1149,6 @@ mod tests {
         assert!(matches!(m("sizes 1-2-3"), AppEvent::Sizes(s) if s == "1-2-3"));
         assert!(matches!(m("other pc:8080"), AppEvent::Other(s) if s == "pc:8080"));
         assert!(matches!(m("open website"), AppEvent::Open(s) if s == "website"));
-        #[cfg(target_os = "macos")]
         assert!(matches!(m("bar drag"), AppEvent::Bar(s) if s == "drag"));
         // everything else is the choice of a mode
         assert!(matches!(m("simulator"), AppEvent::Selected(s) if s == "simulator"));
@@ -1199,6 +1226,17 @@ mod tests {
         for empty in ["/*start.", "/*intro", "/*about", "/*lang", "<!--"] {
             assert!(!page.contains(empty), "{empty}");
         }
+    }
+
+    #[test]
+    fn title_bar_of_our_own() {
+        let script = title_bar_script("windows");
+        assert!(script.contains("SYSTEM = \"windows\""));
+        assert!(script.contains("#windowButtons{") && !script.contains("/*titlebar.css*/"));
+        for what in ["drag", "zoom", "minimize", "close", "state"] {
+            assert_eq!(edge_of_window(what), None, "{what}");
+        }
+        assert_eq!(edge_of_window("north"), Some(ResizeDirection::North));
     }
 
     #[test]

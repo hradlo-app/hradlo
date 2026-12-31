@@ -477,10 +477,6 @@ dialog:has(.about pre:not([hidden])){width:min(610px,94vw)}
 @media(max-width:1000px){.guided{--guide:0px;padding-bottom:38vh}#guide{top:auto;left:0;width:auto;height:38vh;border-left:0;border-top:1px solid var(--edge)}
   .guided dialog{max-height:58vh;margin-top:2vh}}
 
-/* the window on macOS has its buttons in the header, see titlebar.js; it stays when the page scrolls under them */
-.titlebar header{position:sticky;top:0;z-index:4;cursor:default;-webkit-user-select:none;user-select:none}.titlebar h1{margin-left:68px}
-.titlebar #departures header{position:static}
-
 /* short movements as in macOS; tracks, Stop and warnings change at once */
 @media(prefers-reduced-motion:no-preference){
   button:not(#stop){transition:background-color .12s,border-color .12s,color .12s}
