@@ -2,8 +2,7 @@
    scrolls, because the buttons of the window are over it. */
 .titlebar header{cursor:default;-webkit-user-select:none;user-select:none}
 .titlebar body>header{position:sticky;top:0;z-index:4}
-.titlebar.macos h1{margin-left:68px}
-.titlebar.macos main h1{margin-left:0}
+.titlebar.macos #connection{margin-left:74px}
 .titlebar.windows body>header{padding-right:158px}
 #windowButtons{position:fixed;z-index:9;top:0;right:0;display:flex}
 #windowButtons button{display:grid;place-items:center;width:46px;height:45px;min-height:0;margin:0;padding:0;border:0;border-radius:0;background:none;color:#dcdcdc;cursor:default}

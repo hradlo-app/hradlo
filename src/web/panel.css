@@ -38,11 +38,9 @@ button.only{flex:none;width:28px;padding:0}
 button,h2,#plan,:is(#roster,#list),.banner,.card .head{-webkit-user-select:none;user-select:none}
 :focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 header{display:flex;align-items:center;gap:8px;padding:6px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex:none;flex-wrap:wrap}
-h1{flex:none;font-size:14px;font-weight:600;margin:0 4px 0 0;color:var(--heading);display:flex;align-items:center;gap:7px}
-h1 img{width:24px;height:24px}
 #connection{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
-/* a narrow window: the name, the connection and Stop, the other buttons under them */
-@media(max-width:780px){h1{order:-4}#connection{order:-3}#stop{order:-2}header::after{content:"";order:-1;flex-basis:100%;margin-bottom:-8px}}
+/* a narrow window: the connection and Stop, the other buttons under them */
+@media(max-width:780px){#connection{order:-3}#stop{order:-2}header::after{content:"";order:-1;flex-basis:100%;margin-bottom:-8px}}
 .led{display:inline-block;width:9px;height:9px;border-radius:50%;border:1.5px solid #888;flex:none;vertical-align:-1px}
 .led.green{border-color:#2fa84a;background:#2fa84a}.led.red{border-color:var(--occupied);background:var(--occupied)}
 .led.warn{border-color:var(--caution);background:var(--caution)}.led.lit{border-color:#fff;background:#fff}.led.idle{border-color:var(--muted);background:var(--muted)}
