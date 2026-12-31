@@ -33,6 +33,9 @@ const START_PAGE: &str = include_str!("web/start.html");
 const START_STYLE: &str = include_str!("web/start.css");
 const START_SCRIPT: &str = include_str!("web/start.js");
 const INTRO: &str = include_str!("web/intro.js");
+/// Lets the user move the window by the top of its pages.
+#[cfg(target_os = "macos")]
+const TITLE_BAR: &str = include_str!("web/titlebar.js");
 const START_PICTURE: &str = include_str!("web/start.svg");
 
 enum AppEvent {
@@ -59,6 +62,9 @@ enum AppEvent {
     Board,
     /// A link of the window "About Hradlo", see `about::link`.
     Open(String),
+    /// The page is the title bar too: "drag", "zoom" or "state", see `src/web/titlebar.js`.
+    #[cfg(target_os = "macos")]
+    Bar(String),
     /// Stop the trains and go back to the start screen.
     Leave,
     /// Open the panel of another Hradlo in a browser: "host:port".
@@ -147,7 +153,7 @@ enum Shape {
 /// How big the window was when the program ended, for the next start.
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Placement {
-    /// In logical points, without the title bar. A maximized window keeps the size to which
+    /// In logical points, without the title bar of the system. A maximized window keeps the size to which
     /// it returns.
     size: (u32, u32),
     shape: Shape,
@@ -522,6 +528,8 @@ fn message_of_page(text: String) -> AppEvent {
         Some(("learned", s)) => AppEvent::Learned(s.into()),
         Some(("sounds", s)) => AppEvent::Sounds(s == "on"),
         Some(("open", name)) => AppEvent::Open(name.into()),
+        #[cfg(target_os = "macos")]
+        Some(("bar", what)) => AppEvent::Bar(what.into()),
         Some(("other", address)) => AppEvent::Other(address.into()),
         _ => AppEvent::Selected(text),
     }
@@ -553,7 +561,7 @@ pub fn start(
         (size.width, size.height)
     });
     let mut placement = last.unwrap_or(Placement::FIRST).fitted(screen);
-    let window = window_builder()
+    let window = without_title_bar(window_builder())
         .with_title("Hradlo")
         .with_inner_size(LogicalSize::new(placement.size.0, placement.size.1))
         .with_min_inner_size(LogicalSize::new(MIN_WINDOW.0, MIN_WINDOW.1))
@@ -607,6 +615,14 @@ pub fn start(
             let _ = ipc.send_event(message_of_page(r.into_body()));
         })
         .with_initialization_script("window.hasBoard = true;");
+    #[cfg(target_os = "macos")]
+    let builder = {
+        use wry::WebViewBuilderExtDarwin;
+        // the page covers the view of the window that would keep the buttons in their place
+        builder
+            .with_initialization_script(TITLE_BAR)
+            .with_traffic_light_inset(BUTTONS_AT)
+    };
     let web = build_view(builder, &window)?;
     let mut panel_url = String::new();
     let mut board: Option<(wry::WebView, Window)> = None;
@@ -668,7 +684,19 @@ pub fn start(
             Event::WindowEvent {
                 event: WindowEvent::Resized(_),
                 ..
-            } => resized = Instant::now(),
+            } => {
+                resized = Instant::now();
+                #[cfg(target_os = "macos")]
+                show_bar(&web, &window);
+            }
+            #[cfg(target_os = "macos")]
+            Event::UserEvent(AppEvent::Bar(what)) => match what.as_str() {
+                "drag" => {
+                    let _ = window.drag_window();
+                }
+                "zoom" => window.set_maximized(!window.is_maximized()),
+                _ => show_bar(&web, &window),
+            },
             Event::UserEvent(AppEvent::Language(l)) => {
                 lang::choose(l);
             }
@@ -979,6 +1007,33 @@ fn window_builder() -> WindowBuilder {
     builder
 }
 
+/// Where the buttons of the window are, in the middle of the header of the panel.
+#[cfg(target_os = "macos")]
+const BUTTONS_AT: tao::dpi::LogicalPosition<f64> = tao::dpi::LogicalPosition::new(14.0, 24.0);
+
+/// On macOS the header of the panel is the title bar too, the buttons of the window are in it.
+/// The other systems keep their own bar.
+fn without_title_bar(builder: WindowBuilder) -> WindowBuilder {
+    #[cfg(target_os = "macos")]
+    {
+        use tao::platform::macos::WindowBuilderExtMacOS;
+        builder
+            .with_titlebar_transparent(true)
+            .with_title_hidden(true)
+            .with_fullsize_content_view(true)
+            .with_traffic_light_inset(BUTTONS_AT)
+    }
+    #[cfg(not(target_os = "macos"))]
+    builder
+}
+
+/// In full screen there are no buttons, so the page needs no room for them.
+#[cfg(target_os = "macos")]
+fn show_bar(web: &wry::WebView, window: &Window) {
+    let full = window.fullscreen().is_some();
+    let _ = web.evaluate_script(&format!("window.showTitleBar && showTitleBar({})", !full));
+}
+
 fn board_title() -> &'static str {
     pick("Departures", "Odjezdy", "Abfahrt")
 }
@@ -1066,6 +1121,8 @@ mod tests {
         assert!(matches!(m("sizes 1-2-3"), AppEvent::Sizes(s) if s == "1-2-3"));
         assert!(matches!(m("other pc:8080"), AppEvent::Other(s) if s == "pc:8080"));
         assert!(matches!(m("open website"), AppEvent::Open(s) if s == "website"));
+        #[cfg(target_os = "macos")]
+        assert!(matches!(m("bar drag"), AppEvent::Bar(s) if s == "drag"));
         // everything else is the choice of a mode
         assert!(matches!(m("simulator"), AppEvent::Selected(s) if s == "simulator"));
         assert!(matches!(m("control lbserver x"), AppEvent::Selected(_)));
