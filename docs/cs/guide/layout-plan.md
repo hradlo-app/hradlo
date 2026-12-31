@@ -243,6 +243,10 @@ Tlačítka pro přidání lokomotivy a programování dekodéru jsou nad sezname
 Velikost části pod plánkem změníte tažením za mezeru nad ní nebo vedle ní. Stejně změníte šířku
 formulářů vedle plánku. Obvyklou velikost vrátí dvojklik na mezeru. Hradlo si velikosti pamatuje.
 
+V malém okně nebo na malé obrazovce jsou všechny záložky v jedné řadě. Hradlo pak pod plánkem ukazuje
+jen vybranou část. Šipka na konci řady tuto část skryje a plánek se zvětší. Znovu ji ukáže kliknutí
+na šipku nebo na záložku. Šipku má i větší dotyková obrazovka.
+
 Řádek dole ukazuje poslední hlášení. Kliknutím na něj otevřete všechna hlášení vedle ovladačů. Dokud
 má vlak poruchu, jeho jméno v tomto řádku zůstává.
 

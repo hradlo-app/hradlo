@@ -513,10 +513,8 @@ function makeCard(l) {
   const all = $("#cards");
   all.append(k.el);
   // the one just asked for is shown, also when there are more of them than fit in
-  // and on a small screen the page itself has to move to it
   if (wanted === a) {
-    wanted = null; showTab("cards"); all.scrollLeft = k.el.offsetLeft - all.offsetLeft;
-    requestAnimationFrame(() => $(".throttles").scrollIntoView({block:"nearest", behavior:"smooth"}));
+    wanted = null; showTab("cards"); showPart("throttles"); all.scrollLeft = k.el.offsetLeft - all.offsetLeft;
   }
   return cards[a] = k;
 }

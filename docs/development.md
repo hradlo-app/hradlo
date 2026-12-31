@@ -124,6 +124,7 @@ If a sensor changes 10 times or more in one minute, Hradlo reports that it flick
 | `src/web/decoders.js`, `src/web/definitions.js` | settings of decoders; pages of their models |
 | `src/web/zoom.js` | zoom of the plan |
 | `src/web/sizes.js` | dragging of the gaps between the parts under the plan |
+| `src/web/compact.js` | layout for small windows and touch screens: one row of tabs, hiding of the part under the plan |
 | `src/simulator.rs` | simulated command station, decoders and trains running on the tracks of the plan |
 | `src/sim_modules.rs` | simulated modules for switches and signals on the programming track |
 | `src/overview.rs` | terminal output |

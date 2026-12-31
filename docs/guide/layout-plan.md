@@ -249,6 +249,10 @@ To change the size of a part below the plan, drag the gap above it or next to it
 you can change the width of the forms next to the plan. To get the usual size again, double-click
 the gap. Hradlo remembers the sizes.
 
+In a small window or on a small screen, all tabs are in one row. Hradlo then shows only the selected
+part below the plan. The arrow at the end of the row hides this part, and the plan becomes larger. To
+show it again, click the arrow or a tab. A larger touch screen also has this arrow.
+
 The line at the bottom shows the last notice. To see all notices next to the throttles, click this
 line. While a train has a fault, its name stays in this line.
 

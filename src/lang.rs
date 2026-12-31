@@ -224,6 +224,7 @@ mod tests {
             ("wagons.js", include_str!("web/wagons.js")),
             ("sounds.js", include_str!("web/sounds.js")),
             ("sizes.js", include_str!("web/sizes.js")),
+            ("compact.js", include_str!("web/compact.js")),
             ("ride.js", include_str!("web/ride.js")),
             ("editor.js", include_str!("web/editor.js")),
             ("trains.js", include_str!("web/trains.js")),

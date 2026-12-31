@@ -265,6 +265,11 @@ Ziehen Sie an der Lücke über oder neben einem Teil unter dem Gleisplan, um sei
 Ebenso ändern Sie die Breite der Formulare neben dem Gleisplan. Ein Doppelklick auf die Lücke stellt
 die übliche Größe wieder her. Hradlo merkt sich die Größen.
 
+In einem kleinen Fenster oder auf einem kleinen Bildschirm stehen alle Registerkarten in einer Zeile.
+Hradlo zeigt dann unter dem Gleisplan nur den gewählten Teil. Der Pfeil am Ende der Zeile blendet
+diesen Teil aus, und der Gleisplan wird größer. Ein Klick auf den Pfeil oder eine Registerkarte
+zeigt den Teil wieder. Auch ein größerer Touchscreen hat diesen Pfeil.
+
 Die Zeile ganz unten zeigt die letzte Meldung. Klicken Sie auf diese Zeile, um alle Meldungen neben
 den Fahrreglern zu sehen. Solange ein Zug eine Störung hat, bleibt sein Name in dieser Zeile.
 

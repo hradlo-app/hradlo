@@ -35,6 +35,7 @@ function goTo(chapter, step = null) {
   before = s && s.done ? valueOf(s) : null;
   rememberGuide(); renderGuide();
   // on a small screen the control may be under the guide or outside the window
+  if (s && s.at) reveal(elementAt(s.at[0]));
   const e = (s && s.at || []).map(elementAt).find(e => e && e.getClientRects().length);
   if (e && !boxOf(e) && !document.querySelector("dialog[open]")) e.scrollIntoView({block:"center"});
 }
@@ -49,6 +50,7 @@ function openGuide(open) {
   guideOpen = open; guideKey = null;
   document.body.classList.toggle("guided", open);
   guide.hidden = !open;
+  fitLayout();
   if (!open) { pointer.hidden = true; command("guide 0", true); }
   rememberGuide(); renderGuide(); showView();
 }
