@@ -144,7 +144,7 @@ async function make(lang) {
   }
   if (wanted('board')) {
     await open(); await row(3, 'toggle'); await row(4, 'toggle'); await row(5, 'toggle'); await row(8, 'toggle'); await wait(1500);
-    await page.setViewportSize({width:1000, height:520}); await page.goto(URL_ + 'board'); await wait(2500); await shot('board'); await close();
+    await page.setViewportSize({width:1000, height:520}); await page.goto(URL_ + 'board'); await page.addStyleTag({content:'*{animation:none!important}'}); await wait(2500); await shot('board'); await close();
   }
   await browser.close();
 }
