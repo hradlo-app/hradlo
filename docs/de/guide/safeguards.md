@@ -4,6 +4,8 @@ In diesen Fällen hält Hradlo die Züge an, die Sie von der Bedienoberfläche s
 
 - Das Fenster und alle offenen Seiten antworten 6 s lang nicht. Die Abfahrtstafel zählt nicht als
   offene Seite.
+- Die Seite, von der Sie einen Zug steuern, antwortet 6 s lang nicht. Hradlo hält dann nur diesen Zug
+  an. Das geschieht zum Beispiel, wenn das Gerät in den Ruhezustand geht.
 - Die Verbindung zur Zentrale kommt nach einer Unterbrechung zurück.
 - Sie beenden Hradlo.
 - Hradlo selbst versagt. Es sendet dann vor seinem Ende allen Zügen einen Befehl zum Anhalten.

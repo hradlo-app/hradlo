@@ -720,7 +720,8 @@ fn panel(
                 controller.handle_event(t, Instant::now(), &u);
                 received = events.try_recv().ok();
             }
-            while let Ok((p, stops, reply)) = commands.try_recv() {
+            while let Ok(s) = commands.try_recv() {
+                let (p, stops, reply) = (s.request, s.stops, s.reply);
                 let now = Instant::now();
                 let asked = asked_by_user(&p);
                 if let Some(asked) = &asked {
@@ -763,7 +764,7 @@ fn panel(
                         })
                     }
                     Request::Command(p) => {
-                        let result = controller.command(now, &p);
+                        let result = controller.command_from(now, s.page.as_deref(), &p);
                         // the simulator has more locomotives than home tracks
                         let words: Vec<&str> = p.split_whitespace().collect();
                         if let (true, Ok(()), ["train", a, "1"]) =

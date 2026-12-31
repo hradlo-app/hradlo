@@ -7,8 +7,11 @@ const dragging = {};
 /// The demo on the website has only the simulator (demo/demo.js)
 const isDemo = !!window.hradloDemo;
 
+/// The name of this page: a train driven from here stops when the page no longer responds. It stays the same after a reload
+const pageName = sessionStorage.getItem("page") || Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join("");
+sessionStorage.setItem("page", pageName);
 /// For requests that may start a train: the program refuses them if Stop came before them
-const drivingHeaders = () => ({"X-Hradlo-Panel":"1", ...(state ? {"X-Hradlo-Stops":state.stops} : {})});
+const drivingHeaders = () => ({"X-Hradlo-Panel":"1", "X-Hradlo-Page":pageName, ...(state ? {"X-Hradlo-Stops":state.stops} : {})});
 async function command(p, quiet) {
   try {
     const o = await fetch("/command", {method:"POST", headers:drivingHeaders(), body:p});

@@ -4,6 +4,8 @@ Vlaky, které řídíte z panelu, zastaví Hradlo v těchto případech:
 
 - Okno ani žádná otevřená stránka 6 s neodpovídá. Odjezdová tabule se jako otevřená stránka
   nepočítá.
+- Stránka, ze které řídíte vlak, 6 s neodpovídá. Hradlo pak zastaví jen tento vlak. Stane se to
+  třeba tehdy, když se zařízení uspí.
 - Spojení s centrálou se po ztrátě obnoví.
 - Ukončíte Hradlo.
 - Selže samotné Hradlo. Před koncem pak pošle všem vlakům povel k zastavení.

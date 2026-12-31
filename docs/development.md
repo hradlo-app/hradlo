@@ -114,6 +114,7 @@ If a sensor changes 10 times or more in one minute, Hradlo reports that it flick
 | `src/turntables.rs`, `src/controller/turntables.rs`, `src/web/turntables.js` | turntables and traversers: in the plan, moving the bridge, on the panel and in the editor |
 | `src/web/arrows.js` | arrows beside a line with the direction of the set route |
 | `src/controller/whereabouts.rs` | where locomotives driven by hand are, only for their names on the plan |
+| `src/controller/drivers.rs` | which open page drives a train by hand, and stopping the train when that page does not respond |
 | `src/controller/peers.rs` | search for another Hradlo at the same command station; the second one only shows how to open the panel of the first one |
 | `src/web/panels.js` | tabs above the plan with its parts |
 | `src/web/legend.js` | legend beside the plan, its samples are drawn by the styles of the plan |

@@ -4,6 +4,8 @@ Hradlo stops the trains that you drive from the panel in these cases:
 
 - The window and all open pages do not respond for 6 s. The departure board does not count as an
   open page.
+- The page from which you drive a train does not respond for 6 s. Hradlo then stops only this train.
+  This occurs, for example, if the device goes to sleep.
 - The connection to the command station comes back after a loss.
 - You close Hradlo.
 - Hradlo itself fails. It then sends a stop command to all trains before it ends.

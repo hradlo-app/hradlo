@@ -26,6 +26,7 @@ pub mod clock;
 mod coupling;
 mod delivery;
 mod detectors;
+mod drivers;
 mod feedback;
 mod interlocking;
 mod journeys;
@@ -142,6 +143,7 @@ pub struct Controller {
     rolling: Vec<rolling::Rolling>,
     peers: peers::Peers,
     panel: Instant,
+    drivers: drivers::Drivers,
     /// How many times everything was stopped on request, see `stopped_since`.
     stops: u64,
     notices: VecDeque<(u64, u128, String)>,
@@ -260,6 +262,7 @@ impl Controller {
             rolling: vec![],
             peers: peers::Peers::new(),
             panel: now,
+            drivers: BTreeMap::new(),
             stops: 0,
             notices: VecDeque::new(),
             last_notice: 0,
@@ -835,6 +838,7 @@ impl Controller {
         if !self.state.connected {
             return;
         }
+        self.watch_drivers(now);
         for (sensor, lasts) in self.state.settle(self.wall_at(now)) {
             // the time to release a route runs since the train has really left
             self.note_sensor(now.checked_sub(lasts).unwrap_or(now), sensor, false);

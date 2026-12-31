@@ -102,9 +102,23 @@ pub enum Request {
     Program(String),
 }
 
-/// A request from the panel, how many stops the page knew about when it sent something that
-/// must not come after a later one (`Controller::stopped_since`), and where to send the result.
-pub type Submission = (Request, Option<u64>, Sender<Result<String, String>>);
+/// A request from the panel.
+pub struct Submission {
+    pub request: Request,
+    /// How many stops the page knew about when it sent something that must not come after
+    /// a later one (`Controller::stopped_since`).
+    pub stops: Option<u64>,
+    /// Which open page sent it (`Controller::command_from`).
+    pub page: Option<String>,
+    /// Where to send the result.
+    pub reply: Sender<Result<String, String>>,
+}
+
+/// The page makes its name up itself, so anything else than a short word is ignored.
+fn page_name(h: &str) -> Option<String> {
+    let fits = (1..=32).contains(&h.len()) && h.bytes().all(|b| b.is_ascii_alphanumeric());
+    fits.then(|| h.to_string())
+}
 
 /// Open connections by the address of the device.
 #[derive(Default)]
@@ -360,7 +374,7 @@ fn serve(
     let mut words = first.split_whitespace();
     let (method, path) = (words.next().unwrap_or(""), words.next().unwrap_or(""));
     let (mut host, mut origin, mut marked, mut length) = (String::new(), None, false, 0usize);
-    let (mut key, mut stops) = (String::new(), None);
+    let (mut key, mut stops, mut page) = (String::new(), None, None);
     loop {
         let mut r = String::new();
         if (&mut reader).take(8 * 1024).read_line(&mut r)? == 0 {
@@ -379,6 +393,7 @@ fn serve(
             "origin" => origin = Some(h.to_string()),
             "x-hradlo-panel" => marked = true,
             "x-hradlo-stops" => stops = h.parse().ok(),
+            "x-hradlo-page" => page = page_name(h),
             "cookie" => {
                 let mut all = h.split(';').filter_map(|c| c.trim().split_once('='));
                 if let Some((_, k)) = all.find(|(name, _)| *name == COOKIE) {
@@ -622,8 +637,8 @@ fn serve(
                     Err(e) => respond(&mut s, "409 Conflict", text, &e),
                 };
             }
-            let (tx, rx) = channel();
-            let p = if let Some(address) = picture {
+            let (reply, rx) = channel();
+            let request = if let Some(address) = picture {
                 Request::Picture(address, body)
             } else {
                 let body = String::from_utf8_lossy(&body).into_owned();
@@ -637,7 +652,12 @@ fn serve(
                     None => Request::Command(body),
                 }
             };
-            let _ = commands.send((p, stops, tx));
+            let _ = commands.send(Submission {
+                request,
+                stops,
+                page,
+                reply,
+            });
             match rx.recv_timeout(Duration::from_secs(3)) {
                 Ok(Ok(answer)) => respond(&mut s, "200 OK", text, &answer),
                 Ok(Err(e)) => respond(&mut s, "409 Conflict", text, &e),
@@ -809,8 +829,8 @@ mod tests {
         .unwrap();
         let (tx, rx) = channel::<Submission>();
         thread::spawn(move || {
-            for (_, _, reply) in rx {
-                let _ = reply.send(Ok("done".into()));
+            for s in rx {
+                let _ = s.reply.send(Ok("done".into()));
             }
         });
         thread::scope(|t| {

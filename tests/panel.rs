@@ -158,6 +158,24 @@ fn driving_and_lost_panel() {
     p.wait_for("\"32\":[true,true", 15, false);
 }
 
+/// The panel on the computer stays open, the device that drives the train falls asleep.
+#[test]
+fn train_stops_when_its_device_is_gone() {
+    let p = Program::new(&["--simulator"]);
+    p.wait_for("\"5\":[true", 5, true);
+    p.ok("acquire 11");
+    p.wait_for("\"owned\":true", 5, true);
+    let h = &p.1;
+    let head = format!(
+        "POST /command HTTP/1.1\r\nHost: {h}\r\nX-Hradlo-Panel: 1\r\nX-Hradlo-Page: a1\r\n"
+    );
+    let o = p.request(&head, "speed 11 20");
+    assert!(o.starts_with("HTTP/1.1 200"), "{o}");
+    p.wait_for("\"address\":11,\"speed\":20", 3, true);
+    p.wait_for("the panel that drove it does not respond", 10, true);
+    p.wait_for("\"address\":11,\"speed\":0", 2, true);
+}
+
 /// Every command has a connection of its own, so an older one may come after Stop.
 #[test]
 fn late_command_does_not_undo_stop() {
