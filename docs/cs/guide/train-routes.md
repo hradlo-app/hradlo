@@ -39,13 +39,14 @@ ji vyprázdní i při vypnutí napájení nebo ztrátě spojení.
 Všechny možné cesty najde Hradlo v plánu, nemusíte je zadávat. V tabulce je vidíte a můžete zakázat
 ty, které nechcete:
 
-1. Klikněte na tři tečky („Více“) a pak na „Jízdní cesty“.
-2. Klikněte na název cíle. Hradlo ukáže cestu na plánku.
-3. Zrušte zaškrtnutí u cesty, která se nemá používat.
-4. Klikněte na „Uložit“.
+1. Klikněte na tři tečky („Více“) a pak na „Upravit plán“.
+2. Klikněte na „Jízdní cesty“.
+3. Klikněte na název cíle. Hradlo ukáže cestu na plánku.
+4. Zrušte zaškrtnutí u cesty, která se nemá používat.
+5. Klikněte na „Uložit plán“.
 
-Zakázanou cestu Hradlo nepostaví, ani automatickým vlakům. Tabulku uložíte, jen když není postavená
-žádná cesta a žádný vlak není v automatickém provozu.
+Zakázanou cestu Hradlo nepostaví, ani automatickým vlakům. Tabulka ukazuje i cesty přes
+právě nakreslené koleje. Plán uložíte, jen když není postavená žádná cesta a žádný vlak není v automatickém provozu.
 
 Když chcete schválit každou cestu, zaškrtněte „Používat jen schválené cesty“. Cesta, která přibude po
 změně plánu, pak čeká na vaše schválení. Upozorní na ni „Kontrola plánu“.

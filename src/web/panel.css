@@ -328,16 +328,14 @@ body.legended:not(.editing) .workspace{grid-template-columns:minmax(0,1fr) 250px
 #legend .top{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;padding:4px 8px 4px 12px;background:var(--panel);border-bottom:1px solid var(--line)}#legend .only{border-color:transparent;background:none}#legend .only:hover{background:var(--hover)}
 #legend h3{margin:0;padding:10px 12px 4px;font-size:13px;font-weight:600;color:var(--heading)}#legend ul{margin:0;padding:0 12px 6px;list-style:none}
 #legend li{display:grid;grid-template-columns:66px minmax(0,1fr);gap:10px;align-items:center;padding:2px 0}
-/* train routes: a wider column in the same place; the chosen route is cyan on the plan */
-body.tabled:not(.editing) .workspace{grid-template-columns:minmax(0,1fr) 310px}.tabled:not(.editing) #routebar{max-width:calc(100% - 334px)}
-#routeTable{grid-column:2;grid-row:1;display:flex;flex-direction:column;overflow:auto;background:var(--panel);border-left:1px solid var(--edge)}.editing #routeTable{display:none}#routeTable>*{flex:none}
+/* train routes: in the editor in the place of its form; the chosen route is cyan on the plan */
+#routeTable{grid-column:2;grid-row:1;display:flex;flex-direction:column;overflow:auto;background:var(--panel);border-left:1px solid var(--edge)}#routeTable[hidden]{display:none}#routeTable>*{flex:none}
 #routeTable .top{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;padding:4px 8px 4px 12px;background:var(--panel);border-bottom:1px solid var(--line)}#routeTable .only{border-color:transparent;background:none}#routeTable .only:hover{background:var(--hover)}
 #routeTable .choices{display:grid;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line)}#routeTable p{margin:0;color:var(--muted)}#routeTable .empty{padding:10px 12px}#routeTable .count{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
 #routeTable .check{display:flex;align-items:center;gap:8px;min-height:24px}#routeTable input[type=checkbox]{flex:none;margin:0}
 #routeTable h3{margin:0;padding:8px 12px 2px;font-size:13px;font-weight:600;color:var(--heading)}#routeTable ul{margin:0;padding:0 0 4px;list-style:none}
 #routeTable li{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;padding-left:28px}#routeTable .conditions{flex-basis:100%;padding:0 12px 8px 21px}#routeTable .conditions div{display:flex;align-items:center;justify-content:space-between;gap:8px}#routeTable .conditions select{width:100%}#routeTable li.shown{background:var(--row)}
 #routeTable li>button{flex:1;display:flex;flex-wrap:wrap;gap:0 8px;min-width:0;padding:4px 12px 4px 0;border:0;background:none;text-align:left}#routeTable li>button:hover{color:var(--pointed)}#routeTable li small{flex-basis:100%;color:var(--muted)}#routeTable li em{font-style:normal;color:var(--caution)}
-#routeTable .actions{position:sticky;bottom:0;margin-top:auto;display:flex;justify-content:flex-end;gap:8px;padding:8px 12px;background:var(--panel);border-top:1px solid var(--line)}
 .routepreview path{fill:none;stroke:var(--select);stroke-width:5;stroke-linejoin:round}
 .sample{display:block;background:var(--plan);border-radius:3px;pointer-events:none}
 #panels #showLegend{margin-left:auto}#panels #showLegend[aria-expanded=true]{color:var(--text)}
@@ -439,8 +437,8 @@ input[type=range]{touch-action:pan-y}
 .compact .bottom[data-part=throttles] :is(#trains,#list,#running,.bar>.buttons),.compact .bottom[data-part=locos] :is(#cards,#departures,#stations),.compact.notices .bottom :is(#trains,#list,#running,.bar>.buttons,#cards,#departures,#stations){display:none}
 .compact .bottom[data-part=throttles] .locos [role=tab],.compact .bottom[data-part=locos] .throttles [role=tab],.compact.notices .bottom :is(.locos,.throttles) [role=tab]{color:var(--muted)}.compact .bottom[data-part=throttles] .locos [role=tab]::after,.compact .bottom[data-part=locos] .throttles [role=tab]::after,.compact.notices .bottom :is(.locos,.throttles) [role=tab]::after{transform:scaleX(0)}
 .compact .side{grid-area:4/1/auto/-1}.compact.notices .side{grid-area:2/1/-1/-1}
-.compact body.legended:not(.editing) .workspace{grid-template-columns:minmax(0,1fr) min(250px,55%)}.compact body.tabled:not(.editing) .workspace{grid-template-columns:minmax(0,1fr) min(310px,60%)}
-@media(orientation:portrait){.compact .editing .workspace{grid-template:minmax(0,1fr) minmax(0,45%)/minmax(0,1fr)}.compact #size-form{display:none}.compact #properties{border-left:0;border-top:1px solid var(--edge)}}
+.compact body.legended:not(.editing) .workspace{grid-template-columns:minmax(0,1fr) min(250px,55%)}
+@media(orientation:portrait){.compact .editing .workspace{grid-template:minmax(0,1fr) minmax(0,45%)/minmax(0,1fr)}.compact #size-form{display:none}.compact :is(#properties,#routeTable){border-left:0;border-top:1px solid var(--edge)}.compact #routeTable{grid-column:1;grid-row:2}}
 /* decoder */
 #decoder form{display:flex;flex-direction:column;gap:10px}
 #decoder form>*{flex:none}

@@ -17,6 +17,7 @@ use crate::catalogue::Catalogue;
 use crate::mistakes::mistakes;
 use crate::pictures::{self, Pictures};
 use crate::plan::Plan;
+use crate::route_table;
 
 pub const ICON: &str = include_str!("../tools/icon.svg");
 const PAGE: &str = include_str!("web/panel.html");
@@ -60,8 +61,9 @@ const CHAPTERS: &str = include_str!("web/chapters.js");
 const BOARD: &str = include_str!("web/board.html");
 pub const LANG: &str = include_str!("web/lang.js");
 /// Where the panel posts its requests, besides plans to be saved.
-const REQUESTS: [&str; 7] = [
+const REQUESTS: [&str; 8] = [
     "/mistakes",
+    "/routes",
     "/command",
     "/measure",
     "/check",
@@ -642,15 +644,15 @@ fn serve(
             }
             let mut body = vec![0; length];
             reader.read_exact(&mut body)?;
-            if c == "/mistakes" {
+            if c == "/mistakes" || c == "/routes" {
                 // a plan that is just being edited: nothing is changed or stored
                 let plan = Plan::from_json(&String::from_utf8_lossy(&body));
-                let found = plan.map(|p| mistakes(&p.with_track_ends()));
+                let found = plan.map(Plan::with_track_ends).map(|p| match c {
+                    "/routes" => route_table::published(&p),
+                    _ => serde_json::to_string(&mistakes(&p)).expect("mistakes are plain data"),
+                });
                 return match found {
-                    Ok(m) => {
-                        let m = serde_json::to_string(&m).expect("mistakes are plain data");
-                        respond(&mut s, "200 OK", "application/json", &m)
-                    }
+                    Ok(json) => respond(&mut s, "200 OK", "application/json", &json),
                     Err(e) => respond(&mut s, "409 Conflict", text, &e),
                 };
             }

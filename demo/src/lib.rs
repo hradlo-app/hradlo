@@ -11,6 +11,7 @@ use hradlo::lang::{self, pick, Language};
 use hradlo::lbserver::Event;
 use hradlo::mistakes::mistakes;
 use hradlo::plan::Plan;
+use hradlo::route_table::published;
 use hradlo::simulator::World;
 use hradlo::{about, profiles, web};
 
@@ -120,6 +121,7 @@ impl Demo {
                 let found = mistakes(&p.with_track_ends());
                 serde_json::to_string(&found).expect("mistakes are plain data")
             }),
+            "/routes" => Plan::from_json(body).map(|p| published(&p.with_track_ends())),
             _ => match path.split('/').collect::<Vec<_>>()[..] {
                 ["", "plan", version] => self.set_plan(version, body).map(|()| String::new()),
                 ["", "picture", address] => {

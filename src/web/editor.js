@@ -206,7 +206,7 @@ class Editor {
     this.p.signals = drawnSignals(this.p);
     this.undoStack = []; this.redoStack = [];
     this.tool = "select"; this.sel = this.group = null; this.drawing = null; this.learning = null;
-    this.mistakes = []; this.checked = null; this.at = null;
+    this.mistakes = []; this.checked = null; this.at = null; this.table = false;
     this.view = bounds(this.p, 90);
     document.body.classList.add("editing");
     $("#tools").hidden = $("#properties").hidden = false;
@@ -224,6 +224,7 @@ class Editor {
       n("select", say("Select and move", "Vybrat a posunout", "Auswählen und verschieben")), this.buttons.area = iconButton("area", say("Select more things (Shift and drag)", "Vybrat více položek (Shift a tažení)", "Mehreres auswählen (Umschalt und Ziehen)"), () => this.setTool("area")), n("track", say("+ Track", "+ Kolej", "+ Gleis")), n("switch", say("+ Switch", "+ Výhybka", "+ Weiche")), n("signal", say("+ Signal", "+ Návěstidlo", "+ Signal")), n("distant", say("+ Distant signal", "+ Předvěst", "+ Vorsignal")), n("turntable", say("+ Turntable", "+ Točna", "+ Drehscheibe")), n("structure", say("+ Platform", "+ Nástupiště", "+ Bahnsteig")), n("arrow", say("+ Arrow", "+ Šipka", "+ Pfeil")), n("crossing", say("+ Crossing", "+ Přejezd", "+ Bahnübergang")), n("label", say("+ Label", "+ Text", "+ Beschriftung")),
       arrow("undo", say("Undo", "Zpět", "Rückgängig"), "Z", () => this.step(this.undoStack, this.redoStack)), arrow("redo", say("Redo", "Znovu", "Wiederholen"), say("Shift+Z", "Shift+Z", "Umschalt+Z"), () => this.step(this.redoStack, this.undoStack)),
       html("span", {className:"spacer"}),
+      b("routes", say("Train routes", "Jízdní cesty", "Fahrstraßen"), () => this.showTable(!this.table)),
       b("check", say("Check of the plan", "Kontrola plánu", "Prüfung des Gleisplans"), () => { this.setTool("select"); this.at = this.sel = null; this.render(); }),
       b("discard", say("Discard changes", "Zahodit změny", "Änderungen verwerfen"), () => this.leave()), b("save", say("Save plan", "Uložit plán", "Gleisplan speichern"), () => this.save(), "primary"));
     this.render();
@@ -290,7 +291,7 @@ class Editor {
   }
   setTool(n) {
     this.finish();
-    this.tool = n; this.addTo = this.at = this.group = null;
+    this.tool = n; this.addTo = this.at = this.group = null; this.table = false;
     if (n !== "select") this.sel = null;
     this.render();
   }
@@ -309,7 +310,10 @@ class Editor {
     document.body.classList.remove("editing");
     $("#plan").classList.remove("drawing");
     $("#tools").hidden = $("#properties").hidden = true;
+    renderRouteTable();
   }
+  /// The table of routes instead of the form, until something on the plan is selected
+  showTable(open) { this.setTool("select"); this.table = open; this.render(); }
   async save() {
     await this.finish();
     const error = await savePlan(this.p);
@@ -326,7 +330,11 @@ class Editor {
   get selected() { return this.sel && this.p[this.sel.list][this.sel.i]; }
 
   // --- drawing
-  render() { if (this.sel || this.group && !this.group.size) this.group = null; this.grow(); this.drawCanvas(); this.showProperties(); if (state) refresh(); this.check(); }
+  render() {
+    if (this.sel || this.group && !this.group.size) this.group = null;
+    if (this.sel || this.group) this.table = false;
+    this.grow(); this.drawCanvas(); this.showProperties(); renderRouteTable(); if (state) refresh(); this.check();
+  }
   /// "Whole plan" has to show also what was drawn beside the plan
   grow() {
     const [x, y, w, h] = this.view, [px, py, pw, ph] = bounds(this.p, 90), left = Math.min(x, px), top = Math.min(y, py);
@@ -821,6 +829,7 @@ class Editor {
   }
   showProperties() {
     const f = $("#properties"), v = this.selected, d = [];
+    f.hidden = this.table; setPressed(this.buttons.routes, this.table);
     f.onsubmit = e => e.preventDefault();
     const heading = t => d.push(html("h3", {textContent:t}));
     const input = (...a) => { const [l, e] = field(...a); d.push(l); return e; };
@@ -1022,7 +1031,7 @@ class Editor {
 
 $("#edit").onclick = () => { editor = new Editor(); showView(); };
 addEventListener("keydown", e => {
-  if (!editor || e.target.closest("input,select")) return;
+  if (!editor || e.target.closest("input:not([type=checkbox]),select")) return;
   const m = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
   if (m && k === "z") { e.preventDefault(); e.shiftKey ? editor.step(editor.redoStack, editor.undoStack) : editor.step(editor.undoStack, editor.redoStack); }
   else if (m && k === "y") { e.preventDefault(); editor.step(editor.redoStack, editor.undoStack); }

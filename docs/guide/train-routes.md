@@ -42,13 +42,15 @@ queue. Hradlo also does this when the track power goes off or the connection is 
 Hradlo finds all possible routes in the plan. You do not have to enter them. In the table you see all
 of them, and you can refuse a route that you do not want:
 
-1. Click the three dots ("More") and then "Train routes".
-2. Click the name of a destination. Hradlo shows the route on the plan.
-3. Clear the box of a route that must not be used.
-4. Click "Save".
+1. Click the three dots ("More") and then "Edit plan".
+2. Click "Train routes".
+3. Click the name of a destination. Hradlo shows the route on the plan.
+4. Clear the box of a route that must not be used.
+5. Click "Save plan".
 
-Hradlo does not set a refused route, also not for automatic trains. You can save the table only when
-no route is set and no train is in automatic operation.
+Hradlo does not set a refused route, also not for automatic trains. The table also shows
+the routes over tracks that you drew just now. You can save the plan only when no route is set and no
+train is in automatic operation.
 
 If you want to approve each route, tick "Use only approved routes". A route that appears after a change
 of the plan then waits for your approval. "Check of the plan" tells you about it.

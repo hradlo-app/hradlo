@@ -274,6 +274,18 @@ pub fn mistakes(plan: &Plan, tracks: &Tracks) -> Vec<Mistake> {
     found
 }
 
+/// All routes of a plan that is just being edited, as JSON for the table.
+pub fn published(plan: &Plan) -> String {
+    let tracks = Tracks::new(plan);
+    // the page compares keys with those in the plan as texts, so their fields keep the same order
+    format!(
+        "{{\"routes\":{},\"refused\":{},\"keys\":{}}}",
+        serde_json::to_string(&tracks.routes).expect("plain data"),
+        serde_json::to_string(&tracks.refused).expect("plain data"),
+        serde_json::to_string(&tracks.keys(plan)).expect("plain data")
+    )
+}
+
 /// Why a route that the drawing allows can not be set.
 pub fn refusal() -> &'static str {
     pick(
@@ -286,6 +298,27 @@ pub fn refusal() -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The table in the editor gets all routes of a plan that is not stored, also the refused ones.
+    #[test]
+    fn routes_for_the_editor() {
+        let mut plan = Plan::test();
+        let tracks = Tracks::new(&plan);
+        let count = refuse(&mut plan, &tracks, |r| r.signal == 0);
+        let table: serde_json::Value = serde_json::from_str(&published(&plan)).unwrap();
+        let long = |v: &serde_json::Value| v.as_array().unwrap().len();
+        assert!(count > 0);
+        assert_eq!(long(&table["refused"]), count);
+        assert_eq!(long(&table["routes"]) + count, tracks.routes.len());
+        for (kind, list) in ["routes", "refused"].iter().enumerate() {
+            assert_eq!(long(&table["keys"][kind]), long(&table[*list]));
+        }
+        // the page finds a decision of the stored plan by the text of its key
+        let key = serde_json::to_string(&plan.route_table.decisions[0].route).unwrap();
+        let stored = serde_json::to_string(&plan).unwrap();
+        assert!(stored.contains(&key), "{key}");
+        assert!(published(&plan).contains(&key), "{key}");
+    }
 
     fn refuse(plan: &mut Plan, tracks: &Tracks, wanted: impl Fn(&Route) -> bool) -> usize {
         let chosen = tracks.routes.iter().filter(|r| wanted(r));

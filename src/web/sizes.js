@@ -2,7 +2,7 @@
 // The parts under the plan are resized by dragging the gaps between them. The sizes are the
 // height of all of them, the width of the throttles and of the notices; 0 = the usual one,
 // for the notices only one line under the others. The last one is the width of the form next
-// to the plan: a timetable, a journey and the editor of the plan.
+// to the plan: a timetable, a journey and the editor of the plan with its table of routes.
 // The list of locomotives has the rest.
 // Reading of the remembered sizes is in the head of the page.
 
@@ -15,11 +15,12 @@
     {handle:$("#size-bottom"), part:bottom, axis:"y", sign:-1, min:60, max:() => plan.offsetHeight + bottom.offsetHeight - PLAN},
     {handle:$("#size-left"), part:throttles, axis:"x", sign:-1, min:280, max:() => width(throttles)},
     {handle:$("#size-right"), part:right, axis:"x", sign:-1, min:200, max:() => width(right), usual:usualNotices},
-    {handle:$("#size-form"), part:$("#properties"), axis:"x", sign:-1, min:260, max:() => Math.floor(plan.offsetWidth * .6)},
+    {handle:$("#size-form"), get part() { return $("#routeTable").hidden ? $("#properties") : $("#routeTable"); }, axis:"x", sign:-1, min:260, max:() => Math.floor(plan.offsetWidth * .6)},
   ];
 
-  gaps.forEach(({handle, part, axis, sign, min, max, usual}, i) => {
-    const size = () => axis === "y" ? part.offsetHeight : part.offsetWidth;
+  gaps.forEach((gap, i) => {
+    const {handle, axis, sign, min, max, usual} = gap;
+    const size = () => axis === "y" ? gap.part.offsetHeight : gap.part.offsetWidth;
     const set = to => { sizes[i] = to && Math.round(Math.max(min, Math.min(max(), to))); applySizes(); };
     const position = e => axis === "y" ? e.clientY : e.clientX;
     let drag = null;

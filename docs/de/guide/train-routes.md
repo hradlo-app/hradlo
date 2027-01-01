@@ -41,13 +41,14 @@ Warteschlange. Hradlo leert sie auch, wenn die Gleisspannung ausgeht oder die Ve
 Hradlo findet alle möglichen Fahrstraßen im Gleisplan, Sie müssen sie nicht eingeben. In der Tabelle
 sehen Sie alle und können einzelne sperren:
 
-1. Klicken Sie auf die drei Punkte („Mehr“) und dann auf „Fahrstraßen“.
-2. Klicken Sie auf den Namen eines Ziels. Hradlo zeigt die Fahrstraße im Gleisplan.
-3. Entfernen Sie das Häkchen bei einer Fahrstraße, die nicht verwendet werden soll.
-4. Klicken Sie auf „Speichern“.
+1. Klicken Sie auf die drei Punkte („Mehr“) und dann auf „Gleisplan bearbeiten“.
+2. Klicken Sie auf „Fahrstraßen“.
+3. Klicken Sie auf den Namen eines Ziels. Hradlo zeigt die Fahrstraße im Gleisplan.
+4. Entfernen Sie das Häkchen bei einer Fahrstraße, die nicht verwendet werden soll.
+5. Klicken Sie auf „Gleisplan speichern“.
 
-Eine gesperrte Fahrstraße stellt Hradlo nicht ein, auch nicht für automatische Züge. Speichern können
-Sie die Tabelle nur, wenn keine Fahrstraße eingestellt und kein Zug im Automatikbetrieb ist.
+Eine gesperrte Fahrstraße stellt Hradlo nicht ein, auch nicht für automatische Züge. Die Tabelle
+zeigt auch Fahrstraßen über gerade gezeichnete Gleise. Speichern können Sie den Gleisplan nur, wenn keine Fahrstraße eingestellt und kein Zug im Automatikbetrieb ist.
 
 Wollen Sie jede Fahrstraße freigeben, haken Sie „Nur freigegebene Fahrstraßen verwenden“ an. Eine
 Fahrstraße, die nach einer Änderung des Gleisplans dazukommt, wartet dann auf Ihre Freigabe. Die
