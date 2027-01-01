@@ -36,7 +36,7 @@ const INTRO: &str = include_str!("web/intro.js");
 /// Lets the user move the window by the top of its pages; on Windows with the buttons of the window.
 const TITLE_BAR: &str = include_str!("web/titlebar.js");
 const TITLE_BAR_STYLE: &str = include_str!("web/titlebar.css");
-/// Keeps the menu of a web page with printing away from the windows.
+/// Keeps printing, "Back" and the menu of a web page away from the windows.
 const MENU: &str = include_str!("web/menu.js");
 /// Does the page of the panel stand for the title bar? Linux keeps the one of the system.
 const OWN_TITLE_BAR: bool = cfg!(any(target_os = "macos", windows));
@@ -593,15 +593,14 @@ pub fn start(
     let mut version = Version::Unknown;
     let mut installing: Option<JoinHandle<()>> = None;
     let ipc = proxy.clone();
+    // the panel, otherwise the start screen
+    let on_panel = Arc::new(AtomicBool::new(false));
+    let shown = on_panel.clone();
     let mut context = web_context();
     let builder = view_builder(&mut context)
         .with_background_color((0, 0, 0, 255))
         .with_background_throttling(BackgroundThrottlingPolicy::Disabled)
-        // Windows opens the start screen as a data address
-        .with_navigation_handler(|u| {
-            let start = u.starts_with("about:") || cfg!(windows) && u.starts_with("data:text/html");
-            start || is_panel(&u)
-        })
+        .with_navigation_handler(move |u| may_open(&u, shown.load(Ordering::SeqCst)))
         .with_html(if show_start {
             let page = start_page(&source, &version, problem.as_deref());
             // a problem must be seen at once
@@ -862,6 +861,7 @@ pub fn start(
                 }
             }
             Event::UserEvent(AppEvent::Running(url)) => {
+                on_panel.store(true, Ordering::SeqCst);
                 let address = source.address_of_panel(&url);
                 let _ = web.load_url(&address);
                 panel_url = url;
@@ -903,6 +903,7 @@ pub fn start(
                 from_cli = false;
                 board = None;
                 panel_url.clear();
+                on_panel.store(false, Ordering::SeqCst);
                 let _ = web.load_html(&start_page(&source, &version, None));
             }
             // the panel was already open, and its page is of no use any more
@@ -911,6 +912,7 @@ pub fn start(
                 from_cli = false;
                 board = None;
                 panel_url.clear();
+                on_panel.store(false, Ordering::SeqCst);
                 eprintln!("{}", tr!("error: {e}", "chyba: {e}", "Fehler: {e}"));
                 let _ = web.load_html(&start_page(&source, &version, Some(&e)));
             }
@@ -977,10 +979,17 @@ fn web_context() -> Option<WebContext> {
 }
 
 fn view_builder(context: &mut Option<WebContext>) -> WebViewBuilder<'_> {
-    match context {
+    let builder = match context {
         Some(c) => WebViewBuilder::new_with_web_context(c),
         None => WebViewBuilder::new(),
-    }
+    };
+    // F5 would throw unfinished work away, Alt and an arrow would leave the panel; copying and pasting stay
+    #[cfg(windows)]
+    let builder = {
+        use wry::WebViewBuilderExtWindows;
+        builder.with_browser_accelerator_keys(false)
+    };
+    builder
 }
 
 fn build_view(
@@ -1075,6 +1084,15 @@ fn is_panel(address: &str) -> bool {
     let rest = address.strip_prefix("http://127.0.0.1:");
     let port = rest.and_then(|r| r.split(['/', '?', '#']).next());
     port.is_some_and(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()))
+}
+
+/// While the panel is shown, nothing may bring the start screen back: trains would run without Stop.
+/// The start screen opens the panel only by `on_panel`. Windows opens it as a data address.
+fn may_open(address: &str, on_panel: bool) -> bool {
+    if on_panel {
+        return is_panel(address);
+    }
+    address.starts_with("about:") || cfg!(windows) && address.starts_with("data:text/html")
 }
 
 /// The page of another Hradlo. The address is given to a program of the system, so it may be
@@ -1177,6 +1195,14 @@ mod tests {
         ] {
             assert!(!is_panel(u), "{u}");
         }
+    }
+
+    #[test]
+    fn panel_stays_in_the_window() {
+        let (start, panel) = ("about:blank", "http://127.0.0.1:8050/#look=jop");
+        assert!(may_open(start, false) && !may_open(start, true));
+        assert!(may_open(panel, true) && !may_open(panel, false));
+        assert!(!may_open("data:text/html,x", true));
     }
 
     #[test]
