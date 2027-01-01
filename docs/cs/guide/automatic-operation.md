@@ -41,7 +41,7 @@ počítá od vjezdu do úseku. Vlak musí zastavit před výhybkou, proto první
 kdykoli za jízdy. Funkce můžete vybrat i v jízdním řádu. Hradlo je zapne jednou, při spuštění vlaku.
 
 Lokomotiva má funkce F0 až F28. Hradlo vždy ukazuje F0 až F8, všechny funkce s popiskem a všechny
-zapnuté funkce. Ostatní funkce ukáže tlačítko „F9–F28“. Popisky zadejte v nastavení lokomotivy.
+zapnuté funkce. Ostatní funkce ukáže tlačítko „Více“. Popisky zadejte v nastavení lokomotivy.
 
 LocoNet stav funkcí F9 až F28 nehlásí. Hradlo proto ukazuje poslední změnu od svého spuštění, ať ji
 poslalo samo nebo jiný ovladač. Když má funkce nad F8 popisek nebo je v jízdním řádu, verze 0.2.6 a
@@ -57,6 +57,9 @@ Jízdní řád vytvoříte klikáním na koleje, kde vlak zastavuje. Každá zas
 kolej má čas od vjezdu do zastavení. Když vlak zastavil moc brzy nebo pozdě, klikněte na „později“
 nebo „dřív“. Každé kliknutí změní tento čas o půl sekundy. Když vlak nemůže jízdní řád projet,
 Hradlo to hned ohlásí.
+
+Rychlosti a časy zastavení patří k [lokomotivě](locomotives.md#rychlosti-a-časy-zastavení). Když
+změníte čas zastavení v jízdním řádu, Hradlo ho změní u lokomotivy.
 
 Pro posun v jízdním řádu přidejte zastávku za výhybkami a nastavte jí čekání 0. Vlak tam změní směr.
 Když ho mění hned za výhybkou, musí být volný i úsek za touto zastávkou.
@@ -91,8 +94,8 @@ Vlak můžete poslat na kolej jednou, bez jízdního řádu:
   vratné smyčce a po ukončení. Když lokomotivou odjedete ručně, nastavení znovu zkontrolujte.
 - Když je to možné, trasa se obsazeným kolejím vyhne. Když na trase něco stojí, vlak čeká na
   začátku, dokud nemůže projet celou.
-- Když vlak zastavil moc brzy, klikněte na „Popojet“. Vlak se pak pohne o další půlsekundu. Hradlo
-  si tento čas pamatuje pro příští jízdu stejné lokomotivy na tuto kolej.
+- Když vlak zastavil moc brzy nebo pozdě, změňte při další jízdě „zastaví za“. Hradlo tento čas uloží
+  k lokomotivě.
 
 ![Posun: vlak zajede za výhybky a vrátí se na jinou kolej](../../images/cs/shunting.webp)
 

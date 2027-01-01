@@ -19,7 +19,10 @@ Druh a adresu centrály vyberte na úvodní obrazovce. Sloupec `--system` je pro
 
 **Na skutečném kolejišti jsme vyzkoušeli jen `loconet`.** Zkouška zahrnovala výhybky, návěstidla,
 vlaky, automatický provoz a jednu lokomotivu na programovací koleji. Ostatní systémy jsme zkoušeli
-jen s napodobeninami. Po připojení:
+jen s napodobeninami. Od uživatele víme, že `xpressnet` funguje s centrálou Lenz na malém zkušebním
+kolejišti se třemi úseky.
+
+Po připojení:
 
 1. Porovnejte úseky na panelu s kolejištěm.
 2. Vyzkoušejte jednu výhybku a jednu lokomotivu.

@@ -847,7 +847,7 @@ class Editor {
         }
         if (state.bridged) checkbox(say("Swap straight and diverging for all switches and signals", "Prohodit přímo a odbočku u všech výhybek a návěstidel", "Gerade und abzweigend für alle Weichen und Signale vertauschen"), this.p.swapped_outputs, x => this.p.swapped_outputs = x);
         d.push(html("button", {type:"button", className:"danger", textContent:say("Start with an empty plan", "Začít s prázdným plánem", "Mit leerem Gleisplan beginnen"),
-          onclick:() => { this.change(p => { p.sections = []; p.switches = []; p.labels = []; p.signals = []; p.trains = []; delete p.turntables; delete p.structures; delete p.arrows; delete p.distant_signals; delete p.rules; }); toast(say("The plan is empty. Get it back by the arrow Undo.", "Plán je prázdný. Vrátíte ho šipkou Zpět.", "Der Gleisplan ist leer. Zurück holen Sie ihn mit dem Pfeil Rückgängig.")); }}));
+          onclick:() => { this.change(p => { p.sections = []; p.switches = []; p.labels = []; p.signals = []; p.trains = []; for (const l of p.locomotives) if (l.drive) delete l.drive.stops; delete p.turntables; delete p.structures; delete p.arrows; delete p.distant_signals; delete p.rules; }); toast(say("The plan is empty. Get it back by the arrow Undo.", "Plán je prázdný. Vrátíte ho šipkou Zpět.", "Der Gleisplan ist leer. Zurück holen Sie ihn mit dem Pfeil Rückgängig.")); }}));
       }
     } else if (this.sel.list === "arrows") {
       heading(say("Direction of the ride", "Směr jízdy na trati", "Fahrtrichtung"));
@@ -1021,7 +1021,7 @@ function couplingChoice(address) {
   const draw = () => {
     const others = free(), add = html("select", {ariaLabel:say("Couple a locomotive", "Přivěsit lokomotivu", "Lok kuppeln"), onchange:() => { all.push({address:others[add.selectedIndex - 1].address, functions:true}); draw(); }},
       html("option", {textContent:say("Couple a locomotive…", "Přivěsit lokomotivu…", "Lok kuppeln…"), selected:true}), ...others.map(l => html("option", {textContent:`${l.name} (${l.address})`})));
-    box.replaceChildren(html("h3", {textContent:say("Several locomotives in one train", "Více lokomotiv v jednom vlaku", "Mehrere Loks in einem Zug")}),
+    box.replaceChildren(html("h4", {textContent:say("Several locomotives in one train", "Více lokomotiv v jednom vlaku", "Mehrere Loks in einem Zug")}),
       ...(leader !== null ? [html("p", {textContent:say(`It is coupled to ${locoName(leader)}, which leads the train.`, `Je přivěšená k ${locoName(leader)}, která vlak vede.`, `Sie ist an ${locoName(leader)} gekuppelt, diese führt den Zug.`)})] : [
         ...all.map((h, i) => html("div", {className:"step"}, html("b", {textContent:locoName(h.address)}),
           check(say("turned round", "otočená opačně", "umgedreht"), h, "reversed"), check(say("same functions", "stejné funkce", "gleiche Funktionen"), h, "functions"),
@@ -1034,6 +1034,41 @@ function couplingChoice(address) {
   return {box, get:() => leader === null ? all : []};
 }
 
+/// Notes about the model, nothing else depends on them
+function modelDetails(details = {}) {
+  const fields = [["class", say("Class and number", "Řada a číslo", "Baureihe und Nummer")], ["operator", say("Operator", "Dopravce", "Bahngesellschaft")], ["epoch", say("Epoch", "Epocha", "Epoche")],
+    ["manufacturer", say("Manufacturer", "Výrobce", "Hersteller")], ["catalog_number", say("Catalog number", "Katalogové číslo", "Artikelnummer")]].map(([key, name]) => [key, ...field(name, details[key], null, {maxLength:60})]);
+  const note = html("textarea", {value:details.note || "", rows:3, maxLength:1000});
+  return {box:[html("div", {className:"fields two"}, ...fields.map(f => f[1])), html("label", {}, say("Note", "Poznámka", "Notiz"), note)],
+  get:() => Object.fromEntries([...fields.map(([key, , e]) => [key, e.value.trim()]), ["note", note.value.trim()]].filter(f => f[1]))};
+}
+
+/// Parts of a form with tabs above them, `all` are [name, contents]. A wrong value in a hidden part shows that part.
+function formTabs(all) {
+  const tabs = html("div", {className:"tabs", role:"tablist"}), pages = all.map(([name, contents], i) => {
+    const tab = html("button", {type:"button", role:"tab", id:`form-tab-${i}`, textContent:name, onclick:() => show(i)});
+    tab.setAttribute("aria-controls", `form-page-${i}`);
+    tabs.append(tab);
+    const page = html("div", {className:"page", role:"tabpanel", id:`form-page-${i}`}, ...contents);
+    page.setAttribute("aria-labelledby", tab.id);
+    page.addEventListener("invalid", () => { if (page.hidden) show(i); }, true);
+    return page;
+  });
+  const show = now => pages.forEach((p, i) => { p.hidden = i !== now; tabs.children[i].setAttribute("aria-selected", i === now); });
+  show(0);
+  return [tabs, html("div", {className:"pages"}, ...pages)];
+}
+
+/// From the form of a vehicle to its decoder. `store` saves what has been changed there and returns the address, null = not saved.
+async function openProgramming(form, address, store) {
+  if (store) {
+    if (!form.reportValidity()) return;
+    address = await store();
+    if (address === null) return;
+  } else $("#dialog").close();
+  openDecoder(address);
+}
+
 /// Adds (address null) or edits a locomotive
 function editLoco(address, draft = {}) {
   const v = plan.locomotives.find(l => l.address === address), o = $("#dialog");
@@ -1041,28 +1076,35 @@ function editLoco(address, draft = {}) {
   const [addressLabel, addr] = field(say("DCC address", "DCC adresa", "DCC-Adresse"), address ?? draft.address, null, {type:"number", min:1, max:9983, required:true});
   const [numberLabel, number] = field(say("Train number", "Číslo vlaku", "Zugnummer"), v && v.train_number || "", null, {maxLength:20});
   numberLabel.title = say("The plan and the departure board show it instead of the name", "Plánek a odjezdová tabule ho ukazují místo jména", "Gleisplan und Abfahrtstafel zeigen sie statt des Namens");
-  const names = html("div", {className:"fields"}), fnFields = [];
+  const names = html("div", {className:"fields names"}), fnFields = [];
   fillFunctions(names, v ? v.functions : NO_FUNCTIONS, i => {
     const [label, input] = field(`F${i}`, v ? v.functions[i] : i ? "" : say("Lights", "Světla", "Licht"), null, {maxLength:60});
     fnFields.push(input);
     return label;
   });
-  const error = html("p", {className:"error"}), picture = pictureChoice(address, error), coupling = couplingChoice(address);
+  const error = html("p", {className:"error"}), picture = pictureChoice(address, error), coupling = couplingChoice(address), details = modelDetails(v && v.details), driving = driveChoice(address), service = v && serviceBox(address);
   const save = async (onChange, now) => {
     const p = JSON.parse(JSON.stringify(plan));
     onChange(p);
     const e = await savePlan(p) || now && await picture.save(now);
     if (e) error.textContent = say("Not saved: ", "Neuloženo: ", "Nicht gespeichert: ") + e; else o.close();
+    return !e;
   };
-  const f = html("form", {onsubmit:e => {
-    e.preventDefault();
+  const entered = () => {
     const functions = fnFields.map(x => x.value.trim());
     // older versions can open the plan when only F0-F8 have names
     while (functions.length > 9 && !functions[functions.length - 1]) functions.pop();
     const n = {address:+addr.value, name:name.value.trim(), functions}, helpers = coupling.get();
     if (number.value.trim()) n.train_number = number.value.trim();
     if (helpers.length) n.helpers = helpers;
-    save(p => {
+    if (Object.keys(details.get()).length) n.details = details.get();
+    if (driving.get()) n.drive = driving.get();
+    return n;
+  };
+  const store = async () => {
+    const n = entered();
+    if (service && !await service.addWork()) return null;
+    const saved = await save(p => {
       const i = p.locomotives.findIndex(l => l.address === address);
       if (i < 0) p.locomotives.push(n); else p.locomotives[i] = n;
       for (const t of p.trains) if (t.address === address) t.address = n.address;
@@ -1073,9 +1115,19 @@ function editLoco(address, draft = {}) {
         for (const s of r.steps) if (s.kind === "function" && s.address === address) s.address = n.address;
       }
     }, n.address);
-  }}, html("h3", {textContent:v ? say(`Edit: ${v.name}`, `Upravit: ${v.name}`, `Bearbeiten: ${v.name}`) : say("New locomotive", "Nová lokomotiva", "Neue Lok")}), ...(v ? [] : [vehicleKind(false, name, addr)]), nameLabel, addressLabel, ...(v || isDemo ? [] : [decoderReader(addr)]), numberLabel, picture.box,
-    html("p", {textContent:say("Names of functions, empty ones stay as F1, F2…", "Popisky funkcí, prázdné zůstanou jen jako F1, F2…", "Namen der Funktionen, leere bleiben F1, F2…")}),
-    names, coupling.box, ...(v ? [serviceBox(address)] : []),
+    if (saved) toast(say(`The locomotive ${n.name} is saved.`, `Lokomotiva ${n.name} je uložená.`, `Die Lok ${n.name} ist gespeichert.`));
+    return saved ? n.address : null;
+  };
+  const before = JSON.stringify(entered());
+  const program = () => openProgramming(f, address, picture.changed() || before !== JSON.stringify(entered()) || service.written() ? store : null);
+  const f = html("form", {onsubmit:e => { e.preventDefault(); store(); }}, html("div", {className:"head"}, picture.img, html("div", {}, html("h3", {textContent:v ? v.name : say("New locomotive", "Nová lokomotiva", "Neue Lok")}), ...(v ? [html("p", {textContent:say(`DCC address ${address}`, `DCC adresa ${address}`, `DCC-Adresse ${address}`)})] : []))),
+    ...formTabs([
+      [say("Locomotive", "Lokomotiva", "Lok"), [...(v ? [] : [vehicleKind(false, name, addr)]), nameLabel, html("div", {className:"fields two"}, addressLabel, numberLabel), ...(v || isDemo ? [] : [decoderReader(addr)]), picture.box, coupling.box]],
+      [say("Driving", "Jízda", "Fahrt"), [driving.box]],
+      [say("Functions", "Funkce", "Funktionen"), [html("p", {textContent:say("Names of functions, empty ones stay as F1, F2…", "Popisky funkcí, prázdné zůstanou jen jako F1, F2…", "Namen der Funktionen, leere bleiben F1, F2…")}), names]],
+      [say("Model", "Model", "Modell"), details.box],
+      ...(service ? [[say("Maintenance", "Údržba", "Instandhaltung"), [service.box]]] : []),
+    ]),
     html("div", {className:"actions"}, error,
       ...(v ? [html("button", {type:"button", className:"danger", textContent:say("Delete from the list", "Smazat ze seznamu", "Aus der Liste löschen"), onclick:async () => {
         await command(`release ${address}`, true);
@@ -1086,9 +1138,10 @@ function editLoco(address, draft = {}) {
           for (const w of p.wagons || []) if (w.locomotive === address) delete w.locomotive;
         });
       }})] : []),
-      ...(v && !isDemo ? [html("button", {type:"button", textContent:say("Programming…", "Programování…", "Programmierung…"), onclick:() => { o.close(); openDecoder(address); }})] : []),
+      ...(v && !isDemo ? [html("button", {type:"button", className:"open-decoder", textContent:say("Programming…", "Programování…", "Programmierung…"), onclick:program})] : []),
       html("button", {type:"button", textContent:say("Cancel", "Zrušit", "Abbrechen"), onclick:() => o.close()}),
       html("button", {className:"primary", textContent:say("Save", "Uložit", "Speichern")})));
+  f.className = "vehicle"; name.autofocus = !v;
   o.replaceChildren(f);
   if (!o.open) o.showModal();
 }

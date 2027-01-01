@@ -231,9 +231,9 @@ impl Controller {
             j.departure = Default::default();
             j.faces_left = None;
         }
-        // they depend on the speed
+        // they depend on the speed, `plan_journey` fills them in
         for p in &mut j.points {
-            p.time = Some(self.usual_time(j.address, p.sensor, j.station_speed));
+            p.time = None;
         }
         j
     }
@@ -301,7 +301,7 @@ impl Controller {
             Stage::Parked => {
                 let sensor = journey.points.last().map_or(0, |p| p.sensor);
                 let speed = run.train.station_speed;
-                let time = self.usual_time(m.address, sensor, speed);
+                let time = run.train.stops[0].tracks[0].time;
                 self.measuring
                     .stops
                     .insert(m.address, (sensor, speed, time));
@@ -416,16 +416,17 @@ impl Controller {
         Ok(())
     }
 
-    /// For the tracks of its timetable: stop, sensor, the time now and the new one.
+    /// For the tracks where it stops: sensor, side from which it comes, the time now and the
+    /// new one.
     fn stopping_times(&self, address: u16, left: f64) -> Result<String, String> {
         let record = self.service().locomotives.get(&address);
-        let train = self.plan.trains.iter().find(|t| t.address == address);
-        let known = record.and_then(|r| Some((r.speed(train?.station_speed)?, r)));
-        let (Some((speed, record)), Some(train)) = (known, train) else {
+        let known = self.plan.stopping_times(address);
+        let known = known.and_then(|(at, all)| Some((record?.speed(at)?, record?, all)));
+        let Some((speed, record, stops)) = known else {
             return Err(tr!(
-                "the speed or the timetable is missing",
-                "chybí změřená rychlost nebo jízdní řád",
-                "die Geschwindigkeit oder der Fahrplan fehlt"
+                "the speed or the stopping times are missing",
+                "chybí změřená rychlost nebo časy zastavení",
+                "die Geschwindigkeit oder die Anhaltezeiten fehlen"
             ));
         };
         let braking = record.braking.ok_or(tr!(
@@ -435,13 +436,12 @@ impl Controller {
         ))?;
         let usual = record.speed(braking.percent).unwrap_or(speed);
         let rolls = braking.cm * (speed / usual).powi(2);
-        let stops = train.stops.iter().enumerate();
-        let all = stops.flat_map(|(i, s)| s.tracks.iter().map(move |t| (i, t)));
-        let all = all.filter_map(|(i, t)| {
-            let section = self.plan.section_with(t.sensor)?;
+        let all = stops.into_iter().filter_map(|(sensor, from, before)| {
+            let section = self.plan.section_with(sensor)?;
+            let from = serde_json::to_string(&from).ok()?;
             let length = f64::from(self.plan.sections[section].length?);
             let time = ((length - left - rolls) / speed).clamp(0.0, 300.0);
-            Some(format!("[{i},{},{},{time:.1}]", t.sensor, t.time))
+            Some(format!("[{sensor},{from},{before},{time:.1}]"))
         });
         Ok(format!("[{}]", json_list(all)))
     }
@@ -522,13 +522,13 @@ mod tests {
         assert!(ask(&mut z, times.clone()).is_err());
         let cm = r.speed(40).unwrap() * stop.2 + 6.0;
         ask(&mut z, json!({"do": "stands", "address": 11, "cm": cm})).unwrap();
-        let all: Vec<(usize, u16, f64, f64)> =
+        let all: Vec<(u16, String, f64, f64)> =
             serde_json::from_str(&ask(&mut z, times).unwrap()).unwrap();
         let train = z.r.plan.trains.iter().find(|t| t.address == 11).unwrap();
         let tracks: usize = train.stops.iter().map(|s| s.tracks.len()).sum();
         assert_eq!(all.len(), tracks);
         let speed = r.speed(train.station_speed).unwrap();
-        for (_, sensor, _, time) in all {
+        for (sensor, _, _, time) in all {
             let i = z.r.plan.section_with(sensor).unwrap();
             let length = f64::from(z.r.plan.sections[i].length.unwrap());
             assert!((length - 20.0 - 6.0 - time * speed).abs() < 2.0, "{sensor}");

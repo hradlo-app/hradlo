@@ -17,6 +17,8 @@ const PASSES: usize = 5;
 const ENOUGH_PASSES: usize = 2;
 /// And so many sections, before they say something about another one.
 const ENOUGH_SECTIONS: usize = 2;
+/// Characters of an entry about maintenance.
+const MAX_WORK: usize = 200;
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct Service {
@@ -52,6 +54,19 @@ pub struct Record {
     /// How long it took to pass whole sections, noted during usual rides.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub passes: Vec<Pass>,
+    /// What the user has done on it, the oldest first.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub works: Vec<Work>,
+}
+
+/// One entry about maintenance, such as new traction tires.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+pub struct Work {
+    /// Milliseconds since 1970. No two entries of a locomotive have the same.
+    pub date: u64,
+    /// Seconds that the locomotive had run by then.
+    pub run: f64,
+    pub text: String,
 }
 
 /// Rides through one section at the same speed.
@@ -146,6 +161,17 @@ impl Record {
         };
         let speed = self.speed(percent).or_else(rides)?;
         Some(f64::from(length(sensor)?) / speed).filter(|t| t.is_finite() && *t > 0.0)
+    }
+
+    pub fn add_work(&mut self, mut date: u64, text: &str) {
+        while self.works.iter().any(|w| w.date == date) {
+            date += 1;
+        }
+        self.works.push(Work {
+            date,
+            run: self.run,
+            text: text.chars().take(MAX_WORK).collect(),
+        });
     }
 
     /// A new measurement replaces the one of the same speed.

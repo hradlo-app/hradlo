@@ -26,6 +26,34 @@ Lokomotiva může mít číslo svého vlaku, například „Os 3712“:
 Plánek a odjezdová tabule pak ukazují toto číslo místo jména. Seznam lokomotiv a ovladač ukazují
 jméno i číslo. Hlášky používají jméno lokomotivy.
 
+## Rychlosti a časy zastavení
+
+Každá lokomotiva má vlastní rychlosti a časy zastavení. Používá je její jízdní řád i „Poslat…“.
+
+1. Klikněte v řádku lokomotivy na „…“ a potom na „Upravit lokomotivu“.
+2. Na záložce „Jízda“ nastavte rychlost ve stanicích a rychlost na trati.
+3. V „Časy zastavení“ zadejte sekundy od vjezdu na kolej do zastavení.
+4. Klikněte na „Uložit“.
+
+Kolej může mít jiný čas zleva a jiný zprava. Když změníte rychlost ve stanicích, Hradlo časy
+přepočítá. Bez [změřené rychlosti](#měření-rychlosti) je to jen odhad. Staré časy ponecháte tlačítkem
+„Nechat původní časy“.
+
+Plány ze starších verzí mají tyto hodnoty v jízdních řádech. Hradlo je přesune k lokomotivám. Když měl
+jízdní řád pro stejnou kolej a stranu dva časy, Hradlo použije kratší a řekne vám to. Správný čas pak
+vyberte v „Upravit lokomotivu“.
+
+![Záložka „Jízda“: rychlosti a časy zastavení](../../images/cs/driving.webp)
+
+## Údaje o modelu
+
+Hradlo může uchovat údaje o modelu: řadu a číslo, dopravce, epochu, výrobce, katalogové číslo a
+poznámku. Na jízdu nemají vliv.
+
+1. Klikněte v řádku lokomotivy na „…“ a potom na „Upravit lokomotivu“.
+2. Klikněte na záložku „Model“ a vyplňte, co chcete uchovat.
+3. Klikněte na „Uložit“.
+
 ## Kde lokomotiva stojí
 
 Snímač hlásí, že je kolej obsazená. Nehlásí, která lokomotiva na ní je. Řekněte proto Hradlu, kde
@@ -65,7 +93,7 @@ Přivěšenou lokomotivu nemůžete řídit samostatně. Když centrála předá
 ovladači, celý vlak zastaví a Hradlo ho pustí. Přivěšení můžete změnit, jen když vlak nikdo neřídí.
 Dekodéry Hradlo nemění. Přivěšení proto funguje s každou centrálou.
 
-![Nastavení lokomotivy: jméno, ikona, funkce a přivěšená lokomotiva](../../images/cs/vehicle.webp)
+![Nastavení lokomotivy: jméno, adresa, ikona a přivěšená lokomotiva](../../images/cs/vehicle.webp)
 
 ## Vagony s dekodérem
 
@@ -97,8 +125,8 @@ zastaví. Výsledky nad staniční rychlostí mohou být o pár procent nižší
 měřeném úseku zrychluje.
 
 Po měření ukazuje ovladač rychlost skutečného vlaku v km/h. Použije měřítko, které tam vyberete. Bez
-měřítka ukazuje cm/s. Když [pošlete vlak na kolej](automatic-operation.md#poslání-vlaku-na-kolej)
-jinou rychlostí, Hradlo spočítá nový čas zastavení ze změřených rychlostí.
+měřítka ukazuje cm/s. Když změníte [rychlost ve stanicích](#rychlosti-a-časy-zastavení),
+Hradlo spočítá nové časy zastavení ze změřených rychlostí.
 
 ## Zastavení na správném místě
 
@@ -106,7 +134,7 @@ Po měření se Hradlo zeptá, kde lokomotiva zastavila:
 
 1. Zadejte vzdálenost od začátku koleje k čelu lokomotivy.
 2. Zadejte, jak daleko od konce koleje má lokomotiva zastavit.
-3. Klikněte na „Spočítat časy“. Hradlo ukáže staré a nové časy jízdního řádu.
+3. Klikněte na „Spočítat časy“. Hradlo ukáže staré a nové časy.
 4. Zaškrtněte časy, které chcete změnit. Potom klikněte na „Použít zaškrtnuté časy“.
 5. První jízdu s novými časy sledujte.
 
@@ -114,7 +142,17 @@ Pro tuto funkci zadejte v úpravě plánu délky kolejí.
 
 ## Najeté hodiny a čištění
 
-Najeté hodiny uvidíte v řádku lokomotivy přes „…“ a „Upravit lokomotivu“. Část „Servis“ je ukazuje
+Najeté hodiny uvidíte v řádku lokomotivy přes „…“ a „Upravit lokomotivu“. Záložka „Údržba“ je ukazuje
 celkem a od posledního čištění kol. Po vybraném počtu hodin je v seznamu vedle jména „vyčistit
 kola“. Na začátku je pro všechny lokomotivy nastaveno 10 hodin, 0 znamená nikdy. Po čištění kol klikněte na „Vyčištěno“.
 Simulátor počítá vlastní hodiny.
+
+## Záznamy o údržbě
+
+Hradlo může uchovat seznam prací na lokomotivě, například mazání nebo nové bandáže:
+
+1. Klikněte v řádku lokomotivy na „…“ a potom na „Upravit lokomotivu“.
+2. Na záložce „Údržba“ napište, co se udělalo.
+3. Klikněte na „Přidat záznam“. Hradlo doplní datum a najeté hodiny.
+
+Záznam odstraníte kliknutím na „Smazat“ a potom na „Opravdu smazat?“. Simulátor má vlastní záznamy.

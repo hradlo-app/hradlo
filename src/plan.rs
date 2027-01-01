@@ -1,6 +1,7 @@
 //! The layout plan the user edits in the application: tracks with sensors,
 //! switches, signals, labels, lights and locomotives. Stored as JSON.
 
+use crate::driving::Drive;
 use crate::lang::pick;
 use crate::tr;
 use std::collections::{BTreeMap, BTreeSet};
@@ -20,6 +21,8 @@ const DAY: u16 = 24 * 60;
 pub const MAX_NAME: usize = 60;
 /// Characters in the number of a train, it has to fit into a track.
 const MAX_TRAIN_NUMBER: usize = 20;
+/// Characters of the note about a model.
+const MAX_NOTE: usize = 1000;
 const MAX_COORDINATE: f64 = 10_000.0;
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
@@ -370,6 +373,48 @@ pub struct Locomotive {
     /// Others coupled to it, they do what it does and can not be driven by themselves.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub helpers: Vec<Helper>,
+    #[serde(default, skip_serializing_if = "Details::is_empty")]
+    pub details: Details,
+    /// Its speeds and stopping times; None = nobody has set them yet.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub drive: Option<Drive>,
+}
+
+/// What the user notes about the model. Nothing else depends on it.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct Details {
+    /// Class and number of the real one, such as "749.121".
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub class: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub operator: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub epoch: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub manufacturer: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub catalog_number: String,
+    /// May have more lines.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub note: String,
+}
+
+impl Details {
+    fn is_empty(&self) -> bool {
+        *self == Details::default()
+    }
+
+    fn is_valid(&self) -> bool {
+        let short = [
+            &self.class,
+            &self.operator,
+            &self.epoch,
+            &self.manufacturer,
+            &self.catalog_number,
+        ];
+        short.iter().all(|t| valid_name(t)) && self.note.chars().count() <= MAX_NOTE
+    }
 }
 
 /// A wagon with a decoder, for example for its lights. It has only functions, nobody can
@@ -420,7 +465,8 @@ pub struct Train {
     pub stops: Vec<Stop>,
     /// The locomotive drives forward when it leaves home.
     pub forward: bool,
-    /// Percent of full speed in stations and on the open line.
+    /// Percent of full speed in stations and on the open line. A copy from the locomotive,
+    /// like the stopping times, see `driving.rs`.
     pub station_speed: u8,
     pub line_speed: u8,
     /// Functions switched on for the whole ride (lights, sound).
@@ -465,7 +511,7 @@ pub struct StopTrack {
     pub time: f64,
 }
 
-#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
 #[serde(rename_all = "lowercase")]
 pub enum Side {
     /// Not chosen yet, or in an older plan: whichever way is shorter. The panel fills in the side.
@@ -519,6 +565,10 @@ fn valid_point(b: &[f64; 2]) -> bool {
 
 #[cfg(test)]
 impl Plan {
+    pub fn validate_all(&self) -> Result<(), String> {
+        self.validate()
+    }
+
     /// A layout with 40 sections and 16 trains.
     pub fn test() -> Plan {
         serde_json::from_str(include_str!("../tests/data/layout.json")).unwrap()
@@ -1172,6 +1222,22 @@ impl Plan {
                     MAX_TRAIN_NUMBER
                 ));
             }
+            if !l.details.is_valid() {
+                return Err(tr!(
+                    "locomotive {}: the details of the model are too long",
+                    "lokomotiva {}: údaje o modelu jsou příliš dlouhé",
+                    "Lok {}: Die Angaben zum Modell sind zu lang",
+                    l.name
+                ));
+            }
+            if l.drive.as_ref().is_some_and(|d| !d.is_valid()) {
+                return Err(tr!(
+                    "locomotive {}: wrong speeds or stopping times",
+                    "lokomotiva {}: chybné rychlosti nebo časy zastavení",
+                    "Lok {}: falsche Geschwindigkeiten oder Anhaltezeiten",
+                    l.name
+                ));
+            }
             let names = 9..=usize::from(LAST_FUNCTION) + 1;
             if !names.contains(&l.functions.len()) || !l.functions.iter().all(|f| valid_name(f)) {
                 return Err(tr!(
@@ -1445,7 +1511,9 @@ impl Train {
 /// does not overwrite it.
 pub fn load(file: &Path) -> Result<Plan, String> {
     match std::fs::read_to_string(file) {
-        Ok(t) => Plan::from_json(&t).map_err(|e| format!("{}: {e}", file.display())),
+        Ok(t) => Plan::from_json(&t)
+            .map(Plan::with_drives)
+            .map_err(|e| format!("{}: {e}", file.display())),
         Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(Plan::default()),
         Err(e) => Err(format!("{}: {e}", file.display())),
     }
@@ -1520,6 +1588,27 @@ mod tests {
         assert_eq!(stored.locomotives[0].train_number, "Os 3712");
         plan.locomotives[0].train_number = "1".repeat(MAX_TRAIN_NUMBER + 1);
         assert!(plan.validate().unwrap_err().contains("train number"));
+    }
+
+    #[test]
+    fn details_of_a_model() {
+        let mut plan = Plan::test();
+        // plans without them stay as they were
+        assert!(!plan.json().contains("details"));
+        plan.locomotives[0].details = Details {
+            class: "749.121".into(),
+            note: "first line\nsecond line".into(),
+            ..Details::default()
+        };
+        assert!(!plan.json().contains("catalog_number"));
+        assert_eq!(Plan::from_json(&plan.json()), Ok(plan.clone()));
+        plan.locomotives[0].details.note = "ž".repeat(MAX_NOTE);
+        assert_eq!(plan.validate(), Ok(()));
+        plan.locomotives[0].details.note.push('ž');
+        assert!(plan.validate().unwrap_err().contains("too long"));
+        plan.locomotives[0].details.note.clear();
+        plan.locomotives[0].details.operator = "a".repeat(MAX_NAME + 1);
+        assert!(plan.validate().unwrap_err().contains("too long"));
     }
 
     #[test]

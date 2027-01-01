@@ -30,6 +30,7 @@ const DECODERS: &str = include_str!("web/decoders.js");
 const ZOOM: &str = include_str!("web/zoom.js");
 const SIZES: &str = include_str!("web/sizes.js");
 const COMPACT: &str = include_str!("web/compact.js");
+const DRIVING: &str = include_str!("web/driving.js");
 const RIDE: &str = include_str!("web/ride.js");
 const JOURNEY: &str = include_str!("web/journey.js");
 const CLOCK: &str = include_str!("web/clock.js");
@@ -528,6 +529,7 @@ fn serve(
         ("GET", "/chapters.js") => respond(&mut s, "200 OK", "text/javascript", CHAPTERS),
         ("GET", "/zoom.js") => respond(&mut s, "200 OK", "text/javascript", ZOOM),
         ("GET", "/sizes.js") => respond(&mut s, "200 OK", "text/javascript", SIZES),
+        ("GET", "/driving.js") => respond(&mut s, "200 OK", "text/javascript", DRIVING),
         ("GET", "/compact.js") => respond(&mut s, "200 OK", "text/javascript", COMPACT),
         ("GET", "/decoders") => {
             let body = board.decoders.lock().unwrap().clone();
@@ -604,7 +606,8 @@ fn serve(
             let picture: Option<u16> = c.strip_prefix("/picture/").map(|a| a.parse().unwrap_or(0));
             if length
                 > match c {
-                    "/command" => 200,
+                    // the text of an entry about maintenance
+                    "/command" => 1024,
                     "/check" | "/journey" | "/journey/check" | "/measure" => 64 * 1024,
                     _ if picture.is_some() => pictures::MAX_SIZE,
                     // a backup of a decoder with thousands of CVs
@@ -722,7 +725,7 @@ mod tests {
         let start = include_str!("web/start.html");
         let scripts = [
             SCRIPT, EDITOR, TRAINS, DECODERS, JOURNEY, CLOCK, SIGNALS, LISTS, SERVICE, PANELS,
-            RULES, TURNTABLES, ARROWS, WAGONS, SOUNDS, ABOUT, STATIONS, LEGEND, COMPACT,
+            RULES, TURNTABLES, ARROWS, WAGONS, SOUNDS, ABOUT, STATIONS, LEGEND, COMPACT, DRIVING,
         ];
         let all = format!("{PAGE}{start}{}", scripts.concat());
         for (mark, end) in [("\\\"", "\\\""), ("„", "“")] {

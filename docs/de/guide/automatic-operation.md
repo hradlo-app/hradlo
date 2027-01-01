@@ -46,7 +46,7 @@ Funktionen. Sie können sie während der Fahrt jederzeit verwenden. Sie können 
 Fahrplan wählen. Hradlo schaltet sie einmal ein, beim Start des Zuges.
 
 Eine Lok hat die Funktionen F0 bis F28. Hradlo zeigt immer F0 bis F8, alle Funktionen mit einem
-Namen und alle eingeschalteten Funktionen. Klicken Sie auf „F9–F28“, um die anderen Funktionen zu
+Namen und alle eingeschalteten Funktionen. Klicken Sie auf „Mehr“, um die anderen Funktionen zu
 sehen. Geben Sie die Namen in den Einstellungen der Lok ein.
 
 LocoNet meldet den Zustand von F9 bis F28 nicht. Hradlo zeigt daher die letzte Änderung seit seinem
@@ -63,6 +63,10 @@ Klicken Sie für einen Fahrplan auf die Gleise, auf denen der Zug hält. Jeder H
 Wartezeit. Jedes Gleis hat eine Zeit von der Einfahrt bis zum Stillstand. Hat ein Zug zu früh oder
 zu spät gehalten, klicken Sie auf „später“ oder „früher“. Jeder Klick ändert diese Zeit um eine
 halbe Sekunde. Kann ein Zug den Fahrplan nicht fahren, meldet Hradlo das sofort.
+
+Die Geschwindigkeiten und die Anhaltezeiten gehören zur
+[Lok](locomotives.md#geschwindigkeiten-und-anhaltezeiten). Ändern Sie eine Anhaltezeit im Fahrplan,
+ändert Hradlo sie bei der Lok.
 
 Fügen Sie zum Rangieren im Fahrplan einen Halt hinter den Weichen ein und stellen Sie seine Wartezeit
 auf 0. Der Zug wechselt dort die Richtung. Wechselt er sie direkt hinter einer Weiche, muss auch der
@@ -102,8 +106,8 @@ Sie können einen Zug einmal auf ein Gleis schicken, ohne Fahrplan:
   prüfen Sie die Einstellung erneut.
 - Wenn möglich, meidet der Weg besetzte Gleise. Steht etwas auf dem Weg, wartet der Zug am Anfang,
   bis er den ganzen Weg fahren kann.
-- Hat der Zug zu früh gehalten, klicken Sie auf „Vorrücken“. Der Zug bewegt sich dann eine weitere
-  halbe Sekunde. Hradlo merkt sich diese Zeit für die nächste Fahrt dieser Lok auf dieses Gleis.
+- Hat der Zug zu früh oder zu spät gehalten, ändern Sie für die nächste Fahrt „hält nach“. Hradlo
+  speichert diese Zeit bei der Lok.
 
 ![Rangieren: Der Zug fährt hinter die Weichen und kommt auf ein anderes Gleis zurück](../../images/de/shunting.webp)
 

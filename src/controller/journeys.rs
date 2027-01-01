@@ -5,19 +5,22 @@
 //! it keeps its track and can be sent on from there.
 
 use crate::tr;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use std::time::Instant;
 
-use super::automation::{coded, Resumed, Run, Stage};
-use super::positions::{Arrival, StopTime};
+use super::automation::{Run, Stage};
+use super::positions::StopTime;
 use super::{json_list, text_json, Controller};
+use crate::driving::Drive;
 use crate::journey::{Journey, Way, START, USUAL_TIME};
-use crate::plan::Train;
+use crate::plan::Side;
 use crate::trips::{Node, Trip};
 
-/// By how many seconds a train that stopped too soon moves up.
-const MOVE_UP: f64 = 0.5;
+/// A stopping time as the user sees it, in tenths of a second.
+fn rounded(time: f64) -> f64 {
+    (time * 10.0).round().min(3000.0) / 10.0
+}
 
 impl Controller {
     // ------------------------------------------------------------ what is known
@@ -78,44 +81,69 @@ impl Controller {
             .collect()
     }
 
-    /// Stopping time on the track: from an earlier journey, from the timetable of
-    /// this train, or the shortest one of the others. A slower train needs more.
-    pub(super) fn usual_time(&self, address: u16, sensor: u16, speed: u8) -> f64 {
+    /// The stopping time there from an earlier journey and its speed.
+    fn time_before(&self, address: u16, sensor: u16) -> Option<(f64, u8)> {
         let mut before = self.memory.times.iter();
-        let before = before.find(|t| (t.address, t.sensor) == (address, sensor));
-        let before = before.map(|t| (t.time, t.speed));
+        let before = before.find(|t| (t.address, t.sensor) == (address, sensor))?;
+        Some((before.time, before.speed))
+    }
+
+    /// The time in which the locomotive stops in the same place at another speed.
+    fn time_at(&self, address: u16, (time, at): (f64, u8), speed: u8) -> f64 {
+        match self.service().locomotives.get(&address) {
+            // how fast this locomotive really is may have been measured
+            Some(r) => r.time_at(time, at, speed),
+            None => time * f64::from(at) / f64::from(speed.max(1)),
+        }
+    }
+
+    /// Stopping time on the track when the train comes from this side: the one set for the
+    /// locomotive, from an earlier journey, from the other side, from a timetable without a
+    /// way, or the shortest one of the others. A slower train needs more.
+    pub(super) fn usual_time(
+        &self,
+        address: u16,
+        sensor: u16,
+        from: Option<Side>,
+        speed: u8,
+    ) -> f64 {
+        let drive = self.plan.drive(address);
+        let set = |time: fn(&Drive, u16, Option<Side>) -> Option<f64>| {
+            drive.and_then(|d| Some((time(d, sensor, from)?, d.station_speed)))
+        };
         let own = || {
             let train = self.plan.trains.iter().find(|t| t.address == address)?;
             let mut tracks = train.stops.iter().flat_map(|s| &s.tracks);
             let track = tracks.find(|k| k.sensor == sensor)?;
             Some((track.time, train.station_speed))
         };
-        let time = match before.or_else(own) {
-            // how fast this locomotive really is may have been measured
-            Some((time, at)) => match self.service().locomotives.get(&address) {
-                Some(r) => r.time_at(time, at, speed),
-                None => time * f64::from(at) / f64::from(speed.max(1)),
-            },
+        let known = set(|d, sensor, from| d.time(sensor, from?))
+            .or_else(|| self.time_before(address, sensor))
+            .or_else(|| set(|d, sensor, _| d.shortest(sensor)))
+            .or_else(own);
+        let time = match known {
+            Some(known) => self.time_at(address, known, speed),
             None => {
                 let known = self.timetable_time(address, sensor);
                 known.map_or(USUAL_TIME, |way| way / f64::from(speed.max(1)))
             }
         };
-        (time * 10.0).round().min(3000.0) / 10.0
+        rounded(time)
     }
 
     /// The same behind a signal where the train only turns. It goes on until its end has
     /// left the switches, but nobody sees a wagon without a sensor contact. Therefore at
     /// least as long as it needs to get in whole in the stations of its timetable.
-    fn shunting_time(&self, address: u16, sensor: u16, speed: u8) -> f64 {
-        let usual = self.usual_time(address, sensor, speed);
-        let mut known = self.memory.times.iter();
-        if known.any(|t| (t.address, t.sensor) == (address, sensor)) {
-            return usual;
+    fn shunting_time(&self, address: u16, sensor: u16, from: Option<Side>, speed: u8) -> f64 {
+        if let Some(before) = self.time_before(address, sensor) {
+            return rounded(self.time_at(address, before, speed));
         }
-        let train = self.plan.trains.iter().find(|t| t.address == address);
-        let tracks = train.iter().flat_map(|t| &t.stops).flat_map(|s| &s.tracks);
-        let times = tracks.map(|k| self.usual_time(address, k.sensor, speed));
+        let usual = self.usual_time(address, sensor, from, speed);
+        let all = self.plan.stopping_times(address);
+        let times = all.iter().flat_map(|(at, all)| {
+            let times = all.iter().map(|t| (t.2, *at));
+            times.map(|t| rounded(self.time_at(address, t, speed)))
+        });
         times.fold(usual, f64::max)
     }
 
@@ -132,22 +160,30 @@ impl Controller {
     /// track where this train does not stop it is estimated from the others: how
     /// much longer it needs than they do is known from the tracks they share.
     fn timetable_time(&self, address: u16, sensor: u16) -> Option<f64> {
-        let times = |t: &Train| -> BTreeMap<u16, f64> {
-            let tracks = t.stops.iter().flat_map(|s| &s.tracks);
-            let speed = f64::from(t.station_speed);
-            tracks.map(|k| (k.sensor, k.time * speed)).collect()
+        let times = |address: u16| -> BTreeMap<u16, f64> {
+            let mut out = BTreeMap::new();
+            let (speed, all) = self.plan.stopping_times(address).unwrap_or_default();
+            for (sensor, _, time) in all {
+                let way = time * f64::from(speed);
+                out.entry(sensor)
+                    .and_modify(|w: &mut f64| *w = w.min(way))
+                    .or_insert(way);
+            }
+            out
         };
         let middle = |mut all: Vec<f64>| {
             all.sort_by(f64::total_cmp);
             all.get(all.len().checked_sub(1)? / 2).copied()
         };
-        let trains = self.plan.trains.iter();
-        let own = trains.clone().find(|t| t.address == address);
-        let own = own.map(times).unwrap_or_default();
+        let own = times(address);
         if let Some(time) = own.get(&sensor) {
             return Some(*time);
         }
-        let others: Vec<_> = trains
+        let trains = self.plan.trains.iter().map(|t| t.address);
+        let locomotives = self.plan.locomotives.iter().map(|l| l.address);
+        let all: BTreeSet<u16> = trains.chain(locomotives).collect();
+        let others: Vec<_> = all
+            .into_iter()
             .map(times)
             .filter_map(|t| Some((*t.get(&sensor)?, t)))
             .collect();
@@ -161,17 +197,43 @@ impl Controller {
         middle(estimates.collect()).or(shortest)
     }
 
+    /// The side from which the train comes to the stop, and whether it only turns there behind
+    /// a signal or a switch.
+    fn way_to(&self, trip: &Trip, stop: usize) -> Option<(Side, bool)> {
+        let mut moves = trip.nodes.iter().flat_map(|n| &n.moves);
+        let m = moves.find(|m| {
+            let to = &trip.nodes[m.to];
+            to.standing && to.stop == stop
+        })?;
+        let route = &self.tracks.routes[m.route];
+        let shunted = route.shunting || !m.beyond.is_empty();
+        Some((self.tracks.comes_from(route, &self.plan), shunted))
+    }
+
     /// The user may have changed the times, the next journey will use them.
     pub(super) fn remember_times(&mut self, run: &Run) {
         for p in run.journey.iter().flat_map(|j| &j.points) {
             // nobody has stopped at the start, its time means nothing
             let stops = run.train.stops.iter().enumerate().filter(|s| s.0 != START);
-            let mut tracks = stops.flat_map(|(_, s)| &s.tracks);
-            let Some(stop) = tracks.find(|k| k.sensor == p.sensor) else {
+            let mut tracks = stops.flat_map(|(i, s)| s.tracks.iter().map(move |k| (i, k)));
+            let Some((i, stop)) = tracks.find(|(_, k)| k.sensor == p.sensor) else {
                 continue;
             };
             let speed = run.train.station_speed;
-            if (self.usual_time(run.address, p.sensor, speed) - stop.time).abs() < 0.05 {
+            let way = self.way_to(&run.trip, i);
+            let drive = self.plan.drive(run.address);
+            let own = |(from, shunted): (Side, bool)| {
+                !shunted && drive.is_some_and(|d| d.time(p.sensor, from).is_some())
+            };
+            if way.is_some_and(own) {
+                continue;
+            }
+            let from = way.map(|w| w.0);
+            let usual = match self.time_before(run.address, p.sensor) {
+                Some(before) => rounded(self.time_at(run.address, before, speed)),
+                None => self.usual_time(run.address, p.sensor, from, speed),
+            };
+            if (usual - stop.time).abs() < 0.05 {
                 continue;
             }
             let place = (run.address, p.sensor);
@@ -207,10 +269,11 @@ impl Controller {
         }
         let way = self.find_way(j)?;
         let shunted = way.shunted(j.points.len(), &self.tracks);
-        for (p, shunted) in j.points.iter_mut().zip(shunted) {
+        let sides = way.comes_from(j.points.len(), &self.plan, &self.tracks);
+        for ((p, shunted), from) in j.points.iter_mut().zip(shunted).zip(sides) {
             let time = match shunted {
-                true => self.shunting_time(j.address, p.sensor, j.station_speed),
-                false => self.usual_time(j.address, p.sensor, j.station_speed),
+                true => self.shunting_time(j.address, p.sensor, from, j.station_speed),
+                false => self.usual_time(j.address, p.sensor, from, j.station_speed),
             };
             p.time.get_or_insert(time);
         }
@@ -283,8 +346,9 @@ impl Controller {
         let turns = (0..j.points.len()).map(|i| way.turns_at(i).to_string());
         let shunted = way.shunted(j.points.len(), &self.tracks);
         let waits = train.stops.iter().map(|s| s.wait.to_string());
+        let from = way.comes_from(j.points.len(), &self.plan, &self.tracks);
         Ok(format!(
-            "{{\"journey\":{},\"sections\":[{}],\"round\":[{}],\"turns\":[{}],\"shunted\":[{}],\"waits\":[{}],\"left\":{},\
+            "{{\"journey\":{},\"sections\":[{}],\"round\":[{}],\"turns\":[{}],\"shunted\":[{}],\"waits\":[{}],\"from\":{},\"left\":{},\
              \"forward\":{},\"known\":{known},\"ready\":{ready},\"warning\":{}}}",
             serde_json::to_string(&j).map_err(|e| e.to_string())?,
             json_list(sections.iter().map(usize::to_string)),
@@ -292,6 +356,7 @@ impl Controller {
             json_list(turns),
             json_list(shunted.iter().map(bool::to_string)),
             json_list(waits),
+            serde_json::to_string(&from).map_err(|e| e.to_string())?,
             way.left(&self.plan, &self.tracks),
             trip.nodes[START].forward,
             warning.map_or("null".into(), |w| text_json(&w)),
@@ -439,16 +504,6 @@ impl Controller {
         Ok(())
     }
 
-    /// The train stands somewhere on its journey, so it may have stopped too soon.
-    pub(super) fn can_move_up(&self, run: &Run) -> bool {
-        let points = run.journey.as_ref().is_some_and(|j| !j.points.is_empty());
-        let stands = matches!(
-            run.stage,
-            Stage::Parked | Stage::Asking { .. } | Stage::Standing { .. }
-        );
-        points && stands && run.node != START && run.speed == 0 && run.lock > 0
-    }
-
     /// Section into which a standing train still reaches.
     pub(super) fn reaches_into(&self, run: &Run) -> Option<usize> {
         let mut behind = self.behind(run).into_iter();
@@ -462,49 +517,6 @@ impl Controller {
         sections.extend(&run.leaving);
         sections.retain(|&s| s != run.place().section);
         sections
-    }
-
-    /// The train goes on a little on the track where it has stopped.
-    pub(super) fn move_up(&mut self, now: Instant, address: u16) -> Result<(), String> {
-        let name = self.train_name(address);
-        let run = self.auto.runs.get(&address);
-        let Some(mut run) = run.filter(|r| self.can_move_up(r)).cloned() else {
-            return Err(tr!(
-                "{name} can not move up now",
-                "{name} teď popojet nemůže",
-                "{name} kann jetzt nicht vorrücken"
-            ));
-        };
-        if self.state.power == Some(false) {
-            return Err(tr!(
-                "turn on the track power first",
-                "nejdřív zapněte napájení kolejí",
-                "schalten Sie zuerst die Gleisspannung ein"
-            ));
-        }
-        let place = run.place().clone();
-        let seconds = if place.standing {
-            let track = &mut run.train.stops[place.stop].tracks[0];
-            track.time = (track.time + MOVE_UP).min(300.0);
-            track.time
-        } else {
-            self.roll_in(&run)
-        };
-        let arrival = Arrival {
-            seconds: seconds - MOVE_UP,
-            forward: place.forward,
-            speed: coded(run.train.station_speed.into()),
-        };
-        run.resumed = Some(Resumed::Arriving(arrival));
-        run.stage = Stage::Acquiring;
-        run.sent = None;
-        if !self.throttles.contains_key(&address) {
-            self.foreign.remove(&address);
-            self.acquire(now, address, false);
-            run.acquired = true;
-        }
-        self.auto.runs.insert(address, run);
-        Ok(())
     }
 
     /// Why a train can not get to its destination at all now.
@@ -597,6 +609,17 @@ mod tests {
 
         fn send(&mut self, address: u16, from: u16, points: &[u16]) {
             self.send_journey(&journey(address, from, points)).unwrap();
+        }
+
+        /// It has stopped too soon: somebody pushes it all the way in.
+        fn push(&mut self, address: u16) {
+            for _ in 0..200 {
+                if self.at(address).len() < 2 {
+                    break;
+                }
+                self.s.push(address, 5.0);
+                self.run(0.05);
+            }
         }
 
         /// Lets the trains go until this one stands at its destination.
@@ -738,40 +761,66 @@ mod tests {
         assert!(z.r.auto.runs.is_empty() && z.r.auto.owners.is_empty());
     }
 
-    /// The train stops too soon, with its end over the switches. It moves up and
-    /// next time it stops at the right place by itself.
+    /// The usual time is too short here, the end of the train stays over the switches. The one
+    /// from the user counts next time too.
     #[test]
-    fn moving_up() {
+    fn time_of_an_earlier_journey() {
         let mut z = Bench::with(&[9]);
         let mut j = journey(9, 35, &[36]);
+        // the train turns on the way, the destination is the last point
+        let time = |z: &Bench, j: &Journey| {
+            let answer = z.check(j);
+            let points = answer["journey"]["points"].as_array().unwrap();
+            points.last().unwrap()["time"].as_f64()
+        };
+        let usual = time(&z, &j).unwrap();
+        j.points[0].time = Some(rounded(usual + 1.1));
         z.send_journey(&j).unwrap();
-        let e = z.command("move-up 9").unwrap_err();
-        assert!(e.contains("can not move up"), "{e}");
         z.arrives(9, 36);
-        assert_eq!(z.at(9), [37, 36]);
-        let text = z.sent(9)["text"].to_string();
-        assert!(
-            text.contains("reaches into section Lipová throat"),
-            "{text}"
-        );
-        let mut clicks = 0;
-        while z.at(9) != [36] {
-            z.command("move-up 9").unwrap();
-            z.arrives(9, 36);
-            clicks += 1;
-            assert!(clicks < 20);
-        }
-        assert!(z.r.locks.is_empty() && z.r.throttles.is_empty());
-        assert!(!z.sent(9)["text"].to_string().contains("reaches into"));
-        j = journey(9, 36, &[35]);
-        z.send_journey(&j).unwrap();
+        assert_eq!(z.at(9), [36]);
+        z.send(9, 36, &[35]);
         z.arrives(9, 35);
         // the program remembers it, even after it is closed
         z.r.end_automation();
         z.restart();
+        assert_eq!(time(&z, &journey(9, 35, &[36])), j.points[0].time);
         z.send(9, 35, &[36]);
         z.arrives(9, 36);
         assert_eq!(z.at(9), [36]);
+    }
+
+    /// The times set for a locomotive count before all others, and each side has its own.
+    #[test]
+    fn times_of_the_locomotive() {
+        let plan = Plan::test().with_drives();
+        let mut z = Bench::with_on(&[1], plan.clone());
+        let drive = plan.drive(1).unwrap();
+        let time = |z: &Bench, from, to, speed| {
+            let mut j = journey(1, from, &[to]);
+            j.station_speed = speed;
+            let answer = z.check(&j);
+            let side: Side = serde_json::from_value(answer["from"][0].clone()).unwrap();
+            (
+                side,
+                answer["journey"]["points"][0]["time"].as_f64().unwrap(),
+            )
+        };
+        let own = drive.station_speed;
+        let (right, left) = (time(&z, 39, 14, own), time(&z, 6, 14, own));
+        assert_ne!(right.0, left.0);
+        assert_ne!(right.1, left.1);
+        for (side, t) in [right, left] {
+            assert_eq!(drive.time(14, side), Some(t));
+        }
+        // at another speed it needs another time for the same way
+        assert_eq!(time(&z, 39, 14, own / 2).1, 2.0 * right.1);
+        // one ride with another time does not change it
+        let mut j = journey(1, 39, &[14]);
+        j.station_speed = own;
+        j.points[0].time = Some(right.1 + 1.0);
+        z.send_journey(&j).unwrap();
+        z.arrives(1, 14);
+        assert_eq!(time(&z, 39, 14, own), right);
     }
 
     #[test]
@@ -872,11 +921,9 @@ mod tests {
         assert!(z.s.notices.is_empty(), "{:?}", z.s.notices);
         let time = (z.t - start).as_secs_f64();
         z.arrives(address, to);
-        while behind == 17 && z.at(address).contains(&behind) {
+        if behind == 17 {
             // its stopping time on this track is only a guess
-            z.command(&format!("move-up {address}")).unwrap();
-            z.run(0.5);
-            z.arrives(address, to);
+            z.push(address);
         }
         z.run(6.0);
         // it still faces the same way, and everything behind it is free
@@ -1999,7 +2046,7 @@ mod tests {
                 // it has stopped too soon and somebody has to help it
                 let train = z.r.auto.runs.contains_key(&a).then(|| z.sent(a));
                 if train.is_some_and(|t| t["text"].to_string().contains("reaches into")) {
-                    let _ = z.command(&format!("move-up {a}"));
+                    z.push(a);
                     continue;
                 }
                 let run = z.r.auto.runs.get(&a);
@@ -2050,7 +2097,7 @@ mod tests {
             for a in sent {
                 let train = z.r.auto.runs.contains_key(&a).then(|| z.sent(a));
                 if train.is_some_and(|t| t["text"].to_string().contains("reaches into")) {
-                    let _ = z.command(&format!("move-up {a}"));
+                    z.push(a);
                 }
             }
         }

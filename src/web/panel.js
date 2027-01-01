@@ -434,7 +434,7 @@ function renderAll() {
 }
 async function loadPlan() {
   const o = await (await fetch("/plan")).json();
-  plan = o.plan; version = o.version; routes = o.routes; mistakes = o.mistakes;
+  plan = o.plan; version = o.version; routes = o.routes; mistakes = o.mistakes; arrivals = o.arrivals; sides = o.sides;
   startable = new Set(plan.sections.map((_, i) => i).filter(i => routes.some(r => sameSection(r.start, i))));
   if (start >= plan.signals.length || startTrack !== null && !startable.has(startTrack)) start = startTrack = asked = null;
   renderAll();
@@ -457,8 +457,9 @@ function fillFunctions(box, names, make) {
   const all = Array.from({length:LAST_FUNCTION + 1}, (_, i) => make(i, names[i] ? `F${i} ${names[i]}` : `F${i}`, names[i] || ""));
   const extra = all.filter((_, i) => i > 8 && !names[i]);
   extra.forEach(e => e.classList.add("extra"));
-  const more = html("button", {type:"button", className:"more", textContent:"F9–F28", title:say("Show also functions without a name", "Ukázat i funkce bez popisku", "Auch Funktionen ohne Namen zeigen"), onclick:() => more.setAttribute("aria-expanded", box.classList.toggle("all"))});
-  more.setAttribute("aria-expanded", false);
+  const more = html("button", {type:"button", className:"more", title:say("Functions F9 to F28 without a name", "Funkce F9 až F28 bez popisku", "Funktionen F9 bis F28 ohne Namen"), onclick:() => show(box.classList.toggle("all"))});
+  const show = all => { more.textContent = all ? say("Less", "Méně", "Weniger") : say("More", "Více", "Mehr"); more.setAttribute("aria-expanded", all); };
+  show(false);
   box.append(...all, ...(extra.length ? [more] : []));
   return all;
 }
@@ -776,7 +777,7 @@ function stopAll() {
 }
 $("#stop").onclick = stopAll;
 $("#power").onclick = () => command(`power ${state.power ? 0 : 1}`);
-for (const id of ["#add", "#addLight", "#addRule"]) $(id).append(icon("plus"));
+for (const id of ["#add", "#addLight", "#addModule", "#addRule"]) $(id).append(icon("plus"));
 $("#add").onclick = () => editLoco(null);
 $("#home").onclick = () => command("sim-home");
 // Esc goes one step back: first from an open box with choices and from a question, then from a route that is being chosen, then to the start screen

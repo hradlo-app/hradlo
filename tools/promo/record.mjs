@@ -93,7 +93,7 @@ async function click(js, ms) {
 }
 const signal = n => `signalViews.find(v => v.n.name === '${n}').g`;
 const row = (a, what) => `trainRows.find(r => r.t ? r.t.address === ${a} : r.address === ${a}).${what}`;
-const PROGRAMMING = `document.querySelector('#rowMenu .open-decoder')`, CHOICES = `trainRows[0].tr.querySelector('.open')`;
+const EDIT = `document.querySelector('#rowMenu .open-loco')`, PROGRAMMING = `document.querySelector('#dialog .open-decoder')`, CHOICES = `trainRows[0].tr.querySelector('.open')`;
 const READ = `[...document.querySelectorAll('#decoder button')].find(b => /^(Read the settings|Přečíst nastavení|Einstellungen auslesen)/.test(b.textContent))`;
 // Records what f does; speed is how many times faster it is in the promo
 async function scene(name, speed, f) {
@@ -181,7 +181,7 @@ try {
     await close(); await open();
     await caption(say('Set up locomotives <em>without digging through tables</em>', 'Nastavte lokomotivu <em>bez hledání v tabulkách</em>', 'Loks einstellen, <em>ohne Tabellen zu wälzen</em>')); await wait(500);
     await scene('decoder', 1.6, async () => {
-      await click(CHOICES); await wait(600); await click(PROGRAMMING); await wait(1300);
+      await click(CHOICES); await wait(600); await click(EDIT); await wait(900); await click(PROGRAMMING); await wait(1300);
       await click(READ); await move(1560, 900, 700); await wait(8300);
     });
     await close();

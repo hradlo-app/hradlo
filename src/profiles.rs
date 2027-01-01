@@ -70,7 +70,8 @@ fn example_in(language: lang::Language) -> Plan {
     }
     let mut plan = serde_json::from_str(include_str!("example.json")).expect("a valid example");
     translate(&mut plan, language);
-    serde_json::from_value(plan).expect("a valid example")
+    let plan: Plan = serde_json::from_value(plan).expect("a valid example");
+    plan.with_drives()
 }
 
 /// The plan without its command station. The user chooses that one on the start screen, which
@@ -727,7 +728,7 @@ mod tests {
         f.0.prepare().unwrap();
         let id = f.0.chosen().unwrap();
         assert_eq!((id.as_str(), f.names().len()), ("layout", 2));
-        assert_eq!(plan::load(&f.0.file(&id)), Ok(Plan::test()));
+        assert_eq!(plan::load(&f.0.file(&id)), Ok(Plan::test().with_drives()));
         let read = |p: PathBuf| std::fs::read_to_string(p).unwrap();
         assert_eq!(read(f.0.folder(&id).join("layout.backup.json")), "backup");
         assert_eq!(read(f.0.folder(&id).join("layout.trains.json")), "trains");

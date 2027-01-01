@@ -1,5 +1,5 @@
 "use strict";
-// Tabs next to the list of locomotives: switches, sensors, signals and lights with their
+// Tabs next to the list of locomotives: switches, sensors, signals, lights and modules with their
 // state and buttons. Lights are only here, the others are on the plan too.
 
 /// Until the command station says something, the state from the last time counts
@@ -47,6 +47,13 @@ function bulbPicture(on) {
   svg("path", {class:"glass", d:"M9.5 16.5c0-2-2.5-3-2.5-6.2a5 5 0 0 1 10 0c0 3.2-2.5 4.2-2.5 6.2Z"}, e);
   svg("path", {d:"M9.8 19h4.4M10.8 21.3h2.4"}, e);
   if (on) svg("path", {d:"M12 3V1.2M5.8 5.2L4.5 3.9M18.2 5.2L19.5 3.9M4 10.8H2.2M20 10.8H21.8"}, e);
+  return e;
+}
+
+/// A board with terminals on both sides
+function modulePicture() {
+  const e = svg("svg", {viewBox:"0 0 26 20", width:26, height:20, class:"module", "aria-hidden":true});
+  svg("path", {d:"M2.5 2.5h21v15h-21ZM6.5 2.5v4M11 2.5v4M15 2.5v4M19.5 2.5v4M6.5 17.5v-3M11 17.5v-3M15 17.5v-3M19.5 17.5v-3M9 9.5h8v2H9Z"}, e);
   return e;
 }
 
@@ -121,7 +128,7 @@ function showList(id) {
   for (const t of document.querySelectorAll(".locos [role=tab]")) t.setAttribute("aria-selected", t.id === `tab-${id}`);
   $("#trains").hidden = id !== "trains"; $("#list").hidden = id === "trains";
   $("#list").setAttribute("aria-labelledby", `tab-${id}`);
-  $(".locos").classList.toggle("others", id !== "trains"); $("#addLight").hidden = id !== "lights"; $("#addRule").hidden = id !== "rules";
+  $(".locos").classList.toggle("others", id !== "trains"); $("#addLight").hidden = id !== "lights"; $("#addModule").hidden = id !== "modules"; $("#addRule").hidden = id !== "rules";
   $("#list").scrollTop = 0;
   renderList();
   if (id !== "trains" && !calm.matches) $("#list").animate([{opacity:0}, {opacity:1}], {duration:160, easing:"ease-out"});

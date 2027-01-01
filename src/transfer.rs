@@ -73,7 +73,7 @@ impl Bundle {
     }
 
     pub fn plan(&self) -> Result<Plan, String> {
-        Plan::from_json(&self.plan.to_string())
+        Plan::from_json(&self.plan.to_string()).map(Plan::with_drives)
     }
 
     /// Saves everything except the plan next to the plan in this file.

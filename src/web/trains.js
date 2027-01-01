@@ -50,7 +50,6 @@ function renderTrains() {
     r.clear = button(say("Release sections", "Uvolnit úseky", "Abschnitte freigeben"), say("After you check the train or take it off the tracks, this releases its sections for others", "Až vlak zkontrolujete nebo sundáte z kolejí, uvolní jeho úseky pro ostatní", "Gibt die Abschnitte des Zuges für andere frei, nachdem Sie ihn geprüft oder vom Gleis genommen haben"), () => command(`train-clear ${a}`), "ctl danger");
     r.take = button(say("Take over", "Převzít", "Übernehmen"), say("Stops at once and goes under manual control", "Hned zastaví a přejde do ručního řízení", "Hält sofort an und geht in Handsteuerung über"), () => { wanted = a; command(`train-take ${a}`); }, "ctl");
     r.cancel = button(say("Cancel the ride", "Zrušit jízdu", "Fahrt abbrechen"), say("The train stays where it is", "Vlak zůstane stát, kde je", "Der Zug bleibt, wo er ist"), () => command(`train-take ${a}`), "ctl");
-    r.moveUp = button(say("Move up", "Popojet", "Vorrücken"), say("Goes a little further when it stopped too early", "Popojede kousek dál, když zastavil moc brzy", "Fährt ein Stück weiter, wenn er zu früh angehalten hat"), () => command(`move-up ${a}`), "ctl");
     r.send = button(say("Send…", "Poslat…", "Senden…"), "", () => openJourney(a));
     r.tune.append(say("it stopped ", "zastavil ", "hielt an: "), button(say("sooner", "dřív", "früher"), say("Next time it stops 0.5 s sooner", "Příště zastaví o 0,5 s dřív", "Nächstes Mal hält er 0,5 s früher an"), () => tuneStop(a, -.5)), button(say("later", "později", "später"), say("Next time it stops 0.5 s later", "Příště zastaví o 0,5 s později", "Nächstes Mal hält er 0,5 s später an"), () => tuneStop(a, .5)));
     r.functions = button(say("Functions", "Funkce", "Funktionen"), say("Lights, sounds and other functions, also during the ride", "Světla, zvuky a další funkce, i za jízdy", "Licht, Geräusche und andere Funktionen, auch während der Fahrt"), () => {
@@ -60,7 +59,7 @@ function renderTrains() {
     // what is not needed every minute is under one button
     r.functions.className = "open-functions";
     r.place = loco && leaderOf(a) === null ? button(say("Where it stands…", "Kde stojí…", "Wo sie steht…"), say("Shows its name on the track that you click", "Ukáže její jméno na koleji, na kterou kliknete", "Zeigt ihren Namen auf dem angeklickten Gleis"), () => placing.begin(a), "open-place") : null;
-    const others = [r.functions, ...(r.place ? [r.place] : []), button(say("Timetable", "Jízdní řád", "Fahrplan"), "", () => openTimetable(a), "open-timetable"), ...(loco ? [button(say("Speed and stopping", "Rychlost a zastavování", "Geschwindigkeit und Anhalten"), "", () => openSpeeds(a), "open-speeds"), button(say("Edit the locomotive", "Upravit lokomotivu", "Lok bearbeiten"), "", () => editLoco(a), "open-loco"), ...(isDemo ? [] : [button(say("Programming", "Programování", "Programmierung"), "", () => openDecoder(a), "open-decoder")])] : [])];
+    const others = [r.functions, ...(r.place ? [r.place] : []), button(say("Timetable", "Jízdní řád", "Fahrplan"), "", () => openTimetable(a), "open-timetable"), ...(loco ? [button(say("Speed and stopping", "Rychlost a zastavování", "Geschwindigkeit und Anhalten"), "", () => openSpeeds(a), "open-speeds"), button(say("Edit the locomotive", "Upravit lokomotivu", "Lok bearbeiten"), "", () => editLoco(a), "open-loco")] : [])];
     const open = button("", say("Other choices", "Další volby", "Weitere Optionen"), () => {
       const m = $("#rowMenu"), again = popup && popup.button === open;
       closePopup();
@@ -76,7 +75,7 @@ function renderTrains() {
       html("td", {className:"name", title:loco ? say("Double click: edit the locomotive", "Dvojklik: upravit lokomotivu", "Doppelklick: Lok bearbeiten") : ""}, html("b", {textContent:[locoName(a), ...coupledNames(a)].join(" + ")}), ...(trainNumber(a) ? [html("span", {className:"quiet number", title:say("Train number", "Číslo vlaku", "Zugnummer"), textContent:trainNumber(a)})] : []), r.due), r.speed,
       html("td", {className:"what", title:t.stops ? route(t) : ""}, r.text, r.tune),
       // these are always there and have their places, so that the same buttons are under each other
-      html("td", {}, html("div", {className:"buttons"}, r.clear, r.moveUp, r.cancel, html("span", {}, r.drive, r.take), html("span", {}, r.send), html("span", {className:"run"}, r.toggle), open)));
+      html("td", {}, html("div", {className:"buttons"}, r.clear, r.cancel, html("span", {}, r.drive, r.take), html("span", {}, r.send), html("span", {className:"run"}, r.toggle), open)));
     return r;
   });
   if (popup && popup.menu === $("#rowMenu")) closePopup();
@@ -149,7 +148,10 @@ async function tuneStop(address, by) {
   if (!r || r.stop === null) return;
   const sensor = plan.sections[r.section].sensor, track = t.stops[r.stop].tracks.find(k => k.sensor === sensor);
   if (!track) return;
-  track.time = Math.max(0, Math.round((track.time + by) * 10) / 10);
+  track.time = tenths(track.time + by);
+  const drive = driveOf(address), from = (arrivals[address] || []).find(a => a[0] === r.stop && a[1] === sensor);
+  for (const side of from ? from[2] : []) setStopTime(drive, sensor, side, track.time);
+  putDrive(p, address, drive);
   const error = await savePlan(p);
   toast(error ? say("Not saved: ", "Neuloženo: ", "Nicht gespeichert: ") + error : say(`${locoName(address)}, ${trackName(sensor)}: stops ${track.time.toLocaleString(LOCALE)} s after entering.`, `${locoName(address)}, ${trackName(sensor)}: zastaví za ${track.time.toLocaleString(LOCALE)} s od vjezdu.`, `${locoName(address)}, ${trackName(sensor)}: hält ${track.time.toLocaleString(LOCALE)} s nach der Einfahrt an.`));
 }
@@ -195,7 +197,6 @@ function refreshTrains(alive) {
     r.clear.classList.toggle("danger", !journey || !!s && (s.stage === "faulty" || s.lost));
     r.take.hidden = !active || journey === "start";
     r.cancel.hidden = journey !== "start";
-    r.moveUp.hidden = !(s && s.move_up);
     r.drive.hidden = active;
     text(r.drive, l ? say("Release", "Pustit", "Abgeben") : foreign ? say("Take over", "Převzít", "Übernehmen") : say("Control", "Řídit", "Steuern"));
     r.drive.title = l ? say("Stop it and give up control", "Zastavit a přestat řídit", "Anhalten und die Steuerung abgeben") : "";
@@ -359,7 +360,8 @@ class Timetable {
     const t = plan.trains.find(t => t.address === address);
     this.old = t ? address : null;
     this.t = t ? copy(t) : {address, stops:[{tracks:[], departure:"left", wait:10}], forward:true,
-      station_speed:40, line_speed:60, functions:[0], give_way:0, every:60};
+      functions:[0], give_way:0, every:60};
+    this.takeDrive();
     // stops where the user has not chosen the side: the program takes the shorter way
     this.open = new Set(this.t.stops.filter(s => !SIDES.some(([side]) => side === s.departure)));
     this.active = t ? null : 0;
@@ -375,17 +377,35 @@ class Timetable {
     $("#properties").hidden = true;
     renderAll(); refresh();
   }
+  /// Speeds and stopping times belong to the locomotive
+  takeDrive() {
+    this.drive = driveOf(this.t.address);
+    this.edited = new Set();                         // tracks with a time from the user
+    Object.assign(this.t, {station_speed:this.drive.station_speed, line_speed:this.drive.line_speed});
+  }
+  /// What the user has changed goes to the locomotive, the rest comes from it
+  shareTimes(arrivals) {
+    const all = arrivals.map(([stop, sensor, from]) => [this.t.stops[stop].tracks.find(k => k.sensor === sensor), from]);
+    for (const [track, from] of all) if (this.edited.has(track)) for (const side of from) setStopTime(this.drive, track.sensor, side, track.time);
+    this.edited.clear();
+    for (const [track, from] of all) {
+      const known = from.map(side => stopTime(this.drive, track.sensor, side)).filter(Boolean).map(s => s.time);
+      if (known.length) track.time = Math.min(...known);
+      const input = this.times.get(track);
+      if (input && document.activeElement !== input) input.value = track.time;
+    }
+  }
   /// Any change: draw at once, then ask the program whether the way is possible
   async changed() {
     this.render();
     const asked = this.asked = {};
     const missing = this.t.stops.findIndex(s => !s.tracks.length);
     let problem = missing === 0 ? say("Click the home track on the plan.", "Klikněte v plánku na výchozí kolej.", "Klicken Sie im Gleisplan auf das Heimatgleis.") : missing > 0 ? say(`Choose a track for stop ${missing + 1}, or delete it.`, `Vyberte kolej pro zastávku ${missing + 1}, nebo ji smažte.`, `Wählen Sie ein Gleis für Halt ${missing + 1} oder löschen Sie ihn.`)
-      : this.t.stops.length < 2 ? say("Add another stop and click its track.", "Přidejte další zastávku a klikněte na její kolej.", "Fügen Sie einen weiteren Halt hinzu und klicken Sie auf sein Gleis.") : null, way = [], round = null;
+      : this.t.stops.length < 2 ? say("Add another stop and click its track.", "Přidejte další zastávku a klikněte na její kolej.", "Fügen Sie einen weiteren Halt hinzu und klicken Sie auf sein Gleis.") : null, way = [], round = null, arrivals = [];
     const waiting = !!problem;
     const check = async stops => {
       const o = await fetch("/check", {method:"POST", headers:{"X-Hradlo-Panel":"1"}, body:JSON.stringify({...this.t, stops})}), answer = await o.text();
-      if (o.ok) ({sections:way, round} = JSON.parse(answer)); else problem = capital(answer) + ".";
+      if (o.ok) ({sections:way, round, arrivals} = JSON.parse(answer)); else problem = capital(answer) + ".";
       return o.ok;
     };
     const {stops} = this.t, open = stops.filter(s => this.open.has(s));
@@ -403,6 +423,7 @@ class Timetable {
     } catch { problem = say("The program does not respond.", "Program neodpovídá.", "Das Programm antwortet nicht."); }
     if (this.asked !== asked || timetable !== this) return;
     this.problem = problem; this.way = way;
+    if (!problem) this.shareTimes(arrivals);
     this.result.textContent = problem || say("The way is possible. It is highlighted on the plan.", "Trasa se dá projet. V plánku je zvýrazněná.", "Der Weg ist möglich. Er ist im Gleisplan hervorgehoben.");
     this.result.className = problem && !waiting ? "error" : "";
     this.saveButton.disabled = !!problem;
@@ -416,7 +437,7 @@ class Timetable {
     if (u.sensor === null) return toast(say("This track has no sensor, a train would not know where to stop.", "Tahle kolej nemá snímač, vlak by na ní nepoznal, kde zastavit.", "Dieses Gleis hat keinen Melder, ein Zug wüsste nicht, wo er anhalten soll."));
     const s = this.t.stops[this.active], known = s.tracks.findIndex(k => k.sensor === u.sensor);
     // the time that suits other trains; a shorter one is safer
-    const times = plan.trains.flatMap(t => t.stops).flatMap(s => s.tracks).filter(k => k.sensor === u.sensor).map(k => k.time);
+    const times = plan.locomotives.flatMap(l => l.drive && l.drive.stops || []).filter(k => k.sensor === u.sensor).map(k => k.time);
     const track = {sensor:u.sensor, time:times.length ? Math.min(...times) : 3};
     if (this.active === 0) {
       s.tracks = [track];
@@ -458,11 +479,14 @@ class Timetable {
         button(active ? say("Done", "Hotovo", "Fertig") : say("Change tracks", "Změnit koleje", "Gleise ändern"), say("Choose the tracks by clicks on the plan", "Koleje vyberete kliknutím v plánku", "Wählen Sie die Gleise mit Klicks im Gleisplan"), () => { this.active = active ? null : k; this.changed(); }, active ? "primary" : ""),
         ...(k ? [iconButton("close", say("Delete the stop", "Smazat zastávku", "Halt löschen"), () => { this.t.stops.splice(k, 1); this.active = null; this.changed(); })] : [])));
     if (active) box.append(html("p", {textContent:k ? say("Click the plan to add or remove tracks. The first one is preferred.", "Klikáním v plánku přidáte nebo odeberete koleje. První má přednost.", "Klicken Sie im Gleisplan, um Gleise hinzuzufügen oder zu entfernen. Das erste wird bevorzugt.") : say("Click the track on the plan where the train begins and ends.", "Klikněte v plánku na kolej, kde vlak začíná a končí.", "Klicken Sie im Gleisplan auf das Gleis, auf dem der Zug beginnt und endet.")}));
-    s.tracks.forEach((t, i) => box.append(html("div", {className:"track"},
+    s.tracks.forEach((t, i) => {
+      const time = number(t.time, n => { t.time = tenths(n); this.edited.add(t); }, {max:300, ariaLabel:say(`Stops in, ${trackName(t.sensor)}`, `Zastaví za, ${trackName(t.sensor)}`, `Hält nach, ${trackName(t.sensor)}`)});
+      this.times.set(t, time);
+      box.append(html("div", {className:"track"},
       html("span", {textContent:trackName(t.sensor)}),
       ...(i ? [iconButton("up", say("Prefer", "Upřednostnit", "Bevorzugen"), () => { s.tracks.splice(i - 1, 0, ...s.tracks.splice(i, 1)); this.changed(); })] : []),
-      html("label", {className:"inline", title:say("How long after entering the track the train should stand", "Za jak dlouho od vjezdu na kolej má vlak stát", "Wie lange nach der Einfahrt ins Gleis der Zug stehen soll")}, say("stops in", "zastaví za", "hält nach"),
-        number(t.time, n => t.time = Math.min(n, 300), {ariaLabel:say(`Stops in, ${trackName(t.sensor)}`, `Zastaví za, ${trackName(t.sensor)}`, `Hält nach, ${trackName(t.sensor)}`)}), "s"))));
+      html("label", {className:"inline", title:say("How long after entering the track the train should stand. It is stored with the locomotive", "Za jak dlouho od vjezdu na kolej má vlak stát. Ukládá se k lokomotivě", "Wie lange nach der Einfahrt ins Gleis der Zug stehen soll. Gespeichert wird es bei der Lok")}, say("stops in", "zastaví za", "hält nach"), time, "s")));
+    });
     const side = this.sides[k] = sideChoice(say("Departure", "Odjezd", "Abfahrt"), s.departure, x => { s.departure = x; this.open.delete(s); this.changed(); });
     const timed = s.departs !== undefined;
     box.append(html("div", {className:"track"},
@@ -483,19 +507,14 @@ class Timetable {
   render() {
     const f = $("#properties"), t = this.t, scroll = f.scrollTop;
     f.onsubmit = e => { e.preventDefault(); this.save(); };
-    const percent = (label, key) => {
-      const shown = html("output", {textContent:`${t[key]} %`});
-      return html("label", {}, html("span", {className:"between"}, label, shown),
-        html("input", {type:"range", min:5, max:100, step:5, value:t[key], oninput:e => { t[key] = +e.target.value; shown.textContent = `${t[key]} %`; }}));
-    };
     const loco = plan.locomotives.find(l => l.address === t.address);
     const choices = plan.locomotives.filter(l => l.address === t.address || !plan.trains.some(x => x.address === l.address));
     this.result = html("p", {role:"status", textContent:say("Checking the way…", "Ověřuji trasu…", "Der Weg wird geprüft…")});
     this.saveButton = html("button", {className:"primary", textContent:say("Save", "Uložit", "Speichern"), disabled:true});
-    this.sides = [];
+    this.sides = []; this.times = new Map();
     f.replaceChildren(
       html("h3", {textContent:this.old === null ? say("New timetable", "Nový jízdní řád", "Neuer Fahrplan") : say(`Timetable: ${loco.name}`, `Jízdní řád: ${loco.name}`, `Fahrplan: ${loco.name}`)}),
-      ...(this.old === null ? [html("label", {}, say("Locomotive", "Lokomotiva", "Lok"), html("select", {onchange:e => { t.address = +e.target.value; this.changed(); }},
+      ...(this.old === null ? [html("label", {}, say("Locomotive", "Lokomotiva", "Lok"), html("select", {onchange:e => { t.address = +e.target.value; this.takeDrive(); this.changed(); }},
         ...choices.map(l => html("option", {value:l.address, textContent:`${l.name} (${l.address})`, selected:l.address === t.address}))))] : []),
       ...t.stops.map((s, k) => this.stopView(s, k)),
       html("button", {type:"button", textContent:say("Add a stop", "Přidat zastávku", "Halt hinzufügen"), onclick:() => { this.addStop(); this.changed(); }}),
@@ -503,7 +522,7 @@ class Timetable {
       ...(t.stops.some(s => s.departs !== undefined) ? [html("label", {title:say("The time 6:20 repeated every hour means 6:20, 7:20, 8:20 and so on", "Čas 6:20 opakovaný každou hodinu znamená 6:20, 7:20, 8:20 a tak dál", "Die Zeit 6:20 mit Wiederholung jede Stunde bedeutet 6:20, 7:20, 8:20 und so weiter")}, say("Departures by the clock repeat", "Odjezdy podle hodin se opakují", "Wiederholung der Abfahrten nach der Uhr"),
         html("select", {onchange:e => { t.every = +e.target.value; this.changed(); }}, ...[...new Set([...PERIODS, t.every])].sort((a, b) => a - b).map(m =>
           html("option", {value:m, textContent:periodText(m), selected:m === t.every}))))] : []),
-      percent(say("Speed in stations and on switches", "Rychlost ve stanicích a na výhybkách", "Geschwindigkeit in Bahnhöfen und auf Weichen"), "station_speed"), percent(say("Speed on the line", "Rychlost na trati", "Geschwindigkeit auf der Strecke"), "line_speed"),
+      speedNote(t),
       html("label", {}, say("Leaves the home track with", "Z výchozí koleje vyjíždí", "Verlässt das Heimatgleis mit"), html("select", {onchange:e => { t.forward = e.target.value === "1"; this.changed(); }},
         html("option", {value:1, textContent:say("locomotive forward", "lokomotivou vpřed", "Lok vorwärts"), selected:t.forward}), html("option", {value:0, textContent:say("locomotive backward", "lokomotivou vzad", "Lok rückwärts"), selected:!t.forward}))),
       html("label", {title:say("The train leaves only after its way has been free for this long", "Vlak odjede, až když mu cesta zůstane volná takhle dlouho", "Der Zug fährt erst ab, wenn sein Weg so lange frei war")}, say("Lets other trains go first (s)", "Pouští ostatní vlaky před sebe (s)", "Lässt andere Züge vor (s)"),
@@ -522,6 +541,7 @@ class Timetable {
     this.store(p => {
       const i = p.trains.findIndex(x => x.address === this.old);
       if (i < 0) p.trains.push(this.t); else p.trains[i] = this.t;
+      putDrive(p, this.t.address, this.drive);
     }, say("The timetable is saved.", "Jízdní řád je uložený.", "Der Fahrplan ist gespeichert."));
   }
   async store(change, message) {

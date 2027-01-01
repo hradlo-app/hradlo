@@ -1,7 +1,11 @@
 # Decoder programmieren
 
-Klicken Sie in der Zeile der Lok auf „…“ und dann auf „Programmierung“, um die Einstellungen eines
-Decoders zu öffnen. Die Seite „Übersicht“ enthält die Einstellungen, die alle Decoder haben:
+So öffnen Sie die Einstellungen eines Decoders:
+
+1. Klicken Sie in der Zeile der Lok auf „…“ und dann auf „Lok bearbeiten“.
+2. Klicken Sie auf „Programmierung…“. Haben Sie etwas geändert, speichert Hradlo es zuerst.
+
+Die Seite „Übersicht“ enthält die Einstellungen, die alle Decoder haben:
 
 - Anfahren, Beschleunigen, Bremsen und Höchstgeschwindigkeit
 - Richtung
@@ -35,16 +39,17 @@ lesen, wenn die Zentrale sie zurückgibt.
 
 ## Zubehörmodule
 
-Sie programmieren Module für Weichen und Signale im selben Fenster:
+Die Registerkarte „Module“ neben der Liste der Loks zeigt die Module für Weichen und Signale. So fügen
+Sie ein Modul hinzu:
 
 1. Trennen Sie die Loks und das Gleis vom Ausgang für das Programmiergleis.
 2. Schließen Sie nur das Modul an diesen Ausgang an. Schließen Sie die Stromversorgung des Moduls
    an.
-3. Klicken Sie über der Liste der Loks auf „+“.
-4. Wählen Sie bei „Art“ „Modul für Weichen und Signale“.
-5. Geben Sie den Namen und die Adresse des Moduls ein, oder importieren Sie seine Dateien.
+3. Klicken Sie auf die Registerkarte „Module“ und dann auf „+“.
+4. Geben Sie den Namen und die Adresse des Moduls ein, oder importieren Sie seine Dateien.
 
-Kennen Sie die Adresse nicht, klicken Sie auf „Was ist auf dem Programmiergleis?“.
+Kennen Sie die Adresse nicht, klicken Sie auf „Was ist auf dem Programmiergleis?“. Klicken Sie in der
+Zeile eines Moduls auf „Bearbeiten“, um seine Einstellungen zu ändern.
 
 Auf dem Hauptgleis schreibt Hradlo nie in Module. Module, die LocoNet zum Programmieren brauchen,
 unterstützt Hradlo nicht.

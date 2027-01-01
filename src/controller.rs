@@ -94,7 +94,7 @@ struct Queued {
 pub fn may_start(command: &str) -> bool {
     match command.split_whitespace().collect::<Vec<_>>()[..] {
         ["speed" | "train" | "power" | "accept-from", .., value] => value != "0",
-        ["resume" | "move-up" | "consent" | "dispatch" | "route" | "shunt", ..] => true,
+        ["resume" | "consent" | "dispatch" | "route" | "shunt", ..] => true,
         _ => false,
     }
 }
@@ -360,11 +360,13 @@ impl Controller {
     /// The plan for the web pages, with its train routes and mistakes in timetables.
     pub fn published_plan(&self) -> String {
         format!(
-            "{{\"version\":{},\"plan\":{},\"routes\":{},\"mistakes\":{{{}}}}}",
+            "{{\"version\":{},\"plan\":{},\"routes\":{},\"mistakes\":{{{}}},\"arrivals\":{{{}}},\"sides\":{}}}",
             self.version,
             self.plan.json(),
             self.routes_json(),
-            self.timetable_mistakes()
+            self.timetable_mistakes(),
+            self.all_arrivals(),
+            serde_json::to_string(&self.tracks.sides(&self.plan)).expect("plain data")
         )
     }
 
@@ -1013,7 +1015,7 @@ impl Controller {
         self.panel = now;
         let starts = matches!(
             (*kind, &c[..]),
-            ("train", [_, 1]) | ("move-up" | "resume", _) | ("speed", [_, 1..=126])
+            ("train", [_, 1]) | ("resume", _) | ("speed", [_, 1..=126])
         );
         if starts && self.programming_on_track() {
             return Err(tr!(
@@ -1160,7 +1162,6 @@ impl Controller {
             ("train-take", [a, force @ ..]) if force.len() < 2 => {
                 self.take_over(now, *a, !force.is_empty())?;
             }
-            ("move-up", [a]) => self.move_up(now, *a)?,
             ("train-clear", [a, force @ ..]) if force.len() < 2 => {
                 self.clear_train(now, *a, !force.is_empty())?;
             }
@@ -1989,7 +1990,6 @@ mod tests {
             "speed 11 60",
             "train 11 1",
             "resume",
-            "move-up 11",
             "power 1",
             "accept-from 0 1 1",
         ] {

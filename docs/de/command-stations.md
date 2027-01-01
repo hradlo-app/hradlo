@@ -20,7 +20,10 @@ für die
 
 **Auf einer echten Anlage haben wir nur `loconet` erprobt.** Der Versuch umfasste Weichen, Signale,
 Züge, den Automatikbetrieb und eine Lok auf dem Programmiergleis. Die anderen Systeme haben wir nur
-mit Nachbildungen erprobt. Nach dem Verbinden:
+mit Nachbildungen erprobt. Ein Anwender meldet, dass `xpressnet` mit einer Lenz-Zentrale auf einer
+kleinen Testanlage mit drei Abschnitten funktioniert.
+
+Nach dem Verbinden:
 
 1. Vergleichen Sie die Abschnitte in der Bedienoberfläche mit der Anlage.
 2. Probieren Sie eine Weiche und eine Lok.

@@ -382,7 +382,7 @@ fn saving_the_plan() {
     assert!(save(2, "{}").starts_with("HTTP/1.1 409"));
     // a switch without sensors has got the one of its track
     new_plan.switches[0].sensors = sensors;
-    assert_eq!(hradlo::plan::load(&p.2).unwrap(), new_plan);
+    assert_eq!(hradlo::plan::load(&p.2).unwrap(), new_plan.with_drives());
     let o = p.request(&format!("GET /plan HTTP/1.1\r\nHost: {h}\r\n"), "");
     assert!(o.contains("\"version\":2") && o.contains("\"address\": 300"));
 }
@@ -758,6 +758,8 @@ fn simulator_follows_the_plan() {
             train_number: String::new(),
             functions: vec![String::new(); 9],
             helpers: vec![],
+            details: Default::default(),
+            drive: None,
         }],
         ..Plan::default()
     };

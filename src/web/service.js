@@ -88,7 +88,7 @@ function pictureChoice(address, error, wagon = false) {
   show(src); mark();
   if (src) noteOf(src).then(n => { if (n && !turn) { kind = n.kind; own = true; setColors(n.colors); mark(); } });
   return {
-    box:html("div", {className:"picture"}, img, draw, remove, tint, gallery),
+    img, changed:() => chosen !== null, box:html("div", {className:"picture"}, img, draw, remove, tint, gallery),
     async save(address) {
       if (chosen === null) return null;
       try {
@@ -157,7 +157,7 @@ function refreshSpeeds() {
   parts.push(html("div", {className:"actions"}, button(say("Close", "Zavřít", "Schließen"), () => $("#dialog").close(), "")));
   $("#dialog").replaceChildren(html("div", {className:"known"}, ...parts)); placeMessages();
 }
-/// Where it stopped, and from that the times for its timetable
+/// Where it stopped, and from that its stopping times
 function stopParts(v, r, stop, again) {
   const a = v.address, parts = [html("h4", {textContent:say("Stopping", "Zastavování", "Anhalten")})];
   const number = (value, ariaLabel) => html("input", {type:"number", min:0, max:2000, step:1, value, ariaLabel});
@@ -170,22 +170,21 @@ function stopParts(v, r, stop, again) {
       }})));
   } else if (v.saved) parts.push(html("p", {textContent:say("The place where it stopped is saved.", "Místo zastavení je uložené.", "Die Stelle, an der sie angehalten hat, ist gespeichert.")}));
   else if (!r.braking) parts.push(html("p", {textContent:say("Where it stops can be set after the next measuring.", "Místo zastavení půjde nastavit po dalším měření.", "Wo sie anhält, lässt sich nach der nächsten Messung einstellen.")}));
-  const t = plan.trains.find(t => t.address === a);
-  if (!r.braking || !t) return parts;
+  if (!r.braking || !driveOf(a).stops.length) return parts;
   const left = number(v.left, say("Centimetres from the end of the track", "Centimetrů od konce koleje", "Zentimeter vom Gleisende"));
   parts.push(html("div", {className:"track"}, say("Stop", "Zastavit", "Anhalten"), left, say("cm from the end of the track", "cm před koncem koleje", "cm vor dem Gleisende"), html("button", {type:"button", textContent:say("Compute the times", "Spočítat časy", "Zeiten berechnen"), onclick:async () => {
     v.left = +left.value;
     const o = await measure({do:"times", address:a, left:v.left});
-    v.error = o.error || ""; v.times = o.error ? null : JSON.parse(o.answer).map(([stop, sensor, before, now]) => ({stop, sensor, before, now, use:before !== now})); again();
+    v.error = o.error || ""; v.times = o.error ? null : JSON.parse(o.answer).map(([sensor, from, before, now]) => ({sensor, from, before, now, use:before !== now})); again();
   }})));
   if (!v.times) return parts;
-  if (!v.times.length) return [...parts, html("p", {textContent:say("The tracks of its timetable have no lengths filled in.", "Koleje v jízdním řádu nemají vyplněnou délku.", "Für die Gleise ihres Fahrplans sind keine Längen eingetragen.")})];
-  const s = n => `${n.toLocaleString(LOCALE)} s`;
-  parts.push(html("div", {className:"places"}, ...v.times.map(x => html("label", {}, html("input", {type:"checkbox", checked:x.use, onchange:e => x.use = e.target.checked}), html("b", {textContent:trackName(x.sensor)}), html("span", {className:"where", textContent:`${s(x.before)} → ${s(x.now)}`})))),
+  if (!v.times.length) return [...parts, html("p", {textContent:say("The tracks where it stops have no lengths filled in.", "Koleje, na kterých zastavuje, nemají vyplněnou délku.", "Für die Gleise, auf denen sie anhält, sind keine Längen eingetragen.")})];
+  parts.push(html("div", {className:"places"}, ...v.times.map(x => html("label", {}, html("input", {type:"checkbox", checked:x.use, onchange:e => x.use = e.target.checked}), html("b", {textContent:`${trackName(x.sensor)} ${fromSide(x.from)}`}), html("span", {className:"where", textContent:`${inSeconds(x.before)} → ${inSeconds(x.now)}`})))),
     html("p", {textContent:say("The lengths of tracks have to be right. Watch the first ride with the new times.", "Délky kolejí musí být správné. První jízdu s novými časy sledujte.", "Die Gleislängen müssen stimmen. Beobachten Sie die erste Fahrt mit den neuen Zeiten.")}),
     html("button", {type:"button", className:"primary", textContent:say("Use the ticked times", "Použít zaškrtnuté časy", "Angehakte Zeiten übernehmen"), onclick:async () => {
-      const p = copy(plan), train = p.trains.find(t => t.address === a);
-      for (const x of v.times.filter(x => x.use)) train.stops[x.stop].tracks.find(k => k.sensor === x.sensor).time = x.now;
+      const p = copy(plan), drive = driveOf(a);
+      for (const x of v.times.filter(x => x.use)) setStopTime(drive, x.sensor, x.from, x.now);
+      putDrive(p, a, drive);
       const error = await savePlan(p);
       v.error = error ? say("Not saved: ", "Neuloženo: ", "Nicht gespeichert: ") + error : ""; if (!error) { v.times = null; toast(say("The stopping times are saved.", "Časy zastavení jsou uložené.", "Die Anhaltezeiten sind gespeichert.")); }
       again();
@@ -196,15 +195,37 @@ function stopParts(v, r, stop, again) {
 // --- hours of running and cleaning, a part of the form of a locomotive
 let serviceView = null;
 function serviceBox(address) {
-  serviceView = {address, key:null, box:html("div", {className:"upkeep"})};
+  const input = html("input", {maxLength:200, autocomplete:"off", onkeydown:e => { if (e.key === "Enter") { e.preventDefault(); addWork(); } }});
+  // also called before the locomotive is saved, so that a written entry does not get lost
+  const addWork = async () => {
+    const t = input.value.trim();
+    if (t && !await command(`work ${address} ${t}`)) return false;
+    input.value = "";
+    return true;
+  };
+  const upkeep = html("div", {className:"upkeep"}), works = html("div", {className:"works"});
+  serviceView = {address, key:null, box:upkeep, works, worksKey:null};
   refreshService();
-  return serviceView.box;
+  return {addWork, written:() => !!input.value.trim(), box:html("div", {className:"service"}, upkeep, html("h4", {textContent:say("Entries", "Záznamy", "Einträge")}), works,
+    html("div", {className:"new-work"}, html("label", {}, say("What was done", "Co se udělalo", "Was wurde gemacht"), input), html("button", {type:"button", textContent:say("Add entry", "Přidat záznam", "Eintrag hinzufügen"), onclick:addWork})))};
+}
+/// Entries about maintenance, the latest first
+function drawWorks({address, works}, all) {
+  const day = ms => new Date(ms).toLocaleDateString(LOCALE), hours = h => `${h.toLocaleString(LOCALE)} h`;
+  works.replaceChildren(...[...all].reverse().map(([date, run, text]) => html("div", {className:"work"}, html("span", {textContent:day(date)}), html("span", {textContent:hours(run)}), html("b", {textContent:text}),
+    html("button", {type:"button", textContent:say("Delete", "Smazat", "Löschen"), ariaLabel:`${say("Delete", "Smazat", "Löschen")}: ${text}`, onclick:e => {
+      const b = e.currentTarget;
+      if (b.dataset.sure) command(`forget-work ${address} ${date}`);
+      else { b.dataset.sure = 1; b.textContent = b.ariaLabel = say("Really delete?", "Opravdu smazat?", "Wirklich löschen?"); }
+    }}))));
 }
 function refreshService() {
   for (const r of trainRows) r.due.hidden = !(recordOf(r.t.address) || {}).due;
   refreshSpeeds();
   if (!serviceView) return;
-  const {address, box} = serviceView, {cleanAfter} = state.upkeep, r = recordOf(address) || {hours:0, since:0, cleaned:0, due:false}, key = JSON.stringify([r, cleanAfter]);
+  const {address, box} = serviceView, {cleanAfter} = state.upkeep, {works, ...r} = recordOf(address) || {hours:0, since:0, cleaned:0, due:false, works:[]}, key = JSON.stringify([r, cleanAfter]);
+  const worksKey = JSON.stringify(works);
+  if (worksKey !== serviceView.worksKey) { serviceView.worksKey = worksKey; drawWorks(serviceView, works); }
   if (key === serviceView.key || box.contains(document.activeElement) && document.activeElement.type === "number") return;
   serviceView.key = key;
   const hours = h => `${h.toLocaleString(LOCALE)} h`, line = (label, textContent, className = "") => html("div", {className:"between"}, label, html("span", {textContent, className}));

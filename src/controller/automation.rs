@@ -25,7 +25,7 @@ use crate::deadlock::{Guard, Unit, Witness};
 use crate::encode;
 use crate::journey::{Journey, START};
 use crate::loconet::{F0_F4, F5_F8};
-use crate::plan::{Plan, StopTrack, Train};
+use crate::plan::{Locomotive, Plan, StopTrack, Train};
 use crate::routes::{Part, Route};
 use crate::trips::{Move, Node, Trip};
 
@@ -2515,10 +2515,48 @@ impl Controller {
             format!("[{},{stop},{}]", m.route, m.forward)
         });
         Ok(format!(
-            "{{\"sections\":[{}],\"round\":[{}]}}",
+            "{{\"sections\":[{}],\"round\":[{}],\"arrivals\":[{}]}}",
             json_list(sections),
-            json_list(round)
+            json_list(round),
+            self.arrivals_json(&trip)
         ))
+    }
+
+    /// Stops, their tracks and the sides from which the train comes there.
+    fn arrivals_json(&self, trip: &Trip) -> String {
+        let all = trip.arrivals(&self.plan, &self.tracks).into_iter();
+        json_list(all.map(|((stop, sensor), from)| {
+            let from = serde_json::to_string(&from).expect("sides are plain data");
+            format!("[{stop},{sensor},{from}]")
+        }))
+    }
+
+    /// The same for all timetables.
+    pub(super) fn all_arrivals(&self) -> String {
+        json_list(self.plan.trains.iter().filter_map(|t| {
+            let trip = Trip::new(t, &self.plan, &self.tracks).ok()?;
+            Some(format!("\"{}\":[{}]", t.address, self.arrivals_json(&trip)))
+        }))
+    }
+
+    /// An older timetable had two stopping times where a locomotive has only one.
+    pub fn remind_of_times(&mut self) {
+        let doubt = |l: &&Locomotive| {
+            let drive = l.drive.iter();
+            drive.flat_map(|d| &d.stops).any(|s| s.other.is_some())
+        };
+        let all = self.plan.locomotives.iter().filter(doubt);
+        let names: Vec<String> = all.map(|l| l.name.clone()).collect();
+        for name in names {
+            self.notify(tr!(
+                "{name} had two stopping times for one track. Hradlo uses the shorter one, \
+                 choose the right one in \"Edit the locomotive\"",
+                "{name}: v jízdním řádu byly pro jednu kolej dva časy zastavení. Hradlo používá \
+                 ten kratší, správný vyberte v „Upravit lokomotivu“",
+                "{name} hatte für ein Gleis zwei Anhaltezeiten. Hradlo benutzt die kürzere, \
+                 wählen Sie die richtige unter „Lok bearbeiten“"
+            ));
+        }
     }
 
     /// Where the train is, or was seen last.
@@ -2645,13 +2683,10 @@ impl Controller {
                 Stage::Standing { .. } | Stage::Parked if r.lock > 0 => r.place().stop.to_string(),
                 _ => "null".into(),
             };
-            // it has stopped at its destination, or it does not fit on the way
-            let parked = matches!(r.stage, Stage::Parked);
-            let short = self.can_move_up(r) && (parked || self.reaches_into(r).is_some());
             let ahead = Some(r.place().section).filter(|&s| s != here && r.active());
             format!(
                 "{{\"address\":{},\"on\":{},\"stage\":\"{stage}\",\"text\":{},\"lost\":{lost},\"stop\":{stop},\
-                 \"section\":{},\"ahead\":{},\"delay\":{},\"journey\":{journey},\"move_up\":{short}}}",
+                 \"section\":{},\"ahead\":{},\"delay\":{},\"journey\":{journey}}}",
                 r.address,
                 r.on,
                 text_json(&text),

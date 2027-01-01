@@ -48,7 +48,7 @@ them at any time during the ride. You can also select functions in the timetable
 on one time, when the train starts.
 
 A locomotive has functions F0 to F28. Hradlo always shows F0 to F8, all functions with a name and
-all functions that are on. To see the other functions, click "F9–F28". Enter the names in the
+all functions that are on. To see the other functions, click "More". Enter the names in the
 settings of the locomotive.
 
 LocoNet does not report the state of F9 to F28. Thus Hradlo shows the last change since its start,
@@ -65,6 +65,9 @@ To make a timetable, click the tracks where the train stops. Each stop has a wai
 track has a time from the entry to the stop. If a train stopped too early or too late, click "later"
 or "sooner". Each click changes this time by half a second. If a train cannot do the timetable,
 Hradlo tells you immediately.
+
+The speeds and the stopping times belong to the [locomotive](locomotives.md#speeds-and-stopping-times).
+If you change a stopping time in the timetable, Hradlo changes it in the locomotive.
 
 For shunting in a timetable, add a stop behind the switches and set its waiting time to 0. The train
 changes its direction there. If it changes its direction immediately behind a switch, the section
@@ -104,8 +107,8 @@ You can send a train to a track one time, without a timetable:
   locomotive away by hand, check the setting again.
 - If possible, the way does not use occupied tracks. If something stands on the way, the train waits
   at the start until it can go all the way.
-- If the train stopped too early, click "Move up". The train then moves for half a second more.
-  Hradlo remembers this time for the next ride of this locomotive to this track.
+- If the train stopped too early or too late, change "stops in" for the next ride. Hradlo stores this
+  time with the locomotive.
 
 ![Shunting: the train goes behind the switches and comes back to a different track](../images/en/shunting.webp)
 

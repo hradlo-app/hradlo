@@ -20,7 +20,7 @@ function renderWagons() {
       r.more.hidden = !openFunctions.has(a); all.setAttribute("aria-expanded", !r.more.hidden);
     }});
     all.setAttribute("aria-expanded", !r.more.hidden);
-    const others = [all, html("button", {textContent:say("Edit the wagon", "Upravit vagon", "Wagen bearbeiten"), className:"open-wagon", onclick:() => editWagon(a)}), ...(isDemo ? [] : [html("button", {textContent:say("Programming", "Programování", "Programmierung"), className:"open-decoder", onclick:() => openDecoder(a)})])];
+    const others = [all, html("button", {textContent:say("Edit the wagon", "Upravit vagon", "Wagen bearbeiten"), className:"open-wagon", onclick:() => editWagon(a)})];
     const open = html("button", {title:say("Other choices", "Další volby", "Weitere Optionen"), ariaLabel:`${say("Other choices", "Další volby", "Weitere Optionen")}: ${w.name}`, className:"open", onclick:() => {
       const m = $("#rowMenu"), again = popup && popup.button === open;
       closePopup();
@@ -46,11 +46,10 @@ function refreshWagons() {
 }
 
 /// What a new vehicle is; the other form keeps the name and the address
-const vehicleKind = (wagon, name, address) => html("label", {}, say("Kind", "Druh", "Art"), html("select", {onchange:e => {
+const vehicleKind = (wagon, name, address) => html("label", {}, say("Kind", "Druh", "Art"), html("select", {onchange:() => {
   const draft = {name:name.value, address:address.value};
-  if (e.target.selectedIndex === 2) { $("#dialog").close(); openDecoder(null, draft); }
-  else if (wagon) editLoco(null, draft); else editWagon(null, draft);
-}}, ...[say("Locomotive", "Lokomotiva", "Lok"), say("Wagon with a decoder", "Vagon s dekodérem", "Wagen mit Decoder"), ...(isDemo ? [] : [say("Module for switches and signals", "Modul výhybek a návěstidel", "Modul für Weichen und Signale")])].map((textContent, i) => html("option", {textContent, selected:wagon === !!i}))));
+  if (wagon) editLoco(null, draft); else editWagon(null, draft);
+}}, ...[say("Locomotive", "Lokomotiva", "Lok"), say("Wagon with a decoder", "Vagon s dekodérem", "Wagen mit Decoder")].map((textContent, i) => html("option", {textContent, selected:wagon === !!i}))));
 
 /// Adds (address null) or edits a wagon
 function editWagon(address, draft = {}) {
@@ -79,25 +78,35 @@ function editWagon(address, draft = {}) {
     change(p);
     const e = await savePlan(p) || now && await picture.save(now);
     if (e) error.textContent = say("Not saved: ", "Neuloženo: ", "Nicht gespeichert: ") + e; else o.close();
+    return !e;
   };
-  o.replaceChildren(html("form", {onsubmit:e => {
-    e.preventDefault();
+  const entered = () => {
     const functions = inputs.map(x => x.value.trim());
     while (functions.length > 9 && !functions[functions.length - 1]) functions.pop();
     const n = {address:+addr.value, name:name.value.trim(), functions}, loco = locos[pulls.selectedIndex - 1];
     if (loco) { n.locomotive = loco.address; n.automatic = [...automatic].sort((a, b) => a - b); }
-    save(p => {
+    return n;
+  };
+  const store = async () => {
+    const n = entered();
+    const saved = await save(p => {
       const i = p.wagons.findIndex(w => w.address === address);
       if (i < 0) p.wagons.push(n); else p.wagons[i] = n;
       for (const s of (p.rules || []).flatMap(r => r.steps)) if (address !== null && s.kind === "function" && s.address === address) s.address = n.address;
     }, n.address);
-  }}, html("h3", {textContent:w ? say(`Edit: ${w.name}`, `Upravit: ${w.name}`, `Bearbeiten: ${w.name}`) : say("New wagon", "Nový vagon", "Neuer Wagen")}), ...(w ? [] : [vehicleKind(true, name, addr)]), nameLabel, addressLabel, ...(w || isDemo ? [] : [decoderReader(addr)]), picture.box,
+    if (saved) toast(say(`The wagon ${n.name} is saved.`, `Vagon ${n.name} je uložený.`, `Der Wagen ${n.name} ist gespeichert.`));
+    return saved ? n.address : null;
+  };
+  const before = JSON.stringify(entered());
+  const program = () => openProgramming(f, address, picture.changed() || before !== JSON.stringify(entered()) ? store : null);
+  const f = html("form", {onsubmit:e => { e.preventDefault(); store(); }}, html("h3", {textContent:w ? say(`Edit: ${w.name}`, `Upravit: ${w.name}`, `Bearbeiten: ${w.name}`) : say("New wagon", "Nový vagon", "Neuer Wagen")}), ...(w ? [] : [vehicleKind(true, name, addr)]), nameLabel, addressLabel, ...(w || isDemo ? [] : [decoderReader(addr)]), picture.box,
     html("p", {textContent:say("Names of functions, empty ones stay as F1, F2…", "Popisky funkcí, prázdné zůstanou jen jako F1, F2…", "Namen der Funktionen, leere bleiben F1, F2…")}), names,
     html("label", {}, say("Goes with the locomotive", "Jede s lokomotivou", "Fährt mit der Lok"), pulls), follow,
     html("div", {className:"actions"}, error,
       ...(w ? [html("button", {type:"button", className:"danger", textContent:say("Delete from the list", "Smazat ze seznamu", "Aus der Liste löschen"), onclick:() => save(p => { p.wagons = p.wagons.filter(w => w.address !== address); })}),
-        ...(isDemo ? [] : [html("button", {type:"button", textContent:say("Programming…", "Programování…", "Programmierung…"), onclick:() => { o.close(); openDecoder(address); }})])] : []),
+        ...(isDemo ? [] : [html("button", {type:"button", className:"open-decoder", textContent:say("Programming…", "Programování…", "Programmierung…"), onclick:program})])] : []),
       html("button", {type:"button", textContent:say("Cancel", "Zrušit", "Abbrechen"), onclick:() => o.close()}),
-      html("button", {className:"primary", textContent:say("Save", "Uložit", "Speichern")}))));
+      html("button", {className:"primary", textContent:say("Save", "Uložit", "Speichern")})));
+  o.replaceChildren(f);
   if (!o.open) o.showModal();
 }

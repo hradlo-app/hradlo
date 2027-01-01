@@ -19,7 +19,10 @@ for the [command line](development.md#running-from-the-source).
 
 **We tested only `loconet` on a real layout.** The test included switches, signals, trains,
 automatic operation and one locomotive on the programming track. We tested the other systems only
-with imitations. After the connection:
+with imitations. A user reported that `xpressnet` works with a Lenz command station on a small test
+track with three sections.
+
+After the connection:
 
 1. Compare the sections on the panel with the layout.
 2. Try one switch and one locomotive.

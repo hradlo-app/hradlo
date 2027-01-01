@@ -122,11 +122,11 @@ async function make(lang) {
     await page.waitForFunction(() => (state.sensors[5] || [])[0] === true, null, {timeout:20000}); await run(`cards[3].halt.click()`); await wait(1200);
     await run(`command('switch 3 0')`).catch(() => {}); await wait(700); await away(); await shot('question', ['.workspace']); await close();
   }
-  if (wanted('sensors', 'lights', 'rules', 'rule', 'vehicle', 'wagon')) {
+  if (wanted('sensors', 'lights', 'rules', 'rule', 'vehicle', 'driving', 'wagon')) {
     await open({height:1000});
     for (const t of ['sensors', 'lights', 'rules']) { await run(`document.querySelector('#tab-${t}').click()`); await wait(500); await shot(t, [...(t === 'sensors' ? ['.locos'] : ['.locos .bar', '#list table'])]); }
     const dialog = async (name, code) => { await run(`${code}; document.activeElement.blur()`); await wait(700); await shot(name, ['#dialog']); await run(`document.querySelector('#dialog').close()`); };
-    await dialog('rule', 'editRule(1)'); await dialog('vehicle', 'editLoco(5)'); await dialog('wagon', 'editWagon(60)');
+    await dialog('rule', 'editRule(1)'); await dialog('vehicle', 'editLoco(5)'); await dialog('driving', `editLoco(3); document.querySelectorAll('#dialog [role=tab]')[1].click()`); await dialog('wagon', 'editWagon(60)');
     await close();
   }
   if (wanted('timetable')) {

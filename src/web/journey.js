@@ -38,10 +38,10 @@ class JourneyForm {
     return t && !guest && (state.sensors[home] || [])[0] === true ? home : null;
   }
   choose(address) {
-    const t = plan.trains.find(t => t.address === address) || {station_speed:40, line_speed:60, functions:[0]};
+    const t = plan.trains.find(t => t.address === address) || {functions:[0]}, drive = driveOf(address);
     this.address = address; this.from = this.standsAt(address); this.departure = "any"; // until the user chooses a side, the shorter way
     this.facesLeft = null;                           // only if the user has said it
-    this.speeds = {station_speed:t.station_speed, line_speed:t.line_speed}; this.functions = t.functions.slice();
+    this.speeds = {station_speed:drive.station_speed, line_speed:drive.line_speed}; this.functions = t.functions.slice();
     this.render();
     this.check();
   }
@@ -158,7 +158,7 @@ class JourneyForm {
       else if (i < last && p.own !== null) row.append(html("label", {className:"inline", title:say("The train goes back from here", "Vlak odtud pojede zpátky", "Der Zug fährt von hier zurück")},
         html("input", {type:"checkbox", checked:p.turns, disabled:p.turns && !p.turn, onchange:e => { this.points[p.own].turn = e.target.checked; this.check(); }}), say("it changes direction here", "změní tu směr", "wechselt hier die Fahrtrichtung")));
       else if (i < last) row.append(html("span", {textContent:say("it has to change direction here", "tady musí změnit směr", "muss hier die Fahrtrichtung wechseln")}));
-      if (a && (i === last || p.turns || p.wait !== null)) row.append(html("label", {className:"inline", title:say("How long after entering the track the train should stand", "Za jak dlouho od vjezdu na kolej má vlak stát", "Wie lange nach der Einfahrt ins Gleis der Zug stehen soll")}, say("stops in", "zastaví za", "hält nach"),
+      if (a && (i === last || p.turns || p.wait !== null)) row.append(html("label", {className:"inline", title:say("How long after entering the track the train should stand. It is stored with the locomotive", "Za jak dlouho od vjezdu na kolej má vlak stát. Ukládá se k lokomotivě", "Wie lange nach der Einfahrt ins Gleis der Zug stehen soll. Gespeichert wird es bei der Lok")}, say("stops in", "zastaví za", "hält nach"),
         html("input", {type:"number", min:0, max:300, step:.1, value:p.time, ariaLabel:say(`Stops in, ${trackName(p.sensor)}`, `Zastaví za, ${trackName(p.sensor)}`, `Hält nach, ${trackName(p.sensor)}`), onchange:e => {
           const time = parseFloat(e.target.value.replace(",", "."));
           this.change(p, time >= 0 && time <= 300 ? {time} : {});
@@ -172,11 +172,6 @@ class JourneyForm {
     this.shown = null;
     if (this.measuring) return this.renderMeasuring(f);
     f.onsubmit = e => { e.preventDefault(); this.go(); };
-    const percent = (label, key) => {
-      const shown = html("output", {textContent:`${this.speeds[key]} %`});
-      return html("label", {}, html("span", {className:"between"}, label, shown), html("input", {type:"range", min:5, max:100, step:5, value:this.speeds[key],
-        oninput:e => { this.speeds[key] = +e.target.value; shown.textContent = `${this.speeds[key]} %`; }, onchange:() => this.check()}));
-    };
     this.list = html("div", {className:"points"});
     this.shuntBox = html("label", {className:"inline", hidden:true}, html("input", {type:"checkbox", checked:true, onchange:e => this.allowShunting(e.target.checked)}),
       say("shunt in the station, do not go around", "posunovat ve stanici, neobjíždět kolejiště", "im Bahnhof rangieren, nicht außen herum fahren"));
@@ -186,7 +181,7 @@ class JourneyForm {
       html("p", {textContent:say("Click the destination on the plan. With more tracks, the last one is the destination, the train goes through the others and can stop on them.", "Klikněte v plánku na cíl. Při více kolejích je cíl ta poslední, přes ostatní vlak projede a může na nich zastavit.", "Klicken Sie im Gleisplan auf das Ziel. Bei mehreren Gleisen ist das letzte das Ziel, durch die anderen fährt der Zug hindurch und kann dort anhalten.")}),
       html("label", {}, say("Locomotive", "Lokomotiva", "Lok"), html("select", {onchange:e => { this.points = []; this.choosing = false; this.choose(+e.target.value); }},
         ...this.choices().map(l => html("option", {value:l.address, textContent:`${l.name} (${l.address})`, selected:l.address === this.address})))),
-      this.list, this.shuntBox, percent(say("Speed in stations and on switches", "Rychlost ve stanicích a na výhybkách", "Geschwindigkeit in Bahnhöfen und auf Weichen"), "station_speed"), percent(say("Speed on the line", "Rychlost na trati", "Geschwindigkeit auf der Strecke"), "line_speed"),
+      this.list, this.shuntBox, speedNote(this.speeds),
       functionChoice(loco.functions, this.functions, on => { this.functions = on; this.check(); }),
       html("div", {className:"result"}, this.result, html("div", {className:"actions"},
         html("button", {type:"button", textContent:say("Cancel", "Zrušit", "Abbrechen"), onclick:() => this.close()}), this.goButton)));
@@ -202,7 +197,7 @@ class JourneyForm {
       this.list, this.lengths,
       html("label", {}, html("span", {className:"between"}, say("The highest speed", "Nejvyšší rychlost", "Die höchste Geschwindigkeit"), html("output", {textContent:`${this.speeds.line_speed} %`})), html("input", {type:"range", min:20, max:100, step:5, value:this.speeds.line_speed,
         oninput:e => { this.speeds.line_speed = +e.target.value; e.target.parentElement.querySelector("output").textContent = `${e.target.value} %`; show(); }, onchange:() => this.check()})),
-      html("p", {}, say("Measured: ", "Změří se: ", "Gemessen: "), steps), html("p", {textContent:say(`In stations and on switches it goes at most ${this.speeds.station_speed} %, as in its timetable.`, `Ve stanicích a na výhybkách pojede nejvýš ${this.speeds.station_speed} %, jako v jízdním řádu.`, `In Bahnhöfen und auf Weichen fährt sie höchstens ${this.speeds.station_speed} %, wie in ihrem Fahrplan.`)}),
+      html("p", {}, say("Measured: ", "Změří se: ", "Gemessen: "), steps), html("p", {textContent:say(`In stations and on switches it goes at most ${this.speeds.station_speed} %, as set in the locomotive.`, `Ve stanicích a na výhybkách pojede nejvýš ${this.speeds.station_speed} %, jak je nastaveno u lokomotivy.`, `In Bahnhöfen und auf Weichen fährt sie höchstens ${this.speeds.station_speed} %, wie bei der Lok eingestellt.`)}),
       html("div", {className:"result"}, this.result, html("div", {className:"actions"}, html("button", {type:"button", textContent:say("Cancel", "Zrušit", "Abbrechen"), onclick:() => this.close()}), this.goButton)));
   }
   /// Four speeds up to the highest one
@@ -223,6 +218,19 @@ class JourneyForm {
     if (error) return say("The lengths were not saved: ", "Délky se neuložily: ", "Die Längen wurden nicht gespeichert: ") + error;
     return (await measure({do:"start", journey:this.answer.journey, speeds:this.steps()})).error || null;
   }
+  /// Stopping times changed here are stored with the locomotive, at its own speed. The ones for
+  /// shunting only with the journey: the train has to clear the switches there.
+  async keepTimes() {
+    const drive = driveOf(this.address), all = this.allPoints().map((p, i) => [p, this.answer.from[i]]).filter(([p, from]) => from && !p.shunted && p.own !== null && this.points[p.own].time !== null);
+    const other = all.filter(([p, from]) => { const s = stopTime(drive, p.sensor, from); return !s || Math.abs(s.time - p.time) > .05; });
+    if (!other.length) return null;
+    for (const [p, from] of other) setStopTime(drive, p.sensor, from, p.time);
+    const p = copy(plan);
+    putDrive(p, this.address, drive);
+    const error = await savePlan(p);
+    this.stored = !error;
+    return error && say("The stopping times were not saved: ", "Časy zastavení se neuložily: ", "Die Anhaltezeiten wurden nicht gespeichert: ") + error;
+  }
   async go() {
     if (!this.answer || this.goButton.disabled) return;
     this.goButton.disabled = true;
@@ -234,6 +242,9 @@ class JourneyForm {
       this.close(); showTrain(this.address);
       return openSpeeds(this.address);
     }
+    error = await this.keepTimes();
+    if (timetable !== this) return;
+    if (error) { toast(error); this.check(); return; }
     try {
       const o = await fetch("/journey", {method:"POST", headers:drivingHeaders(), body:JSON.stringify(this.answer.journey)});
       if (!o.ok) error = capital(await o.text()) + ".";
@@ -242,7 +253,9 @@ class JourneyForm {
     if (error) { toast(error); this.check(); return; }
     const {paused} = state.automation, name = locoName(this.address);
     this.close(); showTrain(this.address);
-    if (paused) toast(say(`${name} will leave when you press Continue above.`, `${name} vyjede, až nahoře stisknete Pokračovat.`, `${name} fährt ab, wenn Sie oben auf Weiter drücken.`));
+    const kept = this.stored ? say("The stopping times are saved with the locomotive.", "Časy zastavení jsou uložené u lokomotivy.", "Die Anhaltezeiten sind bei der Lok gespeichert.") : "";
+    if (!paused) { if (kept) toast(kept); }
+    else toast(kept + (kept && " ") + say(`${name} will leave when you press Continue above.`, `${name} vyjede, až nahoře stisknete Pokračovat.`, `${name} fährt ab, wenn Sie oben auf Weiter drücken.`));
   }
 }
 function openJourney(address, measuring) {

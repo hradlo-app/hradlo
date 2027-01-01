@@ -75,14 +75,28 @@ impl Controller {
     pub(super) fn upkeep_command(&mut self, words: &[&str]) -> bool {
         let number = |i: usize| words.get(i).and_then(|w| w.parse::<u16>().ok());
         let wall = self.wall_at(self.upkeep.counted);
+        let wall = wall
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |d| d.as_millis() as u64);
         let service = &mut self.upkeep.service;
         match (words[0], number(1), words.len()) {
             ("cleaned", Some(a), 2) => {
                 let r = service.locomotives.entry(a).or_default();
                 r.since_cleaning = 0.0;
-                r.cleaned = wall
-                    .duration_since(UNIX_EPOCH)
-                    .map_or(0, |d| d.as_millis() as u64);
+                r.cleaned = wall;
+            }
+            ("work", Some(a), 3..) => {
+                let r = service.locomotives.entry(a).or_default();
+                r.add_work(wall, &words[2..].join(" "));
+            }
+            // by its date, another page may have changed the list in the meantime
+            ("forget-work", Some(a), 3) => {
+                let Ok(date) = words[2].parse::<u64>() else {
+                    return false;
+                };
+                if let Some(r) = service.locomotives.get_mut(&a) {
+                    r.works.retain(|w| w.date != date);
+                }
             }
             ("clean-after", Some(hours @ 0..=1000), 2) => service.clean_after = hours,
             ("guide", Some(on @ 0..=1), 2) => service.guide = on == 1,
@@ -102,13 +116,18 @@ impl Controller {
             let braking = r.braking.map_or("null".into(), |b| {
                 format!("[{},{:.1}]", b.percent, b.cm)
             });
+            let works = r.works.iter().map(|w| {
+                let text = serde_json::Value::from(w.text.as_str());
+                format!("[{},{},{text}]", w.date, hours(w.run))
+            });
             format!(
-                "\"{a}\":{{\"hours\":{},\"since\":{},\"cleaned\":{},\"due\":{},\"speeds\":[{}],\"braking\":{braking}}}",
+                "\"{a}\":{{\"hours\":{},\"since\":{},\"cleaned\":{},\"due\":{},\"speeds\":[{}],\"braking\":{braking},\"works\":[{}]}}",
                 hours(r.run),
                 hours(r.since_cleaning),
                 r.cleaned,
                 s.needs_cleaning(r),
                 json_list(speeds),
+                json_list(works),
             )
         });
         let pictures = self.pictures.iter().map(|(a, n)| format!("\"{a}\":{n}"));
@@ -154,9 +173,24 @@ mod tests {
         z.command("cleaned 11").unwrap();
         assert_eq!(known(&z)["due"], false);
         assert!(known(&z)["cleaned"].as_u64().unwrap() > 0);
+        z.command("work 11 new \"tires\",  oil").unwrap();
+        z.command("work 11 cleaned contacts").unwrap();
+        let works = known(&z)["works"].clone();
+        assert_eq!(works[0][2], "new \"tires\", oil");
+        assert_eq!(works[0][1].as_f64(), known(&z)["hours"].as_f64());
+        assert_ne!(works[0][0], works[1][0]);
+        z.command(&format!("forget-work 11 {}", works[0][0]))
+            .unwrap();
+        assert_eq!(known(&z)["works"].as_array().unwrap().len(), 1);
+        assert_eq!(known(&z)["works"][0], works[1]);
+        let stored = z.r.service().json();
+        assert_eq!(
+            &serde_json::from_str::<crate::service::Service>(&stored).unwrap(),
+            z.r.service()
+        );
         z.command("scale 120").unwrap();
         assert_eq!(z.state()["upkeep"]["scale"], 120);
-        for wrong in ["scale -1", "cleaned"] {
+        for wrong in ["scale -1", "cleaned", "work 11", "forget-work 11 x"] {
             assert!(z.command(wrong).is_err(), "{wrong}");
         }
     }

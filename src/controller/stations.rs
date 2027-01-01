@@ -613,7 +613,8 @@ impl Controller {
         let Some(sensor) = self.sensor(r.target).filter(|_| may) else {
             return Err(elsewhere());
         };
-        let time = self.usual_time(run.address, sensor, run.train.station_speed);
+        let from = Some(self.tracks.comes_from(r, &self.plan));
+        let time = self.usual_time(run.address, sensor, from, run.train.station_speed);
         let mut wider = run.clone();
         wider.extra.push((stop, StopTrack { sensor, time }));
         wider.train.stops[stop]

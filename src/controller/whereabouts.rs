@@ -429,6 +429,8 @@ mod tests {
             train_number: String::new(),
             functions: vec![String::new(); 9],
             helpers: vec![],
+            details: Default::default(),
+            drive: None,
         });
         let plan = Plan {
             sections: sections.collect(),

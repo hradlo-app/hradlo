@@ -26,6 +26,34 @@ A locomotive can have the number of its train, for example "Os 3712":
 The plan and the departure board then show this number instead of the name. The list of locomotives
 and the throttle show the name and the number. Messages use the name of the locomotive.
 
+## Speeds and stopping times
+
+Each locomotive has its own speeds and stopping times. Its timetable and "Send…" use them.
+
+1. Click "…" in the row of the locomotive and then "Edit the locomotive".
+2. In the tab "Driving", set the speed in stations and the speed on the line.
+3. In "Stopping times", enter the seconds from the entry into the track to the stop.
+4. Click "Save".
+
+A track can have a different time from the left and from the right. If you change the speed in
+stations, Hradlo calculates the times again. Without a [measured speed](#measuring-the-speed), this
+is only an estimate. To keep the old times, click "Keep the original times".
+
+Plans from older versions have these values in the timetables. Hradlo moves them to the locomotives.
+If a timetable had two times for the same track and side, Hradlo uses the shorter time and tells
+you. Then select the correct time in "Edit the locomotive".
+
+![The tab "Driving": speeds and stopping times](../images/en/driving.webp)
+
+## Details of the model
+
+Hradlo can keep notes about the model: class and number, operator, epoch, manufacturer, catalog
+number and a note. They have no influence on trains.
+
+1. Click "…" in the row of the locomotive and then "Edit the locomotive".
+2. Click the tab "Model" and fill in what you want to keep.
+3. Click "Save".
+
 ## Where a locomotive stands
 
 A sensor reports that a track is occupied. It does not report which locomotive is there. Thus tell
@@ -67,7 +95,7 @@ throttle, the full train stops and Hradlo releases it. You can change the coupli
 controls the train. Hradlo does not change the decoders. Thus the coupling works with each command
 station.
 
-![Settings of a locomotive: name, icon, functions and a coupled locomotive](../images/en/vehicle.webp)
+![Settings of a locomotive: name, address, icon and a coupled locomotive](../images/en/vehicle.webp)
 
 ## Wagons with a decoder
 
@@ -102,9 +130,9 @@ its ride and stops. Results above the station speed can be a few percent too low
 locomotive accelerates on the measured section.
 
 After the measurement, the throttle shows the speed of the real train in km/h. It uses the scale
-that you select there. Without a scale, it shows cm/s. If you [send a train to a
-track](automatic-operation.md#sending-a-train-to-a-track) at a different speed, Hradlo calculates
-the new stopping time from the measured speeds.
+that you select there. Without a scale, it shows cm/s. If you change
+the [speed in stations](#speeds-and-stopping-times), Hradlo calculates the new stopping times from
+the measured speeds.
 
 ## Stopping at the right place
 
@@ -112,7 +140,7 @@ After the measurement, Hradlo asks you where the locomotive stopped:
 
 1. Enter the distance from the start of the track to the front of the locomotive.
 2. Enter the necessary distance between the locomotive and the end of the track.
-3. Click "Compute the times". Hradlo shows the old times and the new times of the timetable.
+3. Click "Compute the times". Hradlo shows the old times and the new times.
 4. Tick the times that you want to change. Then click "Use the ticked times".
 5. Look at the first ride with the new times.
 
@@ -120,7 +148,17 @@ For this function, enter the lengths of the tracks in the editor of the plan.
 
 ## Hours and cleaning
 
-To see the hours of a locomotive, click "…" in its row and then "Edit the locomotive". The part
-"Service" shows them in total and since you cleaned the wheels. After the selected number of hours,
+To see the hours of a locomotive, click "…" in its row and then "Edit the locomotive". The tab
+"Maintenance" shows them in total and since you cleaned the wheels. After the selected number of hours,
 the list shows "clean the wheels" next to the name. The initial number is 10 hours for all
 locomotives, and 0 means never. After you clean the wheels, click "Cleaned". The simulator counts its own hours.
+
+## Entries about maintenance
+
+Hradlo can keep a list of the work on a locomotive, for example oil or new traction tires:
+
+1. Click "…" in the row of the locomotive and then "Edit the locomotive".
+2. In the tab "Maintenance", write what was done.
+3. Click "Add entry". Hradlo adds the date and the hours.
+
+To remove an entry, click "Delete" and then "Really delete?". The simulator keeps its own entries.

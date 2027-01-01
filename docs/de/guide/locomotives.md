@@ -26,6 +26,35 @@ Eine Lok kann die Nummer ihres Zuges haben, zum Beispiel „Os 3712“:
 Gleisplan und Abfahrtstafel zeigen dann diese Nummer statt des Namens. Die Liste der Loks und der
 Fahrregler zeigen den Namen und die Nummer. Meldungen verwenden den Namen der Lok.
 
+## Geschwindigkeiten und Anhaltezeiten
+
+Jede Lok hat eigene Geschwindigkeiten und Anhaltezeiten. Ihr Fahrplan und „Senden…“ benutzen sie.
+
+1. Klicken Sie in der Zeile der Lok auf „…“ und dann auf „Lok bearbeiten“.
+2. Stellen Sie auf der Registerkarte „Fahrt“ die Geschwindigkeit in Bahnhöfen und auf der Strecke ein.
+3. Geben Sie unter „Anhaltezeiten“ die Sekunden von der Einfahrt bis zum Stillstand ein.
+4. Klicken Sie auf „Speichern“.
+
+Ein Gleis kann von links und von rechts verschiedene Zeiten haben. Ändern Sie die Geschwindigkeit in
+Bahnhöfen, berechnet Hradlo die Zeiten neu. Ohne [gemessene
+Geschwindigkeit](#geschwindigkeit-messen) ist das nur eine Schätzung. Klicken Sie auf „Ursprüngliche
+Zeiten behalten“, um die alten Zeiten zu behalten.
+
+Gleispläne aus älteren Versionen haben diese Werte in den Fahrplänen. Hradlo verschiebt sie zu den
+Loks. Hatte ein Fahrplan für dasselbe Gleis und dieselbe Seite zwei Zeiten, benutzt Hradlo die kürzere
+und meldet das. Wählen Sie dann unter „Lok bearbeiten“ die richtige Zeit.
+
+![Die Registerkarte „Fahrt“: Geschwindigkeiten und Anhaltezeiten](../../images/de/driving.webp)
+
+## Angaben zum Modell
+
+Hradlo kann Angaben zum Modell aufbewahren: Baureihe und Nummer, Bahngesellschaft, Epoche,
+Hersteller, Artikelnummer und eine Notiz. Sie haben keinen Einfluss auf die Fahrt.
+
+1. Klicken Sie in der Zeile der Lok auf „…“ und dann auf „Lok bearbeiten“.
+2. Klicken Sie auf die Registerkarte „Modell“ und geben Sie ein, was Sie aufbewahren möchten.
+3. Klicken Sie auf „Speichern“.
+
 ## Wo eine Lok steht
 
 Ein Melder meldet, dass ein Gleis besetzt ist. Er meldet nicht, welche Lok dort steht. Geben Sie
@@ -69,7 +98,7 @@ Fahrregler, hält der ganze Zug an, und Hradlo gibt ihn ab. Sie können die Kupp
 solange niemand den Zug steuert. Hradlo ändert die Decoder nicht. Daher funktioniert die Kupplung
 mit jeder Zentrale.
 
-![Einstellungen einer Lok: Name, Icon, Funktionen und eine gekuppelte Lok](../../images/de/vehicle.webp)
+![Einstellungen einer Lok: Name, Adresse, Icon und eine gekuppelte Lok](../../images/de/vehicle.webp)
 
 ## Wagen mit Decoder
 
@@ -105,9 +134,9 @@ Lok ihre Fahrt und hält an. Ergebnisse über der Bahnhofsgeschwindigkeit könne
 niedrig sein, weil die Lok auf dem gemessenen Abschnitt beschleunigt.
 
 Nach der Messung zeigt der Fahrregler die Geschwindigkeit des echten Zuges in km/h. Er verwendet den
-Maßstab, den Sie dort wählen. Ohne Maßstab zeigt er cm/s. [Senden Sie einen Zug auf ein
-Gleis](automatic-operation.md#einen-zug-auf-ein-gleis-senden) mit einer anderen Geschwindigkeit,
-berechnet Hradlo die neue Anhaltezeit aus den gemessenen Geschwindigkeiten.
+Maßstab, den Sie dort wählen. Ohne Maßstab zeigt er cm/s. Wenn Sie die
+[Geschwindigkeit in Bahnhöfen](#geschwindigkeiten-und-anhaltezeiten) ändern, berechnet Hradlo die
+neuen Anhaltezeiten aus den gemessenen Geschwindigkeiten.
 
 ## An der richtigen Stelle anhalten
 
@@ -115,7 +144,7 @@ Nach der Messung fragt Hradlo Sie, wo die Lok angehalten hat:
 
 1. Geben Sie den Abstand vom Anfang des Gleises bis zur Spitze der Lok ein.
 2. Geben Sie ein, wie weit vor dem Ende des Gleises die Lok halten soll.
-3. Klicken Sie auf „Zeiten berechnen“. Hradlo zeigt die alten und die neuen Zeiten des Fahrplans.
+3. Klicken Sie auf „Zeiten berechnen“. Hradlo zeigt die alten und die neuen Zeiten.
 4. Haken Sie die Zeiten an, die Sie ändern wollen. Klicken Sie dann auf „Angehakte Zeiten
    übernehmen“.
 5. Beobachten Sie die erste Fahrt mit den neuen Zeiten.
@@ -124,8 +153,18 @@ Geben Sie für diese Funktion beim Bearbeiten des Gleisplans die Längen der Gle
 
 ## Betriebsstunden und Reinigung
 
-Klicken Sie in der Zeile der Lok auf „…“ und dann auf „Lok bearbeiten“. Der Teil „Wartung“ zeigt die
-Betriebsstunden, insgesamt und seit der letzten Reinigung der Räder. Nach der gewählten Zahl von
+Klicken Sie in der Zeile der Lok auf „…“ und dann auf „Lok bearbeiten“. Die Registerkarte
+„Instandhaltung“ zeigt die Betriebsstunden, insgesamt und seit der letzten Reinigung der Räder. Nach der gewählten Zahl von
 Stunden steht in der Liste neben dem Namen „Räder reinigen“. Am Anfang sind für alle Loks 10 Stunden
 eingestellt, 0 bedeutet nie. Klicken Sie nach der Reinigung der Räder auf „Gereinigt“. Der Simulator zählt seine eigenen
 Stunden.
+
+## Einträge zur Instandhaltung
+
+Hradlo kann eine Liste der Arbeiten an einer Lok führen, zum Beispiel Öl oder neue Haftreifen:
+
+1. Klicken Sie in der Zeile der Lok auf „…“ und dann auf „Lok bearbeiten“.
+2. Schreiben Sie auf der Registerkarte „Instandhaltung“, was gemacht wurde.
+3. Klicken Sie auf „Eintrag hinzufügen“. Hradlo ergänzt Datum und Betriebsstunden.
+
+Klicken Sie zum Entfernen auf „Löschen“ und dann auf „Wirklich löschen?“. Der Simulator hat eigene Einträge.

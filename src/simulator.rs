@@ -719,6 +719,16 @@ impl World {
         train.forward_plus = !train.forward_plus;
     }
 
+    /// Somebody pushes a standing train forward by hand.
+    #[cfg(test)]
+    pub fn push(&mut self, address: u16, mm: f64) {
+        let mut all = self.trains.iter();
+        let i = all.position(|v| v.address == address).unwrap();
+        let mut train = self.trains.remove(i);
+        let _ = self.advance(&mut train, mm);
+        self.trains.insert(i, train);
+    }
+
     /// Sensors of the sections under a train, from its "minus" end.
     #[cfg(test)]
     pub fn sensors_under(&self, address: u16) -> Vec<u16> {

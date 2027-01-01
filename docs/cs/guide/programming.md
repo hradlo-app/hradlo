@@ -1,7 +1,11 @@
 # Programování dekodérů
 
-Nastavení dekodéru otevřete v řádku lokomotivy: klikněte na „…“ a potom na „Programování“. Stránka
-„Přehled“ obsahuje nastavení, která mají všechny dekodéry:
+Nastavení dekodéru otevřete takto:
+
+1. Klikněte v řádku lokomotivy na „…“ a potom na „Upravit lokomotivu“.
+2. Klikněte na „Programování…“. Když jste něco změnili, Hradlo to nejdřív uloží.
+
+Stránka „Přehled“ obsahuje nastavení, která mají všechny dekodéry:
 
 - rozjezd, zrychlení, brzdění a nejvyšší rychlost
 - směr
@@ -31,15 +35,15 @@ centrála vrací.
 
 ## Moduly příslušenství
 
-Moduly výhybek a návěstidel programujete ve stejném okně:
+Moduly výhybek a návěstidel ukazuje záložka „Moduly“ vedle seznamu lokomotiv. Modul přidáte takto:
 
 1. Odpojte lokomotivy a kolej od výstupu pro programovací kolej.
 2. Na tento výstup připojte jen modul. Připojte napájení modulu.
-3. Klikněte na „+“ nad seznamem lokomotiv.
-4. V poli „Druh“ vyberte „Modul výhybek a návěstidel“.
-5. Zadejte název a adresu modulu, nebo načtěte jeho soubory.
+3. Klikněte na záložku „Moduly“ a potom na „+“.
+4. Zadejte název a adresu modulu, nebo načtěte jeho soubory.
 
-Když adresu neznáte, klikněte na „Co je na programovací koleji?“.
+Když adresu neznáte, klikněte na „Co je na programovací koleji?“. Nastavení modulu změníte tlačítkem
+„Upravit“ v jeho řádku.
 
 Na trati Hradlo do modulů nikdy nezapisuje. Moduly, které se programují přes LocoNet, Hradlo
 nepodporuje.

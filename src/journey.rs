@@ -557,6 +557,21 @@ impl Way {
         out
     }
 
+    /// The side from which the train comes to the points where it stands.
+    pub fn comes_from(&self, points: usize, plan: &Plan, tracks: &Tracks) -> Vec<Option<Side>> {
+        let mut out = vec![None; points];
+        for (i, (&r, halt)) in self.routes.iter().zip(&self.halts).enumerate() {
+            let point = match halt {
+                Some(h) => h.point,
+                // only the destination has no halt
+                None if i + 1 == self.routes.len() => points - 1,
+                None => continue,
+            };
+            out[point] = Some(tracks.comes_from(&tracks.routes[r], plan));
+        }
+        out
+    }
+
     /// Does the train turn at the point?
     pub fn turns_at(&self, point: usize) -> bool {
         let mut halts = self.halts.iter().flatten();

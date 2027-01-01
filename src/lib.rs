@@ -5,6 +5,7 @@ pub mod controller;
 pub mod cv;
 pub mod deadlock;
 pub mod decoders;
+pub mod driving;
 pub mod encode;
 pub mod journal;
 pub mod journey;

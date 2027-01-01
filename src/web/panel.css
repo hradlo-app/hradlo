@@ -69,6 +69,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 :is(#routebar,#tools,#list) [aria-pressed=true]{background:var(--chosen);border-color:var(--edge2);color:#fff}
 .lamps,.turnout{display:block;flex:none}
 .bulb{display:block;fill:none;stroke:var(--muted);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.bulb.lit{stroke:#fff}.bulb.lit .glass{fill:#fff}.bulb.unknown{opacity:.5}
+.module{display:block;fill:none;stroke:var(--muted);stroke-width:1.3;stroke-linejoin:round}
 .turnout.unknown{opacity:.6}.turnout circle{fill:none;stroke-width:1.5}.turnout path{fill:none;stroke:var(--track);stroke-width:2.5;stroke-linejoin:round}.turnout .idle{stroke:var(--muted)}.turnout.locked .active{stroke:var(--route)}.turnout.failed path{stroke:var(--broken)}
 .lamps .shield{fill:#141414;stroke:#6a6a6a;stroke-width:.7}.lamps .dark{fill:#2c2c2c;stroke:#4a4a4a;stroke-width:.4}
 .lamps .red{fill:#ff2a1a}.lamps .green{fill:#2be04a}.lamps .yellow{fill:#ffc61a}.lamps .white{fill:#fff}.lamps .blue{fill:#3d7bff}.lamps .orange{fill:#ff9322}.lamps .edge{stroke:#141414;stroke-width:.5}
@@ -371,7 +372,24 @@ dialog .step{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding-
 form .step :is(select,input:not([type=checkbox])){width:auto;flex:1 1 110px;min-width:0}form .step>b+select:first-of-type{flex:2 1 180px}form .step>b~select:not(:first-of-type){flex:1 1 100px}form .step input[type=number]{flex:0 0 76px}.step button{min-height:28px;padding:0 9px}.step button.only{padding:0}.step button:first-of-type{margin-left:auto}.coupling{display:grid;gap:8px}
 #properties .command{display:grid;grid-template-columns:1fr 64px 104px;gap:6px;align-items:center;color:var(--muted)}#properties .command>input:first-child{grid-column:2}#properties .command.one{grid-template-columns:1fr 64px}
 #properties .port{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:end;padding-top:8px;border-top:1px solid var(--line)}
-dialog .fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+form textarea{width:100%;padding:5px 8px;border:1px solid var(--edge);border-radius:var(--round);background:var(--input);color:inherit;font:inherit;resize:vertical}
+.drive{display:grid;gap:10px}.stop-times{display:grid;gap:6px}.stop-time{display:grid;grid-template-columns:1fr 92px 92px;align-items:center;gap:4px 12px}.stop-time .inline{gap:6px}.stop-time .left{grid-column:2}.stop-time .right{grid-column:3}form .stop-time input{width:64px}
+.sides{color:var(--muted)}.sides span{display:flex;align-items:center;gap:4px}.sides .icon{width:12px;height:12px}.sides .right .icon{transform:rotate(180deg)}
+form label.percent{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 48px;align-items:center;gap:12px}.percent output{text-align:right;font-variant-numeric:tabular-nums}
+.doubt{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.doubt p{flex:1 0 100%;color:var(--caution)}
+.works{display:grid}.work{display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;gap:4px 12px;padding:4px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}.work span{color:var(--muted)}.work b{font-weight:400;overflow-wrap:anywhere}
+.new-work{display:flex;align-items:end;gap:8px;margin-top:8px}.new-work label{flex:1}
+dialog .fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}dialog .fields.two{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+/* the form of a locomotive: its picture and tabs stay, only the part below them scrolls */
+dialog:has(.vehicle){width:min(600px,94vw);padding:0;overflow:hidden}
+.vehicle{display:flex;flex-direction:column;gap:0;height:min(620px,calc(92vh - 2px))}
+.vehicle .head{display:flex;align-items:center;gap:16px;padding:14px 16px 8px}.vehicle .head img.loco{height:52px;max-width:45%}.vehicle h3{font-size:16px;overflow-wrap:anywhere}
+.vehicle .tabs{gap:0 18px;padding:0 16px;overflow-x:auto;scrollbar-width:none}
+.vehicle .pages{flex:1;min-height:0;overflow:auto}.vehicle .page{display:grid;gap:12px;padding:16px}.vehicle .page[hidden]{display:none}
+.vehicle h4{margin:0;color:var(--heading)}.vehicle .page>*+* h4,.vehicle h4:not(:first-child){padding-top:12px;border-top:1px solid var(--line)}.vehicle .picture{margin:0}
+.vehicle .names{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px}.vehicle .names label{grid-template-columns:28px minmax(0,1fr);align-items:center;gap:8px;color:var(--muted)}.vehicle .names .more{justify-self:start}
+.vehicle .service{display:grid;gap:12px}.vehicle .upkeep h4{margin-bottom:8px}.vehicle .new-work{margin:0}
+.vehicle .actions{position:static;margin:0}
 .actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}.actions .danger{margin-right:auto}
 .actions .error{flex:1 0 100%}.actions .error:empty{display:none}
 dialog .actions{position:sticky;bottom:-16px;z-index:1;margin:4px -16px -16px;padding:12px 16px;background:var(--panel);border-top:1px solid var(--line)}
@@ -498,7 +516,7 @@ dialog:has(.about pre:not([hidden])){width:min(610px,94vw)}
 #pointer{position:fixed;z-index:7;pointer-events:none;border:2px solid var(--accent);border-radius:var(--round)}#pointer[hidden]{display:none}
 .guided dialog{right:var(--guide);max-width:calc(100vw - var(--guide) - 16px)}
 @media(max-width:1000px) and (orientation:portrait),(max-width:1000px) and (min-height:621px){.guided{--guide:0px;padding-bottom:38vh}#guide{top:auto;left:0;width:auto;height:38vh;border-left:0;border-top:1px solid var(--edge)}
-  .guided dialog{max-height:58vh;margin-top:2vh}:root:root.compact .guided .bottom{flex-basis:26dvh}}
+  .guided dialog{max-height:58vh;margin-top:2vh}.guided .vehicle{height:calc(58vh - 2px)}:root:root.compact .guided .bottom{flex-basis:26dvh}}
 
 /* short movements as in macOS; tracks, Stop and warnings change at once */
 @media(prefers-reduced-motion:no-preference){

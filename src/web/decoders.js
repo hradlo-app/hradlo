@@ -456,6 +456,18 @@ function decoderReader(address) {
   }});
   return html("div", {className:"reader"}, button, html("span", {className:"quiet", textContent:say("Only this vehicle may be on the programming track.", "Na programovací koleji smí být jen toto vozidlo.", "Auf dem Programmiergleis darf nur dieses Fahrzeug stehen.")}), out);
 }
+/// The tab with modules; their settings are changed only in the window for programming
+LISTS.modules = {
+  empty:say("There are no modules. \"Add\" makes one, such as a module that controls switches or signals.", "Žádné moduly tu nejsou. „Přidat“ založí třeba modul, který ovládá výhybky nebo návěstidla.", "Es gibt keine Module. „Hinzufügen“ legt eines an, etwa für Weichen oder Signale."),
+  rows:() => modules().map(key => ({
+    number:addressOf(key), name:decoderName(key), edit:() => openDecoder(key), buttons:[],
+    look:() => {
+      const {model, cvs = {}, changes = []} = decoders[key] || {}, last = changes[changes.length - 1];
+      return {lamps:modulePicture(), words:model ? model.model : say("type not chosen", "typ není vybraný", "Typ nicht gewählt"),
+        more:last ? say(`changed on ${day(last.time)}`, `změněno ${day(last.time)}`, `geändert am ${day(last.time)}`) : Object.keys(cvs).length ? "" : say("settings not read", "nastavení není přečtené", "Einstellungen nicht gelesen")};
+    }}))};
+$("#tab-modules").onclick = () => showList("modules"); $("#tab-modules").hidden = isDemo;
+$("#addModule").onclick = () => openDecoder(null);
 let loadingDecoders = false;
 function refreshDecoders() {
   if (decoderDialog && (editor || timetable)) decoderDialog.close();
@@ -467,6 +479,7 @@ function refreshDecoders() {
     fetch("/decoders").then(o => o.json()).then(o => {
       decoders = {...o.locomotives}; decodersVersion = version;
       for (const [a, m] of Object.entries(o.modules)) decoders["m" + a] = m;
+      if (shownList === "modules") { renderList(); refresh(); }
       if (decoderDialog?.module) followDecoder();
       if (openWhenKnown && decoders[openWhenKnown]) { const key = openWhenKnown; openWhenKnown = null; if (decoderDialog) return openDecoder(key); }
       if (decoderDialog) decoderDialog.stored();

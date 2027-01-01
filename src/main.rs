@@ -666,6 +666,7 @@ fn panel(
     }
     controller.pictures = list_pictures();
     controller.set_plan(p);
+    controller.remind_of_times();
     *board.plan.lock().unwrap() = controller.published_plan();
     let decoders_file = file.as_deref().map(decoders::file_for);
     if let Some(s) = &decoders_file {
@@ -812,7 +813,7 @@ fn panel(
                         "somebody else has changed the plan in the meantime, reload the page",
                         "plán mezitím změnil někdo jiný, načtěte stránku znovu", "jemand anderes hat den Gleisplan inzwischen geändert, laden Sie die Seite neu"
                     )),
-                    Request::Plan(_, json) => Plan::from_json(&json).and_then(|p| {
+                    Request::Plan(_, json) => Plan::from_json(&json).map(Plan::with_drives).and_then(|p| {
                         controller.can_change_plan(&p)?;
                         if let Some(s) = &file {
                             if p.name != controller.plan().name {

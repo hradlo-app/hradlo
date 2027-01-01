@@ -187,7 +187,7 @@ impl Demo {
             )
             .into());
         }
-        let plan = Plan::from_json(json)?;
+        let plan = Plan::from_json(json)?.with_drives();
         self.controller.can_change_plan(&plan)?;
         self.world.set_plan(&plan);
         self.controller.set_plan(plan);
