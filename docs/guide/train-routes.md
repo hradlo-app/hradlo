@@ -78,7 +78,8 @@ You can attach a note to a track or to a switch:
 
 If you select the track first, you can also click "Note…" in the bar.
 
-A yellow tag on the plan shows a note, and a yellow cross shows a closure. If a route leads over a track
+In the JOP look, a track with a note has a turquoise background, and a closed track a brown one. The other
+looks show a yellow tag for a note and a yellow cross for a closure. If a route leads over a track
 with a note, Hradlo shows you the note and asks you first. No route leads to a closed track, also not for
 automatic trains. A train that stands there can leave.
 

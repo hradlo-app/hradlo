@@ -97,7 +97,7 @@ kliknutím na „Legenda“ ji zavřete.
 
 | Vzhled | Volná kolej | Vlaková cesta | Posunová cesta | Obsazeno | Blikající snímač, cesta s poruchou |
 |---|---|---|---|---|---|
-| JOP (Česko) | bílá | zelená | zelená | červená | oranžová |
+| JOP (Česko) | šedá | zelená | bílá | červená | oranžová |
 | Reléový pult (ČSD) | nesvítí | bílá | bílá | červená | oranžová |
 | ESTW (Německo) | žlutá | zelená | modrá | červená | růžová |
 | IECC (Velká Británie) | šedá | bílá | bílá | červená | oranžová |
@@ -107,8 +107,13 @@ kliknutím na „Legenda“ ji zavřete.
 ![Vzhled ESTW](../../images/cs/estw.webp)
 ![Vzhled IECC](../../images/cs/iecc.webp)
 
-Když návěstidlo povoluje jízdu, je ve všech vzhledech zelené. Když ukazuje stůj, je v JOP a na
-reléovém pultu bílé. V ostatních dvou vzhledech je červené.
+Když návěstidlo povoluje jízdu, je ve všech vzhledech zelené. Když ukazuje stůj, je v JOP šedé a na
+reléovém pultu bílé. V ostatních dvou vzhledech je červené. V JOP je návěstidlo bílé, když dovoluje
+posun. Při přivolávací návěsti bíle bliká.
+
+Barvy kolejí, cest a návěstidel v JOP odpovídají požadavkům ZTP 5/2000, vydání IV. Něco je jinak,
+například čísla vlaků na trati jsou přímo v koleji a porucha je oranžová. V postavené cestě je červená
+jen dráha vlaku.
 
 Na reléovém pultu je návěstidlo tlačítko v koleji. Žárovky a název jsou vedle koleje, vpravo ve
 směru jízdy. Návěstidlo má tyto žárovky:

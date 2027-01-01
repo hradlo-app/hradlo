@@ -118,7 +118,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .structure path{fill:none}.structure path:not(.hit){stroke:var(--structure);stroke-width:10}
 .structure.road path:not(.hit){stroke:var(--unknown);stroke-width:2}.road .dashes{stroke-dasharray:7 5}
 /* only in some looks, see looks.css */
-.tiles,.bed,.joints,.stem,.post,.desk{display:none}.bed{fill:none;stroke:var(--bed);stroke-linejoin:round}
+.tiles,.bed,.joints,.stem,.post,.desk,.band{display:none}.band{fill:none;stroke:var(--noted);stroke-width:15;stroke-linejoin:round;pointer-events:none}.band.closed{stroke:var(--closed)}.bed{fill:none;stroke:var(--bed);stroke-linejoin:round}
 /* state of a section, for its track, number and train */
 .block,svg text,.switch{--state:var(--unknown)}
 .free,.nosensor{--state:var(--track)!important}

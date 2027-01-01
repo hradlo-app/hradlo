@@ -241,6 +241,7 @@ function draw(p, view) {
   // legs of switches a little longer, so that no seam stays where two of them meet
   for (const m of p.switches.flatMap(v => v.symbols))
     svg("path", {d:switchLegs(p, m).map(([x, y]) => `M${m.x} ${m.y}L${m.x + (x - m.x) * 1.04} ${m.y + (y - m.y) * 1.04}`).join(""), class:"bed"}, s);
+  bandLayer = svg("g", {}, s);
   startLine = svg("path", {class:"startline", "pointer-events":"none"}, s);
   sectionViews = p.sections.map((u, i) => {
     const g = svg("g", {class:"block", "data-list":"sections", "data-i":i}, s), d = sectionPath(p, u);
@@ -265,6 +266,7 @@ function draw(p, view) {
   drawArrows(p, s);
   // masks lie under all symbols, so that they do not cut a leg of the next switch
   const masks = svg("g", {class:"switch"}, s);
+  switchBands = svg("g", {}, s);
   switchViews = p.switches.flatMap((v, i) => v.symbols.map((m, z) => {
     const g = svg("g", {class:"switch", tabindex:0, role:"button", "data-list":"switches", "data-i":i, "data-z":z}, s);
     const {x, y} = m, sx = m.right ? 1 : -1, sy = m.down ? 1 : -1, shapes = switchShapes(p, m);
@@ -688,7 +690,7 @@ function refresh() {
   }
   for (const v of signalViews) {
     const j = alive ? state.aspects[v.i] : undefined;
-    setClass(v.g, "signal" + (v.n.shunting ? " shunting" : "") + (!alive ? " unknown" : allows(j) ? " proceed" : "") + (!editor && start === v.i ? " start" : "") + (editor && editor.isSelected(v.g) ? " selected" : ""));
+    setClass(v.g, signalClass(v.n, j) + (!alive ? " unknown" : "") + (!editor && start === v.i ? " start" : "") + (editor && editor.isSelected(v.g) ? " selected" : ""));
     const name = `${say("Signal", "Návěstidlo", "Signal")} ${v.n.name}: ${inside(aspectName(v.n, j))}${v.n.stop ? "" : say(" (no address)", " (nemá adresu)", " (keine Adresse)")}`;
     text(v.t, name); v.g.setAttribute("aria-label", name);
     const lit = deskLamps(v.n, j);

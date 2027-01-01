@@ -35,7 +35,7 @@ function legendSwitch(position, kind = "") {
 }
 /// Like the signal `n` of the plan; `aspect` as in the state
 const legendSignal = (n, aspect) => legendSample({height:document.documentElement.dataset.look === "desk" ? 37 : 26, add:s => {
-  const g = svg("g", {class:`signal${n.shunting ? " shunting" : ""}${allows(aspect) ? " proceed" : ""}`}, s), lit = deskLamps(n, aspect);
+  const g = svg("g", {class:signalClass(n, aspect)}, s), lit = deskLamps(n, aspect);
   for (const [color, e] of signalShapes({...n, x:42, y:13, left:false, name:""}, g)) e.setAttribute("class", `lamp ${color}${lit.includes(color) ? " lit" : ""}${aspect === "call_on" && color === "white" ? " flashing" : ""}`);
 }});
 const legendDistant = kind => legendSample({add:s => svg("path", {class:"mark", d:distantShape({x:33, y:13})}, svg("g", {class:`distant ${kind}`}, s))});
@@ -43,7 +43,7 @@ const legendArrow = (shape, kind) => legendSample({track:null, add:s => svg("pat
 
 /// Groups of [sample, text] for the present plan and look
 function legendGroups() {
-  const desk = document.documentElement.dataset.look === "desk", colors = getComputedStyle($("#plan")), signals = drawnSignals(plan);
+  const desk = document.documentElement.dataset.look === "desk", jop = document.documentElement.dataset.look === "jop", colors = getComputedStyle($("#plan")), signals = drawnSignals(plan);
   const shunts = routes.some(r => r.shunting || plan.signals[r.signal].shunting), ownColor = colors.getPropertyValue("--shunt") !== colors.getPropertyValue("--route");
   const main = signals.filter(n => !n.shunting), departure = main.find(n => n.proceed.shunting), entry = main.find(n => !n.proceed.shunting);
   // the desk has lamps, the other looks only tell a stop from a permitted ride; a departure signal
@@ -64,7 +64,7 @@ function legendGroups() {
       ...some(routes.length, () => [[legendSample({under:s => svg("path", {d:"M0 13H66", class:"startline"}, s)}), say("Start of the route that you are choosing", "Začátek cesty, kterou právě volíte", "Start der Fahrstraße, die Sie gerade wählen")],
         [legendSample({add:s => svg("path", {d:"M0 13H66", class:"hit"}, svg("g", {class:"block target"}, s))}), say("Possible destination of this route", "Možný cíl této cesty", "Mögliches Ziel dieser Fahrstraße")]]),
       ...[[true, say("Closed track, or a switch closed in its position", "Výluka koleje, nebo výhybka uzavřená ve své poloze", "Gesperrtes Gleis oder in ihrer Stellung gesperrte Weiche")], [false, say("Note on a track or a switch", "Štítek na koleji nebo výhybce", "Hinweis an einem Gleis oder einer Weiche")]].map(([closed, words]) =>
-        [legendSample({add:s => { svg("rect", {x:23, y:4, width:20, height:18, class:"backdrop"}, s); markShape(33, 13, {closed}, s); }}), words])]],
+        [jop ? legendSample({under:s => svg("path", {d:"M0 13H66", class:`band${closed ? " closed" : ""}`}, s)}) : legendSample({add:s => { svg("rect", {x:23, y:4, width:20, height:18, class:"backdrop"}, s); markShape(33, 13, {closed}, s); }}), words])]],
     [say("Trains", "Vlaky", "Züge"), some(plan.locomotives.length, () => [
       [legendName("12", "occupied"), say("Train on the track", "Vlak na koleji", "Zug auf dem Gleis")],
       [legendName("12", "free held"), say("The train is going there", "Vlak tam teprve jede", "Der Zug fährt erst dorthin")],

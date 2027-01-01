@@ -152,6 +152,22 @@ mod tests {
         }
     }
 
+    /// White is only for shunting in the JOP, a closure and a note are behind the track.
+    #[test]
+    fn jop_by_its_requirements() {
+        let jop = |name| color("jop", name);
+        assert_eq!((jop("--shunt"), jop("--track")), ("#fff", jop("--signal")));
+        assert!(contrast(jop("--shunt"), jop("--track")) >= 2.0);
+        for band in ["--closed", "--noted"] {
+            assert!(contrast(jop(band), jop("--plan")) >= 2.0, "{band}");
+            assert!(contrast(jop("--track"), jop(band)) >= 3.0, "{band}");
+            for on_it in ["--occupied", "--route", "--shunt"] {
+                let x = contrast(jop(on_it), jop(band));
+                assert!(x >= 2.0, "{on_it} on {band} {x:.2}");
+            }
+        }
+    }
+
     #[test]
     fn known_looks() {
         assert_eq!((known("estw"), known("paper")), ("estw", "jop"));

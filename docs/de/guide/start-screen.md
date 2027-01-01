@@ -105,7 +105,7 @@ Zeichen, die Ihr Gleisplan haben kann. Ein weiterer Klick auf „Legende“ schl
 
 | Aussehen | Freies Gleis | Zugfahrstraße | Rangierfahrstraße | Besetzt | Flackernder Melder, gestörte Fahrstraße |
 |---|---|---|---|---|---|
-| JOP (Tschechien) | weiß | grün | grün | rot | orange |
+| JOP (Tschechien) | grau | grün | weiß | rot | orange |
 | Relaisstellpult (ČSD) | dunkel | weiß | weiß | rot | orange |
 | ESTW (Deutschland) | gelb | grün | blau | rot | rosa |
 | IECC (Großbritannien) | grau | weiß | weiß | rot | orange |
@@ -115,8 +115,13 @@ Zeichen, die Ihr Gleisplan haben kann. Ein weiterer Klick auf „Legende“ schl
 ![Aussehen ESTW](../../images/de/estw.webp)
 ![Aussehen IECC](../../images/de/iecc.webp)
 
-Erlaubt ein Signal die Fahrt, ist es in jedem Aussehen grün. Zeigt es Halt, ist es im JOP und auf
-dem Relaisstellpult weiß. In den beiden anderen ist es rot.
+Erlaubt ein Signal die Fahrt, ist es in jedem Aussehen grün. Zeigt es Halt, ist es im JOP grau und auf
+dem Relaisstellpult weiß. In den beiden anderen ist es rot. Im JOP ist ein Signal weiß, wenn es das
+Rangieren erlaubt. Beim Ersatzsignal blinkt es weiß.
+
+Die Farben der Gleise, Fahrstraßen und Signale im JOP folgen den tschechischen Anforderungen ZTP 5/2000,
+Ausgabe IV. Einiges ist anders, zum Beispiel stehen die Zugnummern auf der Strecke im Gleis und eine
+Störung ist orange. In einer eingestellten Fahrstraße ist nur der Weg des Zuges rot.
 
 Auf dem Relaisstellpult ist ein Signal eine Taste im Gleis. Lampen und Name stehen neben dem Gleis,
 in Fahrtrichtung rechts. Ein Signal hat diese Lampen:

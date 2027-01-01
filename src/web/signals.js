@@ -48,6 +48,8 @@ function aspectParts(id) {
   return {limit:+limit || 0, repeats, next, expect:next.startsWith("expect_") ? +next.slice(7) : 0};
 }
 const allows = aspect => aspect !== undefined && aspect !== "stop";
+/// Classes of a signal on the plan
+const signalClass = (n, aspect) => `signal${n.shunting ? " shunting" : ""}${allows(aspect) ? " proceed" : ""}${aspect === "call_on" ? " call-on" : aspect === "shunting" || n.shunting && allows(aspect) ? " shunts" : ""}`;
 /// Without a distant signal on its mast the main one says nothing about the next one
 const saysNoNext = n => !!signalling().parts && !n.commands && !n.shunting && !n.announces;
 /// What the rule book calls the aspect

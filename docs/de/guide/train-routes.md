@@ -78,7 +78,8 @@ An ein Gleis oder eine Weiche können Sie einen Hinweis hängen:
 
 Wählen Sie das Gleis zuerst aus, können Sie auch in der Leiste auf „Hinweis…“ klicken.
 
-Ein gelbes Schild im Gleisplan zeigt einen Hinweis, ein gelbes Kreuz eine Sperrung. Führt eine Fahrstraße
+Im Aussehen JOP hat ein Gleis mit Hinweis einen türkisen Hintergrund, ein gesperrtes Gleis einen braunen. Die
+anderen zeigen einen Hinweis mit einem gelben Schild und eine Sperrung mit einem gelben Kreuz. Führt eine Fahrstraße
 über ein Gleis mit Hinweis, zeigt Hradlo ihn und fragt zuerst nach. Auf ein gesperrtes Gleis führt keine
 Fahrstraße, auch nicht für automatische Züge. Ein Zug, der dort steht, kann abfahren.
 

@@ -1,6 +1,18 @@
-/* Looks of the plan besides the JOP, see src/looks.rs. Only colors and shapes inside #plan, and of
+/* Looks of the plan, see src/looks.rs; what the JOP does not have here is in panel.css. Only colors and shapes inside #plan, and of
    the samples in the legend (.sample): --track is a free track, --bed what lies right under it,
    --signal a signal at stop. */
+
+/* Czech JOP by its requirements ZTP 5/2000, edition IV, articles 3.1 and 3.2: a free track and a signal at stop
+   are gray, white is for shunting and, flashing, for the call-on aspect. A closure and a note are the
+   background of the track, not a mark on it. */
+[data-look=jop] :is(#plan,.sample){
+  --track:#ababab;--signal:#ababab;--unknown:#686868;--shunt:#fff;--closed:#6b431a;--noted:#0c5f68;
+}
+[data-look=jop] :is(#plan,.sample) .arrow:not(.set,.broken,.selected) path{fill:var(--track)}
+[data-look=jop] :is(#plan,.sample) .signal:is(.shunts,.call-on):not(.start) .mark{stroke:var(--shunt)}
+[data-look=jop] :is(#plan,.sample) .signal:is(.shunts,.call-on):not(.start,.shunting) .mark{fill:var(--shunt)}
+[data-look=jop] :is(#plan,.sample) .signal.call-on .mark{animation:blinking 1.111s steps(2,jump-none) infinite}
+[data-look=jop] :is(#plan,.sample) .band{display:inline}[data-look=jop] #plan .marks{display:none}
 
 /* Desk of a relay interlocking made of tiles: lamps in black tracks, white for a route, red
    for an occupied track, none for a free one. Numbers and trains are in dark windows. */

@@ -101,7 +101,7 @@ the legend, click "Legend" again.
 
 | Look | Free track | Train route | Shunting route | Occupied | Flickering sensor, faulty route |
 |---|---|---|---|---|---|
-| JOP (Czechia) | white | green | green | red | orange |
+| JOP (Czechia) | gray | green | white | red | orange |
 | Relay desk (ČSD) | not lit | white | white | red | orange |
 | ESTW (Germany) | yellow | green | blue | red | pink |
 | IECC (Great Britain) | gray | white | white | red | orange |
@@ -111,8 +111,13 @@ the legend, click "Legend" again.
 ![The look ESTW](../images/en/estw.webp)
 ![The look IECC](../images/en/iecc.webp)
 
-If a signal permits a ride, it is green in all looks. If it shows stop, it is white in the JOP and
-on the relay desk. In the other two looks, it is red.
+If a signal permits a ride, it is green in all looks. If it shows stop, it is gray in the JOP and white
+on the relay desk. In the other two looks, it is red. In the JOP, a signal is white when it permits
+shunting, and it flashes white when it shows the call-on aspect.
+
+The colors of tracks, routes and signals in the JOP follow the Czech requirements ZTP 5/2000, edition IV.
+Some things are different. For example, the numbers of trains on a line are in the track, and a fault is
+orange. In a set route, only the way of the train is red.
 
 On the relay desk, a signal is a button in the track. Its lamps and its name are next to the track,
 on the right of the driver. A signal has these lamps:

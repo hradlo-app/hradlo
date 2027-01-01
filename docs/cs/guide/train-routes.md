@@ -74,7 +74,8 @@ Ke koleji nebo k výhybce můžete připnout štítek:
 
 Když kolej nejdřív vyberete, můžete kliknout i na „Štítek…“ v liště.
 
-Štítek ukazuje v plánku žlutá visačka, výluku žlutý kříž. Když cesta vede přes kolej se štítkem, Hradlo
+Ve vzhledu JOP má kolej se štítkem tyrkysové pozadí a vyloučená kolej hnědé. Ostatní vzhledy ukazují štítek
+žlutou visačkou a výluku žlutým křížem. Když cesta vede přes kolej se štítkem, Hradlo
 štítek ukáže a nejdřív se zeptá. Na vyloučenou kolej žádná cesta nevede, ani automatickým vlakům. Vlak,
 který tam stojí, může odjet.
 
