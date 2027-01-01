@@ -77,6 +77,9 @@ Otazník za jménem znamená, že si Hradlo není jisté. Například:
 Polohu opravíte stejnými dvěma kroky. Když jste lokomotivu sundali z kolejiště, klikněte místo na
 kolej na „Není na kolejišti“.
 
+V simulátoru tyto kroky přemístí samotnou lokomotivu. „Není na kolejišti“ ji odebere a její kolej se
+uvolní. Zpátky ji postavíte kliknutím na volnou kolej. Lokomotivu nejdřív zastavte.
+
 Jméno je jen pro vaši informaci. Jízdní cesty a automatický provoz se řídí snímači.
 
 ## Více lokomotiv v jednom vlaku

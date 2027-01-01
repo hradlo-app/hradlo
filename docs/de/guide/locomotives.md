@@ -79,6 +79,10 @@ Ein Fragezeichen hinter dem Namen bedeutet, dass Hradlo nicht sicher ist. Beispi
 Führen Sie die beiden Schritte noch einmal aus, um den Standort zu berichtigen. Haben Sie die Lok
 von der Anlage genommen, klicken Sie statt auf das Gleis auf „Nicht auf der Anlage“.
 
+Im Simulator versetzen diese Schritte die Lok selbst. „Nicht auf der Anlage“ entfernt sie, und ihr
+Gleis wird frei. Klicken Sie auf ein freies Gleis, um sie zurückzustellen. Halten Sie die Lok zuerst
+an.
+
 Der Name dient nur Ihrer Information. Fahrstraßen und Automatikbetrieb richten sich nach den
 Meldern.
 

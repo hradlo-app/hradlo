@@ -77,6 +77,9 @@ A question mark after the name means that Hradlo is not sure. These are examples
 To correct the position, do the two steps again. If you removed the locomotive from the layout,
 click "Not on the layout" instead of the track.
 
+In the simulator, these steps move the locomotive itself. "Not on the layout" removes it, and its
+track becomes free. To put it back, click a free track. First stop the locomotive.
+
 The name is only for your information. Train routes and automatic operation use the sensors.
 
 ## Several locomotives in one train
