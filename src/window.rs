@@ -36,6 +36,8 @@ const INTRO: &str = include_str!("web/intro.js");
 /// Lets the user move the window by the top of its pages; on Windows with the buttons of the window.
 const TITLE_BAR: &str = include_str!("web/titlebar.js");
 const TITLE_BAR_STYLE: &str = include_str!("web/titlebar.css");
+/// Keeps the menu of a web page with printing away from the windows.
+const MENU: &str = include_str!("web/menu.js");
 /// Does the page of the panel stand for the title bar? Linux keeps the one of the system.
 const OWN_TITLE_BAR: bool = cfg!(any(target_os = "macos", windows));
 const START_PICTURE: &str = include_str!("web/start.svg");
@@ -614,7 +616,8 @@ pub fn start(
         .with_ipc_handler(move |r| {
             let _ = ipc.send_event(message_of_page(r.into_body()));
         })
-        .with_initialization_script("window.hasBoard = true;");
+        .with_initialization_script("window.hasBoard = true;")
+        .with_initialization_script(MENU);
     #[cfg(target_os = "macos")]
     let builder = {
         use wry::WebViewBuilderExtDarwin;
@@ -1099,6 +1102,7 @@ fn board_window(
     let builder = view_builder(context)
         .with_background_color((7, 26, 51, 255))
         .with_navigation_handler(|u| is_panel(&u))
+        .with_initialization_script(MENU)
         .with_url(format!("{panel}board"));
     Ok((build_view(builder, &window)?, window))
 }

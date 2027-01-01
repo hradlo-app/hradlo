@@ -218,6 +218,7 @@ mod tests {
             ("panel.css", include_str!("web/panel.css")),
             ("panel.js", include_str!("web/panel.js")),
             ("zoom.js", include_str!("web/zoom.js")),
+            ("menu.js", include_str!("web/menu.js")),
             ("titlebar.js", include_str!("web/titlebar.js")),
             ("legend.js", include_str!("web/legend.js")),
             ("arrows.js", include_str!("web/arrows.js")),

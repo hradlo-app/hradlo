@@ -92,7 +92,7 @@ If a sensor changes 10 times or more in one minute, Hradlo reports that it flick
 | `src/profiles.rs`, `src/example.json`, `src/example.pictures` | layouts of the user in their folders; the example, which is always among them and follows the version of the program, with the icons of its locomotives |
 | `src/settings.rs` | what is remembered apart from the layouts, for example the language |
 | `src/updates.rs` | new versions from the releases on GitHub |
-| `src/window.rs`, `src/web/titlebar.js`, `titlebar.css` | application window; on macOS and Windows the header of the panel is its title bar |
+| `src/window.rs`, `src/web/titlebar.js`, `titlebar.css`, `menu.js` | application window; on macOS and Windows the header of the panel is its title bar; the menu of a web page is only in fields with text |
 | `src/about.rs`, `src/web/about.js` | the window "About Hradlo": version, license and links |
 | `src/web/start.html`, `start.css`, `start.js`, `start.svg` | start screen and the picture with running trains behind it; `start_page` in `src/window.rs` puts them into one page |
 | `src/web.rs` | web server of the panel |
