@@ -26,8 +26,8 @@ const isAllowed = e => (routeDraft && routeDraft.choices.get(e.id)) ?? e.decided
 const conditionsOf = e => (routeDraft && routeDraft.conditions.get(e.id)) ?? e.conditions;
 /// Kinds of conditions as in route_table.rs: what is stored for the chosen switch or section, and its text
 const conditionKinds = () => [
-  ["straight", say("Switch straight", "Výhybka přímo", "Weiche gerade"), plan.switches.map(v => v.address), a => ({switch:[a, true]})],
-  ["diverging", say("Switch diverging", "Výhybka odbočkou", "Weiche abzweigend"), plan.switches.map(v => v.address), a => ({switch:[a, false]})],
+  ["straight", say("Switch straight", "Výhybka přímo", "Weiche gerade"), plan.switches.filter(v => !v.undriven).map(v => v.address), a => ({switch:[a, true]})],
+  ["diverging", say("Switch diverging", "Výhybka odbočkou", "Weiche abzweigend"), plan.switches.filter(v => !v.undriven).map(v => v.address), a => ({switch:[a, false]})],
   ["free", say("Free section", "Volný úsek", "Freier Abschnitt"), countedSections().map(s => s.sensor), s => ({free:s})],
   ["occupied", say("Occupied section", "Obsazený úsek", "Besetzter Abschnitt"), countedSections().map(s => s.sensor), s => ({occupied:s})]];
 const switchTitle = address => { const v = plan.switches.find(v => v.address === address); return v ? switchName(v) : `${address}`; };

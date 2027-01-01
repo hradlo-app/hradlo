@@ -80,7 +80,8 @@ impl Controller {
         let mut switches = vec![];
         let mut first = None;
         for _ in self.tracks.edges() {
-            if let Some(a) = self.tracks.switch_after(step) {
+            let moved = self.tracks.moved_by_train(step);
+            if let (Some(a), None) = (self.tracks.switch_after(step), moved) {
                 // where it leads is not known
                 self.state.switches.get(&a)?;
                 switches.push(a);

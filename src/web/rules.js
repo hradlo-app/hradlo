@@ -4,6 +4,8 @@
 
 const switchLabel = a => { const v = plan.switches.find(v => v.address === a); return v && v.name ? switchName(v) : say(`switch ${a}`, `výhybka ${a}`, `Weiche ${a}`); };
 const lightLabel = a => (plan.lights.find(l => l.address === a) || {name:say(`light ${a}`, `světlo ${a}`, `Licht ${a}`)}).name;
+/// Name of one of the two states of a changeover; empty for a light
+const stateOfChangeover = (address, on) => { const c = (plan.lights.find(l => l.address === address) || {}).changeover; return c ? on ? c.on || say("on", "zapnuto", "ein") : c.off || say("off", "vypnuto", "aus") : ""; };
 const functionLabel = (address, n) => { const l = vehicle(address); return l && l.functions[n] ? `F${n} ${l.functions[n]}` : `F${n}`; };
 const positionLabel = p => p ? say("straight", "přímo", "gerade") : say("diverging", "odbočkou", "abzweigend");
 
@@ -19,7 +21,7 @@ function causeText({when, train, from, to}) {
 }
 function stepText(s) {
   const on = s.on ? say("on", "zapnout", "ein") : say("off", "vypnout", "aus");
-  return s.kind === "light" ? `${lightLabel(s.address)}: ${on}`
+  return s.kind === "light" ? `${lightLabel(s.address)}: ${stateOfChangeover(s.address, s.on) || on}`
     : s.kind === "switch" ? `${switchLabel(s.address)}: ${positionLabel(s.straight)}`
     : s.kind === "function" ? `${s.address === undefined ? "" : locoName(s.address) + " "}${functionLabel(s.address, s.function)}: ${on}`
     : s.kind === "wait" ? `${s.seconds.toLocaleString(LOCALE)} s`
@@ -59,7 +61,7 @@ function editRule(index) {
   };
   const label = (name, ...e) => html("label", {}, name, ...e);
   const byName = list => list.map(v => [v.address, v.name || String(v.address)]).sort((a, b) => a[1].localeCompare(b[1], LOCALE, {numeric:true}));
-  const switches = byName(plan.switches), lights = byName(plan.lights), locos = byName([...plan.locomotives, ...(plan.wagons || [])]);
+  const switches = byName(plan.switches), driven = byName(plan.switches.filter(v => !v.undriven)), lights = byName(plan.lights), locos = byName([...plan.locomotives, ...(plan.wagons || [])]);
   const positions = [[true, positionLabel(true)], [false, positionLabel(false)]], onOff = [[true, say("on", "zapnout", "ein")], [false, say("off", "vypnout", "aus")]];
 
   const causes = [["button", say("Only by the button", "Jen tlačítkem", "Nur mit der Schaltfläche")],
@@ -68,15 +70,15 @@ function editRule(index) {
     ["time", say("Model time", "Modelový čas", "Modellzeit")]];
   const newCause = kind => kind === "switch" ? {kind, address:switches[0][0], straight:true} : kind === "time" ? {kind, minute:18 * 60}
     : kind === "button" ? {kind} : {kind, sensor:r.when.sensor ?? sensors[0].number};
-  const kinds = [...(lights.length ? [["light", say("Light", "Světlo", "Licht")]] : []), ...(switches.length ? [["switch", say("Switch", "Výhybka", "Weiche")]] : []),
+  const kinds = [...(lights.length ? [["light", plan.lights.some(l => l.changeover) ? say("Light or changeover", "Světlo nebo přepínač", "Licht oder Umschalter") : say("Light", "Světlo", "Licht")]] : []), ...(driven.length ? [["switch", say("Switch", "Výhybka", "Weiche")]] : []),
     ["function", say("Function of a vehicle", "Funkce vozidla", "Funktion eines Fahrzeugs")], ["wait", say("Pause", "Pauza", "Pause")], ["notice", say("Notice", "Hlášení", "Meldung")]];
-  const newStep = kind => kind === "light" ? {kind, address:lights[0][0], on:true} : kind === "switch" ? {kind, address:switches[0][0], straight:true}
+  const newStep = kind => kind === "light" ? {kind, address:lights[0][0], on:true} : kind === "switch" ? {kind, address:driven[0][0], straight:true}
     : kind === "function" ? {kind, ...(ofSection() || !locos.length ? {} : {address:locos[0][0]}), function:0, on:true} : kind === "wait" ? {kind, seconds:2} : {kind, text:""};
   const ofSection = () => r.when.kind === "occupied" || r.when.kind === "free";
 
   const number = (value, attrs, onChange) => html("input", {type:"number", value, required:true, ...attrs, onchange:e => onChange(+e.target.value)});
-  const controls = s => s.kind === "light" ? [select(lights, s.address, v => s.address = v), select(onOff, s.on, v => s.on = v)]
-    : s.kind === "switch" ? [select(switches, s.address, v => s.address = v), select(positions, s.straight, v => s.straight = v)]
+  const controls = s => s.kind === "light" ? [select(lights, s.address, v => { s.address = v; draw(); }), select(onOff.map(([v, name]) => [v, stateOfChangeover(s.address, v) || name]), s.on, v => s.on = v)]
+    : s.kind === "switch" ? [select(driven, s.address, v => s.address = v), select(positions, s.straight, v => s.straight = v)]
     : s.kind === "function" ? [select([...(ofSection() || s.address === undefined ? [[undefined, say("the train that started it", "vlak, který ho spustil", "der auslösende Zug")]] : []), ...locos], s.address, v => { s.address = v; if (v === undefined) delete s.address; draw(); }),
       select(Array.from({length:LAST_FUNCTION + 1}, (_, i) => [i, functionLabel(s.address, i)]), s.function, v => s.function = v), select(onOff, s.on, v => s.on = v)]
     : s.kind === "wait" ? [number(s.seconds, {min:.1, max:3600, step:.1, ariaLabel:say("Seconds", "Sekundy", "Sekunden")}, v => s.seconds = v), html("span", {textContent:"s"})]

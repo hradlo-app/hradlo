@@ -73,7 +73,7 @@ function legendGroups() {
       [legendSwitch("branch"), say("Diverging", "Odbočkou", "Abzweigend")],
       [legendSwitch("unknown"), say("Unknown position", "Neznámá poloha", "Unbekannte Stellung")],
       [legendSwitch("straight", "locked"), say("Locked by a route", "Zamčená cestou", "Durch eine Fahrstraße verschlossen")],
-      ...some(plan.switches.some(v => (v.feedback || []).length), () => [[legendSwitch("straight", "failed"), say("It has not moved", "Nepřestavila se", "Sie hat sich nicht gestellt")]])])],
+      ...some(plan.switches.some(v => v.feedback), () => [[legendSwitch("straight", "failed"), say("It has not moved", "Nepřestavila se", "Sie hat sich nicht gestellt")]])])],
     [say("Signals", "Návěstidla", "Signale"), [
       ...some(!desk && main.length, () => [[legendSignal(main[0], "stop"), say("Stop", "Stůj", "Halt")], [legendSignal(main[0], "clear"), say("A ride is permitted", "Jízda je povolená", "Fahrt ist erlaubt")]]),
       ...some(desk && entry, () => lamps(entry)),

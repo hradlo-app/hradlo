@@ -276,6 +276,8 @@ pub struct Tracks {
     places: BTreeSet<usize>,
     /// Main signals to which the distant signals of the plan belong.
     distant: Vec<Option<usize>>,
+    /// Switches without a drive, see `plan::Switch::undriven`.
+    undriven: BTreeSet<u16>,
 }
 
 /// Ends of tracks where a train can wait and the user has drawn no signal for its direction.
@@ -636,6 +638,12 @@ impl Tracks {
                         |o: &crate::plan::Section| u.sensor.is_some() && o.sensor == u.sensor;
                     plan.sections.iter().position(same).unwrap_or(i)
                 })
+                .collect(),
+            undriven: plan
+                .switches
+                .iter()
+                .filter(|v| v.undriven)
+                .map(|v| v.address)
                 .collect(),
             ..Tracks::default()
         };
@@ -1348,9 +1356,20 @@ impl Tracks {
         self.nodes[node].switch.as_ref().map(|s| s.address)
     }
 
+    /// The switch without a drive that a train moves at the end of the step, and to which side.
+    pub fn moved_by_train(&self, step: Step) -> Option<(u16, bool)> {
+        match self.next(step)[..] {
+            [(_, Some(s))] if self.undriven.contains(&s.0) => Some(s),
+            _ => None,
+        }
+    }
+
     /// Where a train goes from the end of a step with the switches as they are set.
     pub fn onward(&self, step: Step, set: &dyn Fn(u16) -> bool) -> Option<Step> {
-        let fits = |s: &Option<(u16, bool)>| s.is_none_or(|(a, position)| set(a) == position);
+        let own = self.moved_by_train(step);
+        let fits = |s: &Option<(u16, bool)>| {
+            s.is_none_or(|(a, position)| own.is_some() || set(a) == position)
+        };
         let ahead = self.next(step).into_iter().find(|x| fits(&x.1))?.0;
         let (from, to) = (self.section_at(step.0), self.section_at(ahead.0));
         if from == to || self.leaves(ahead) {
@@ -1618,6 +1637,13 @@ impl Tracks {
             }
             let node = &self.nodes[e.nodes[usize::from(forward)]];
             let next = self.next(w.step);
+            // against the blades of a switch without a drive nobody knows where the train goes
+            let against = node.switch.as_ref().is_some_and(|s| {
+                s.stem == edge && self.undriven.contains(&s.address) && ahead.is_none()
+            });
+            if against {
+                return self.finish_early(w.parts, signal, found);
+            }
             if ahead.is_none() && node.switch.is_none() && node.edges.len() > 2 {
                 w.parts[current]
                     .crossings
@@ -2329,6 +2355,7 @@ mod tests {
             feedback: Default::default(),
             inverted: false,
             speed: None,
+            undriven: false,
         }
     }
 

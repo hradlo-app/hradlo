@@ -436,7 +436,7 @@ impl Controller {
                     ));
                 }
             }
-            if self.state.switches.get(&address) != Some(&position) {
+            if self.has_to_move(address, position) {
                 // a train waits in front of the switches of its own section
                 let own = train.map(|_| r.start);
                 if let Some(b) = self.under_train(now, address, own) {
@@ -479,8 +479,22 @@ impl Controller {
         beyond.flat_map(|p| &p.switches).any(|(address, position)| {
             let v = self.plan.switches.iter().find(|v| v.address == *address);
             let here = v.is_some_and(|v| start.is_some_and(|s| v.sensors.contains(&s)));
-            here && self.state.switches.get(address) != Some(position)
+            here && self.has_to_move(*address, *position)
         })
+    }
+
+    /// Does the switch need a command to get there? One without a drive is moved by the train.
+    fn has_to_move(&self, address: u16, position: bool) -> bool {
+        self.state.switches.get(&address) != Some(&position) && !self.plan.is_undriven(address)
+    }
+
+    /// Switches without a drive in this part of a route lie as the train has just moved them.
+    fn moved_by_train(&mut self, route: &Route, part: usize) {
+        for &(address, position) in &route.parts[part].switches {
+            if self.plan.is_undriven(address) && !self.state.has_contacts(address) {
+                self.state.switches.insert(address, position);
+            }
+        }
     }
 
     pub(super) fn lock(&mut self, now: Instant, index: usize, c: Check, train: Option<u16>) -> u16 {
@@ -492,6 +506,9 @@ impl Controller {
         }
         let mut switches: Vec<(u16, bool)> = vec![];
         for s in route.all_switches() {
+            if self.plan.is_undriven(s.0) {
+                continue;
+            }
             // a switch already in position is not moved under a train
             let known = self.state.switches.get(&s.0) == Some(&s.1);
             let under = self.under_train(now, s.0, None).is_some();
@@ -627,7 +644,7 @@ impl Controller {
                     ));
                 }
                 let known = self.state.switches.get(&address);
-                if known == Some(&position) || switches.contains(&(address, position)) {
+                if !self.has_to_move(address, position) || switches.contains(&(address, position)) {
                     continue;
                 }
                 let v = self.plan.switches.iter().find(|v| v.address == address);
@@ -962,9 +979,7 @@ impl Controller {
             Phase::Ready | Phase::Passing => {}
         }
 
-        let moved = l
-            .switches()
-            .find(|s| self.state.switches.get(&s.0) != Some(&s.1));
+        let moved = l.switches().find(|s| self.has_to_move(s.0, s.1));
         if let Some((address, position)) = moved {
             let name = self.switch_name(address);
             let by_command = !self.state.has_contacts(address)
@@ -1052,6 +1067,8 @@ impl Controller {
                 return true;
             }
             l.parts[i].visited = true;
+            // also those right behind the signal, in the section where it has waited
+            (0..=i).for_each(|k| self.moved_by_train(&route, k));
             if l.phase == Phase::Ready {
                 l.phase = Phase::Passing;
                 self.show_signal(now, route.signal, Aspect::Stop);
@@ -1137,8 +1154,7 @@ impl Controller {
 
     fn switches_confirmed(&self, l: &Lock) -> bool {
         l.switches().all(|(address, position)| {
-            self.state.switches.get(&address) == Some(&position)
-                && !self.command_waits(address, position)
+            !self.has_to_move(address, position) && !self.command_waits(address, position)
         })
     }
 

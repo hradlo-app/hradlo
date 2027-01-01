@@ -179,6 +179,11 @@ impl Rule {
                 ))
             }
             Step::Switch { address, .. } if !switch(*address) => Some(missing_switch()),
+            Step::Switch { address, .. } if plan.is_undriven(*address) => Some(tr!(
+                "a switch without a drive can not be moved",
+                "výhybku bez přestavníku nejde přestavit",
+                "eine Weiche ohne Antrieb lässt sich nicht stellen"
+            )),
             Step::Function { address, .. }
                 if address.is_some_and(|a| !loco(a) && plan.wagon(a).is_none()) =>
             {

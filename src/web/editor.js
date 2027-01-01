@@ -185,11 +185,18 @@ function freeSensor({sections, switches, turntables = []}) {
   return Math.min(4096, Math.max(0, ...all) + 1);
 }
 function freeAddress({switches, lights, signals, turntables = [], distant_signals = []}, others) {
-  const max = Math.max(0, ...others.map(v => v.address));
+  const max = Math.max(0, ...others.filter(v => !v.undriven).map(v => v.address));
   const used = new Set([...switches, ...lights].map(v => v.address).concat([...signals, ...distant_signals].flatMap(commandsOf).flatMap(outputsOf).concat(turntables.filter(t => !t.dcc_ex).flatMap(t => [t.half_turn, ...t.tracks.flatMap(k => [k.command, k.other_end])])).filter(Boolean).map(c => c[0])));
   let a = max < 1016 ? max + 1 : 1;
   while (used.has(a)) a++;
   return a;
+}
+
+/// Number of a switch without a drive, above the addresses of outputs; the range is in plan.rs
+function freeUndriven({switches}) {
+  let n = 3001;
+  while (switches.some(v => v.address === n)) n++;
+  return n;
 }
 
 class Editor {
@@ -948,14 +955,19 @@ class Editor {
       d.push(html("button", {type:"button", textContent:say("Turn the diverging leg", "Otočit odbočku", "Abzweigenden Strang drehen"), title:say("Key R", "Klávesa R", "Taste R"), onclick:() => this.turn()}));
       const symbol = v.symbols[this.sel.z || 0] || v.symbols[0];
       checkbox(say("Lies on a slanted track (the diverging leg is level)", "Leží na šikmé koleji (odbočka vodorovně)", "Liegt auf einem schrägen Gleis (der abzweigende Strang ist waagerecht)"), !!symbol.slanted, x => symbol.slanted = x);
-      input(say("Address", "Adresa", "Adresse"), v.address, t => {
+      checkbox(say("Without a drive, a train coming from behind moves it", "Bez přestavníku, přehodí ji vlak jedoucí po hrotu", "Ohne Antrieb, ein Zug von hinten stellt sie um"), !!v.undriven, x => {
+        v.address = x ? freeUndriven(this.p) : freeAddress(this.p, this.p.switches);
+        if (x) { v.undriven = true; v.inverted = false; } else delete v.undriven;
+      });
+      if (v.undriven) d.push(html("p", {textContent:say("Hradlo sets no route over it against the blades, where the train would have to choose the leg.", "Proti hrotu, kde by vlak musel volit větev, přes ni Hradlo žádnou cestu nepostaví.", "Gegen die Spitze, wo der Zug den Strang wählen müsste, stellt Hradlo keine Fahrstraße über sie ein.")}));
+      else input(say("Address", "Adresa", "Adresse"), v.address, t => {
         const n = toNumber(t, 2048);
         if (n === null) return reject(say("The address of a switch is 1 to 2048.", "Adresa výhybky je 1 až 2048.", "Die Adresse einer Weiche ist 1 bis 2048."));
         this.setAddress(v, n);
       }, {inputMode:"numeric"});
-      d.push(this.learnButton(say("Find the address by moving it", "Zjistit adresu přestavením", "Adresse durch Stellen finden"), say("Move the switch by another throttle, the address is filled in by itself…", "Přestavte výhybku jiným ovladačem, adresa se doplní sama…", "Stellen Sie die Weiche mit einem anderen Fahrregler, die Adresse wird von selbst eingetragen…"), "switches",
+      if (!v.undriven) d.push(this.learnButton(say("Find the address by moving it", "Zjistit adresu přestavením", "Adresse durch Stellen finden"), say("Move the switch by another throttle, the address is filled in by itself…", "Přestavte výhybku jiným ovladačem, adresa se doplní sama…", "Stellen Sie die Weiche mit einem anderen Fahrregler, die Adresse wird von selbst eingetragen…"), "switches",
         a => { if (this.setAddress(v, a)) toast(say(`Address ${a} set.`, `Adresa ${a} nastavena.`, `Adresse ${a} eingetragen.`)); }));
-      checkbox(say("Wired the other way round (tick it when the switch moves opposite to the plan)", "Obráceně zapojená (zaškrtněte, když se přestavuje opačně než na plánku)", "Umgekehrt verdrahtet (anhaken, wenn die Weiche entgegengesetzt zum Gleisplan stellt)"), !!v.inverted, x => v.inverted = x);
+      if (!v.undriven) checkbox(say("Wired the other way round (tick it when the switch moves opposite to the plan)", "Obráceně zapojená (zaškrtněte, když se přestavuje opačně než na plánku)", "Umgekehrt verdrahtet (anhaken, wenn die Weiche entgegengesetzt zum Gleisplan stellt)"), !!v.inverted, x => v.inverted = x);
       const speed = html("select", {onchange:() => this.change(() => { if (+speed.value === USUAL_SPEED) delete v.speed; else v.speed = +speed.value; })},
         ...[...SPEEDS].reverse().filter(x => { const {speeds} = signallingOf(this.p); return !speeds || speeds.includes(x) || x === v.speed; }).map(x => html("option", {value:x, textContent:`${x} km/h`})));
       speed.value = v.speed || USUAL_SPEED;
@@ -983,7 +995,7 @@ class Editor {
         contact(say("Sensor of the straight position", "Snímač polohy přímo", "Melder der geraden Lage"), "straight");
         contact(say("Sensor of the diverging position", "Snímač polohy odbočkou", "Melder der abzweigenden Lage"), "diverging");
       }
-      input(say("Do not move it when these sensors are occupied", "Nepřestavovat, když jsou obsazené snímače", "Nicht stellen, wenn diese Melder besetzt sind"), v.sensors.join(", "), t => {
+      if (!v.undriven) input(say("Do not move it when these sensors are occupied", "Nepřestavovat, když jsou obsazené snímače", "Nicht stellen, wenn diese Melder besetzt sind"), v.sensors.join(", "), t => {
         const h = t.split(/[\s,;]+/).filter(Boolean).map(x => toNumber(x, 4096));
         if (h.includes(null)) return reject(say("Enter numbers of sensors separated by commas.", "Zadejte čísla snímačů oddělená čárkou.", "Geben Sie die Meldernummern durch Kommas getrennt ein."));
         this.change(() => v.sensors = h);

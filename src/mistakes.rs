@@ -141,7 +141,7 @@ fn switch_name(v: &Switch) -> String {
 fn foreign_sensors(plan: &Plan) -> Vec<Mistake> {
     let known: BTreeSet<u16> = plan.sections.iter().filter_map(|u| u.sensor).collect();
     let all = plan.switches.iter().enumerate();
-    let wrong = all.filter_map(|(i, v)| {
+    let wrong = all.filter(|(_, v)| !v.undriven).filter_map(|(i, v)| {
         let sensor = v.sensors.iter().find(|s| !known.contains(s))?;
         Some(Mistake {
             text: tr!(
@@ -202,7 +202,7 @@ fn blocked_switches(plan: &Plan, tracks: &Tracks) -> Vec<Mistake> {
                     .map(|m| [m.x, m.y])
                     .any(|m| lies_on(m, &plan.sections[r.start].lines) && !p.passes(m));
                 let right = !switch.sensors.contains(&here) || other_end;
-                if known || right || !both_ways(address) {
+                if known || right || switch.undriven || !both_ways(address) {
                     continue;
                 }
                 let name = switch_name(switch);

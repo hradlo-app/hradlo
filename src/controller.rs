@@ -1077,14 +1077,7 @@ impl Controller {
                 self.move_switch(now, *lt, *straight == 1, !force.is_empty())?;
             }
             ("light", [address, on @ (0 | 1)]) => {
-                if !self.plan.lights.iter().any(|l| l.address == *address) {
-                    return Err(tr!(
-                        "light {address} is not in the plan",
-                        "světlo {address} není v plánu",
-                        "Licht {address} ist nicht im Gleisplan"
-                    ));
-                }
-                self.set_light(now, *address, *on == 1);
+                self.turn_light(now, *address, *on == 1)?;
             }
             ("wagon", [a, n @ 0..=28, on @ (0 | 1)]) => self.wagon_function(*a, *n, *on == 1)?,
             ("rule", [i]) => self.rule_by_hand(now, (*i).into())?,
@@ -1239,6 +1232,13 @@ impl Controller {
             ));
         };
         let name = v.title();
+        if v.undriven {
+            return Err(tr!(
+                "{name} has no drive, only a train moves it",
+                "{name} nemá přestavník, přestaví ji jen vlak",
+                "{name} hat keinen Antrieb, nur ein Zug stellt sie"
+            ));
+        }
         if let Some(route) = self.locked_by(lt) {
             return Err(tr!(
                 "{name} is locked, {route} leads over it",
@@ -1291,6 +1291,39 @@ impl Controller {
             p.data[0] != 0xB0 || p.data[1] != key[1] || p.data[2] & 0x0F != key[2] & 0x0F
         });
         self.enqueue(now, key);
+    }
+
+    /// A light, or a changeover, which never moves under a train.
+    fn turn_light(&mut self, now: Instant, address: u16, on: bool) -> Result<(), String> {
+        let Some(l) = self.plan.lights.iter().find(|l| l.address == address) else {
+            return Err(tr!(
+                "light {address} is not in the plan",
+                "světlo {address} není v plánu",
+                "Licht {address} ist nicht im Gleisplan"
+            ));
+        };
+        for &s in l.changeover.iter().flat_map(|c| &c.sensors) {
+            let (name, section) = (&l.name, self.plan.section_with(s));
+            let title = section.map_or(s.to_string(), |i| self.section_name(i));
+            if let Some(why) = self.not_free(now, s) {
+                return Err(tr!(
+                    "{name} can not be switched over: {title} {why}",
+                    "{name} nejde přepnout: {title} {why}",
+                    "{name} lässt sich nicht umschalten: {title} {why}"
+                ));
+            }
+            let used = section
+                .is_some_and(|i| self.taken_by_route(i) || self.owned_by_other(i, None).is_some());
+            if used {
+                return Err(tr!(
+                    "{name} can not be switched over: a train route leads to {title}",
+                    "{name} nejde přepnout: do {title} vede jízdní cesta",
+                    "{name} lässt sich nicht umschalten: Eine Fahrstraße führt nach {title}"
+                ));
+            }
+        }
+        self.set_light(now, address, on);
+        Ok(())
     }
 
     /// On LocoNet one message without the end of a pulse, as from JMRI: the output
@@ -1494,6 +1527,8 @@ impl Controller {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::plan::{Changeover, Light};
+    use crate::routes::Route;
     use crate::simulator::World;
     use crate::stations::emulators::{emulator, nce_input, Emulator, EMULATED, LONG};
     use crate::stations::{protocol, Out, Protocol, Settings};
@@ -3127,6 +3162,119 @@ mod tests {
         let t = Tracks::new(&wrong);
         assert_eq!(t.refused.len(), 1);
         assert_eq!(crate::route_table::mistakes(&wrong, &t).len(), 1);
+    }
+
+    /// An output with two states never changes under a train.
+    #[test]
+    fn changeover_of_a_track() {
+        let mut plan = Plan::test();
+        let sensors = vec![29];
+        let changeover = Changeover {
+            sensors: sensors.clone(),
+            ..Changeover::default()
+        };
+        plan.lights.push(Light {
+            address: 300,
+            name: "Programming".into(),
+            changeover: Some(changeover),
+            ..Light::default()
+        });
+        let mut wrong = plan.clone();
+        wrong.lights.last_mut().unwrap().changeover = Some(Changeover {
+            sensors: vec![99],
+            ..Changeover::default()
+        });
+        assert!(Plan::from_json(&wrong.json()).is_err());
+        let plan = Plan::from_json(&plan.json()).unwrap();
+
+        let mut z = Bench::on(plan, None);
+        z.settle();
+        z.command("light 300 1").unwrap();
+        let report = |z: &mut Bench, occupied| {
+            let line = Event::Line(crate::stations::sensor_line(29, occupied));
+            z.r.handle_event(z.wall(), z.t, &line);
+        };
+        report(&mut z, true);
+        let e = z.command("light 300 0").unwrap_err();
+        assert!(e.contains("is not free"), "{e}");
+        z.run(1.0);
+        report(&mut z, false);
+        z.run(6.0);
+        z.command("light 300 0").unwrap();
+        z.route("Sig-1-C", 29, "").unwrap();
+        let e = z.command("light 300 1").unwrap_err();
+        assert!(e.contains("train route"), "{e}");
+    }
+
+    /// The train moves it by itself, and no route leads over it the other way.
+    #[test]
+    fn switch_without_a_drive() {
+        let plan = Plan::test();
+        let all = Tracks::new(&plan).routes;
+        // one over which train 11 rides from behind when it leaves its track
+        let (i, plan) = (0..plan.switches.len())
+            .find_map(|i| {
+                let mut p = plan.clone();
+                (p.switches[i].undriven, p.switches[i].address) = (true, 3001);
+                let t = Tracks::new(&p);
+                let mut own = t
+                    .routes
+                    .iter()
+                    .filter(|r| r.start == p.section_with(5).unwrap());
+                let over = |r: &Route| r.parts.iter().any(|q| q.switches.contains(&(3001, true)));
+                own.any(over).then_some((i, p))
+            })
+            .unwrap();
+        let old = Plan::test().switches[i].address;
+        let t = Tracks::new(&plan);
+        let over = |all: &[Route], address: u16| {
+            let uses = |r: &&Route| r.all_switches().any(|s| s.0 == address);
+            all.iter().filter(uses).count()
+        };
+        assert!(over(&t.routes, 3001) > 0 && over(&t.routes, 3001) < over(&all, old));
+        let index = t.routes.iter().position(|r| {
+            r.start == plan.section_with(5).unwrap()
+                && r.all_switches().any(|s| *s == (3001, true))
+                && !r.shunting
+        });
+        let r = t.routes[index.unwrap()].clone();
+        let plan = Plan::from_json(&plan.json()).unwrap();
+        let mut wrong = plan.clone();
+        wrong.switches[i].address = 200;
+        assert!(
+            Plan::from_json(&wrong.json()).is_err(),
+            "an output can not have it"
+        );
+
+        let mut z = Bench::on(plan.clone(), None);
+        z.settle();
+        assert!(z.command("switch 3001 1").is_err());
+        z.r.state.switches.insert(3001, false);
+        z.s.switches.insert(3001, false);
+        let name = plan.signals[r.signal].name.clone();
+        let to = plan.sections[r.target].sensor.unwrap();
+        z.route(&name, to, "").unwrap();
+        z.run(5.0);
+        assert!(z.clear(&name), "{:?}", z.r.notices);
+        assert!(!z.r.state.switches[&3001], "the train is still waiting");
+        z.command("acquire 11").unwrap();
+        z.run(1.0);
+        let forward = u8::from(plan.trains.iter().any(|t| t.address == 11 && t.forward));
+        z.command(&format!("direction 11 {forward}")).unwrap();
+        z.command("speed 11 80").unwrap();
+        for _ in 0..600 {
+            z.run(0.1);
+            if z.s.sensors_under(11) == [to] {
+                break;
+            }
+        }
+        z.command("speed 11 0").unwrap();
+        z.run(6.0);
+        assert!(z.r.state.switches[&3001] && z.s.switches[&3001]);
+        assert!(z.r.locks.is_empty(), "{}", z.phase());
+        assert!(z.s.notices.is_empty(), "{:?}", z.s.notices);
+        // nothing for it has ever gone out
+        assert!(z.sent.iter().all(|b| b[0] != 0xB0 || !matches!(decode(b), Ok(Message::Switch { address, .. }) if address > 2048 || address == old)));
     }
 
     #[test]

@@ -150,7 +150,15 @@ pub struct Switch {
     pub speed: Option<u16>,
     #[serde(default, skip_serializing_if = "Feedback::is_none")]
     pub feedback: Feedback,
+    /// It has no drive: a train coming from behind moves the blades by itself, and no route leads
+    /// over it the other way. Nobody sends it any command, its address is only its number here,
+    /// above all those of real outputs.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub undriven: bool,
 }
+
+/// Numbers of switches without a drive.
+const UNDRIVEN: std::ops::RangeInclusive<u16> = 3001..=4000;
 
 fn speed_over_switch<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<u16>, D::Error> {
     #[derive(Deserialize)]
@@ -349,6 +357,22 @@ pub struct Light {
     pub on: Option<u16>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub off: Option<u16>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub changeover: Option<Changeover>,
+}
+
+/// What makes a changeover out of a light: an output with two named states, such as a track
+/// connected to the traffic or to the programming output. Train routes know nothing about it.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
+pub struct Changeover {
+    /// Names of its states, they may be empty.
+    #[serde(default)]
+    pub on: String,
+    #[serde(default)]
+    pub off: String,
+    /// It does not move while any of these sections is occupied or a route leads there.
+    #[serde(default)]
+    pub sensors: Vec<u16>,
 }
 
 impl Light {
@@ -747,6 +771,12 @@ impl Plan {
         self.rules.iter_mut().for_each(|r| r.readdress(old, new));
     }
 
+    /// Has the switch no drive, so that only trains move it?
+    pub fn is_undriven(&self, address: u16) -> bool {
+        let mut all = self.switches.iter();
+        all.any(|v| v.address == address && v.undriven)
+    }
+
     /// Addresses of switches and lights wired the other way round.
     pub fn inverted_outputs(&self) -> BTreeSet<u16> {
         let switches = self.switches.iter().map(|v| (v.address, v.inverted));
@@ -920,8 +950,18 @@ impl Plan {
         let mut taken: BTreeSet<u16> = self.sections.iter().filter_map(|s| s.sensor).collect();
         taken.extend(tables);
         for v in &self.switches {
+            if v.undriven && !UNDRIVEN.contains(&v.address) {
+                return Err(tr!(
+                    "{}: the number of a switch without a drive must be {} to {}",
+                    "{}: číslo výhybky bez přestavníku musí být {} až {}",
+                    "{}: Die Nummer einer Weiche ohne Antrieb muss {} bis {} sein",
+                    v.title(),
+                    UNDRIVEN.start(),
+                    UNDRIVEN.end()
+                ));
+            }
             // 1017-1020 are reserved for querying the sensors
-            if !valid_output(v.address) {
+            if !v.undriven && !valid_output(v.address) {
                 return Err(tr!(
                     "the address of a switch must be 1 to 2048 (except 1017–1020)",
                     "adresa výhybky musí být 1 až 2048 (kromě 1017–1020)",
@@ -1191,6 +1231,25 @@ impl Plan {
                     l.name,
                     l.address
                 ));
+            }
+            if let Some(c) = &l.changeover {
+                let known = |s: &u16| self.section_with(*s).is_some();
+                if let Some(s) = c.sensors.iter().find(|s| !known(s)) {
+                    return Err(tr!(
+                        "changeover {}: no section has the sensor {s}",
+                        "přepínač {}: snímač {s} nemá žádný úsek",
+                        "Umschalter {}: Kein Abschnitt hat den Melder {s}",
+                        l.name
+                    ));
+                }
+                if !valid_name(&c.on) || !valid_name(&c.off) || l.on.is_some() {
+                    return Err(tr!(
+                        "changeover {}: wrong names of its states",
+                        "přepínač {}: chybné názvy stavů",
+                        "Umschalter {}: falsche Namen der Stellungen",
+                        l.name
+                    ));
+                }
             }
             if l.name.trim().is_empty() || !valid_name(&l.name) {
                 return Err(tr!(

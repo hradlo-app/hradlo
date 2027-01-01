@@ -96,7 +96,8 @@ impl RouteTable {
             let section = |sensor: u16| plan.section_with(sensor).and_then(|s| tracks.section(s));
             match *c {
                 Condition::Switch(address, position) => {
-                    let known = plan.switches.iter().any(|v| v.address == address);
+                    let mut own = plan.switches.iter().filter(|v| !v.undriven);
+                    let known = own.any(|v| v.address == address);
                     if !known || r.all_switches().any(|s| *s == (address, !position)) {
                         return false;
                     }

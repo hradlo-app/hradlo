@@ -596,7 +596,8 @@ impl Controller {
     /// Sends switches of unknown position to the last known one. They are there
     /// already, so nothing moves, not even under a train.
     fn repeat_switches(&mut self, now: Instant) {
-        let in_plan = |a: u16| self.plan.switches.iter().any(|v| v.address == a);
+        let own = self.plan.switches.iter().filter(|v| !v.undriven);
+        let in_plan = |a: u16| own.clone().any(|v| v.address == a);
         let all = self.last_switches().filter(|s| in_plan(s.0)).collect();
         self.set_switches(now, all);
     }

@@ -1,6 +1,6 @@
 "use strict";
 // Tabs next to the list of locomotives: switches, sensors, signals, lights and modules with their
-// state and buttons. Lights are only here, the others are on the plan too.
+// state and buttons. Lights and changeovers are only here, the others are on the plan too.
 
 /// Until the command station says something, the state from the last time counts
 const outputState = a => state.switches[a] ?? state.lastSwitches[a];
@@ -50,6 +50,13 @@ function bulbPicture(on) {
   return e;
 }
 
+/// A changeover: a lever to one of two sides, in the middle when nobody knows
+function changeoverPicture(on) {
+  const e = svg("svg", {viewBox:"0 0 26 20", width:26, height:20, class:"module", "aria-hidden":true});
+  svg("path", {d:`M4 4h3M4 16h3M22 10h-4L${on === undefined ? "9 10" : on ? "8 4" : "8 16"}`}, e);
+  return e;
+}
+
 /// A board with terminals on both sides
 function modulePicture() {
   const e = svg("svg", {viewBox:"0 0 26 20", width:26, height:20, class:"module", "aria-hidden":true});
@@ -72,16 +79,16 @@ const LISTS = {
   switches:{
     empty:say("There are no switches on the plan.", "Na plánku nejsou žádné výhybky.", "Im Gleisplan sind keine Weichen."),
     rows:() => plan.switches.map((v, i) => ({
-      number:v.address, name:v.name || say("Switch", "Výhybka", "Weiche"), edit:() => editOnPlan("switches", i),
-      buttons:[[say("Straight", "Přímo", "Gerade"), () => command(`switch ${v.address} 1`)], [say("Diverging", "Odbočkou", "Abzweigend"), () => command(`switch ${v.address} 0`)],
+      number:v.address, shown:v.undriven ? "" : v.address, name:v.name || say("Switch", "Výhybka", "Weiche"), edit:() => editOnPlan("switches", i),
+      buttons:v.undriven ? [] : [[say("Straight", "Přímo", "Gerade"), () => command(`switch ${v.address} 1`)], [say("Diverging", "Odbočkou", "Abzweigend"), () => command(`switch ${v.address} 0`)],
         // to try in the simulator what happens then
         ...(state && state.simulator && v.feedback ? [[say("Fault", "Porucha", "Störung"), () => command(`sim-stick ${v.address}`)]] : [])],
       look:() => {
         const p = outputState(v.address), [, failed] = state.contacts[v.address] || [];
         if (failed) return {lamps:switchPicture(v, undefined, "failed"), words:say("has not moved", "nepřestavila se", "hat sich nicht gestellt")};
-        if (p === undefined) return {lamps:switchPicture(v), words:say("unknown position", "neznámá poloha", "unbekannte Stellung")};
+        if (p === undefined) return {lamps:switchPicture(v), words:say("unknown position", "neznámá poloha", "unbekannte Stellung"), more:v.undriven ? say("without a drive", "bez přestavníku", "ohne Antrieb") : ""};
         const locked = state.routes.some(l => routes[l.route] && routes[l.route].parts.some((part, k) => !l.released[k] && part.switches.some(s => s[0] === v.address)));
-        return {lamps:switchPicture(v, p, locked ? "locked" : ""), words:(p ? say("straight", "přímo", "gerade") : say("diverging", "odbočkou", "abzweigend")) + lastKnown(v.address) + (locked ? say(", locked by a route", ", zamčená jízdní cestou", ", durch eine Fahrstraße verschlossen") : ""), pressed:p ? 0 : 1, held:locked};
+        return {lamps:switchPicture(v, p, locked ? "locked" : ""), words:(p ? say("straight", "přímo", "gerade") : say("diverging", "odbočkou", "abzweigend")) + lastKnown(v.address) + (locked ? say(", locked by a route", ", zamčená jízdní cestou", ", durch eine Fahrstraße verschlossen") : ""), more:v.undriven ? say("without a drive", "bez přestavníku", "ohne Antrieb") : "", pressed:p ? 0 : 1, held:locked};
       }}))},
   sensors:{
     empty:say("There are no sensors on the plan.", "Na plánku nejsou žádné snímače.", "Im Gleisplan sind keine Melder."),
@@ -111,12 +118,13 @@ const LISTS = {
         return {lamps:signalPicture(d, aspect), words:aspectName(d, aspect), more:wired ? "" : say("only on the plan, no address", "jen na plánku, nemá adresu", "nur im Gleisplan, keine Adresse")};
       }})))},
   lights:{
-    empty:say("There are no lights. \"Add\" makes one from an output of an accessory module.", "Žádná světla tu nejsou. „Přidat“ založí světlo na výstupu modulu příslušenství.", "Es gibt keine Lichter. „Hinzufügen“ macht eines aus einem Ausgang eines Zubehörmoduls."),
+    empty:say("There are no lights. \"Add\" makes a light or a changeover with two states from an output of an accessory module.", "Žádná světla tu nejsou. „Přidat“ založí na výstupu modulu příslušenství světlo nebo přepínač se dvěma stavy.", "Es gibt keine Lichter. „Hinzufügen“ macht aus einem Ausgang eines Zubehörmoduls ein Licht oder einen Umschalter mit zwei Stellungen."),
     rows:() => plan.lights.map(l => ({
       number:l.address, name:l.name, edit:() => editLight(l.address),
-      buttons:[[say("Off", "Vypnout", "Aus"), () => command(`light ${l.address} 0`)], [say("On", "Zapnout", "Ein"), () => command(`light ${l.address} 1`)]],
+      buttons:[[stateOfChangeover(l.address, false) || say("Off", "Vypnout", "Aus"), () => command(`light ${l.address} 0`)], [stateOfChangeover(l.address, true) || say("On", "Zapnout", "Ein"), () => command(`light ${l.address} 1`)]],
       look:() => {
         const on = outputState(l.address);
+        if (l.changeover) return {lamps:changeoverPicture(on), words:on === undefined ? say("unknown state", "neznámý stav", "unbekannter Zustand") : stateOfChangeover(l.address, on) + lastKnown(l.address), pressed:on === undefined ? null : on ? 1 : 0};
         const more = l.on === undefined ? "" : say(`by model time ${clockText(l.on)}–${clockText(l.off)}`, `podle času ${clockText(l.on)}–${clockText(l.off)}`, `nach Modellzeit ${clockText(l.on)}–${clockText(l.off)}`);
         if (on === undefined) return {lamps:bulbPicture(), words:say("unknown state", "neznámý stav", "unbekannter Zustand"), more};
         return {more, lamps:bulbPicture(on), words:(on ? say("on", "svítí", "ein") : say("off", "nesvítí", "aus")) + lastKnown(l.address), pressed:on ? 1 : 0};
@@ -164,7 +172,7 @@ function refreshList(alive) {
   }
 }
 
-/// Adds (address null) or edits a light
+/// Adds (address null) or edits a light or a changeover
 function editLight(address) {
   const v = plan.lights.find(l => l.address === address), o = $("#dialog");
   const [nameLabel, name] = field(say("Name", "Název", "Name"), v ? v.name : "", null, {maxLength:60, required:true});
@@ -173,7 +181,18 @@ function editLight(address) {
   const timed = html("input", {type:"checkbox", checked:!!v && v.on !== undefined, onchange:() => showTimes()});
   const [onLabel, on] = field(say("Turn on at", "Rozsvítit v", "Einschalten um"), clockValue(timed.checked ? v.on : 18 * 60), null, {type:"time"});
   const [offLabel, off] = field(say("Turn off at", "Zhasnout v", "Ausschalten um"), clockValue(timed.checked ? v.off : 6 * 60), null, {type:"time"});
-  const showTimes = () => { onLabel.hidden = offLabel.hidden = !timed.checked; on.required = off.required = timed.checked; };
+  const c = v && v.changeover, NAMES = [say("Light", "Světlo", "Licht"), say("Changeover with two states", "Přepínač se dvěma stavy", "Umschalter mit zwei Stellungen")];
+  const kind = html("select", {onchange:() => showTimes()}, ...NAMES.map(textContent => html("option", {textContent})));
+  kind.selectedIndex = c ? 1 : 0;
+  const [firstLabel, first] = field(say("Name of the first state (straight)", "Název prvního stavu (přímo)", "Name der ersten Stellung (gerade)"), c ? c.on : "", null, {maxLength:60});
+  const [secondLabel, second] = field(say("Name of the second state (diverging)", "Název druhého stavu (odbočkou)", "Name der zweiten Stellung (abzweigend)"), c ? c.off : "", null, {maxLength:60});
+  const [guardsLabel, guards] = field(say("Do not switch over when these sensors are occupied", "Nepřepínat, když jsou obsazené snímače", "Nicht umschalten, wenn diese Melder besetzt sind"), c ? c.sensors.join(", ") : "", null, {title:say("Numbers separated by commas", "Čísla oddělená čárkou", "Nummern durch Kommas getrennt")});
+  const timedLabel = html("label", {className:"inline"}, timed, say("By model time", "Podle modelového času", "Nach Modellzeit"));
+  const showTimes = () => {
+    const two = kind.selectedIndex === 1;
+    timedLabel.hidden = two; firstLabel.hidden = secondLabel.hidden = guardsLabel.hidden = !two;
+    onLabel.hidden = offLabel.hidden = two || !timed.checked; on.required = off.required = !two && timed.checked;
+  };
   showTimes();
   const save = async onChange => {
     const p = JSON.parse(JSON.stringify(plan));
@@ -184,11 +203,15 @@ function editLight(address) {
   o.replaceChildren(html("form", {onsubmit:e => {
     e.preventDefault();
     const n = {address:+addr.value, name:name.value.trim(), inverted:inverted.checked};
-    if (timed.checked) { n.on = clockMinute(on.value); n.off = clockMinute(off.value); }
+    if (kind.selectedIndex === 1) {
+      const sensors = guards.value.split(/[\s,;]+/).filter(Boolean);
+      if (!sensors.every(s => /^\d+$/.test(s) && +s >= 1 && +s <= 4096)) { error.textContent = say("Enter numbers of sensors separated by commas.", "Zadejte čísla snímačů oddělená čárkou.", "Geben Sie die Meldernummern durch Kommas getrennt ein."); return; }
+      n.changeover = {on:first.value.trim(), off:second.value.trim(), sensors:sensors.map(Number)};
+    } else if (timed.checked) { n.on = clockMinute(on.value); n.off = clockMinute(off.value); }
     save(p => { const i = p.lights.findIndex(l => l.address === address); if (i < 0) p.lights.push(n); else p.lights[i] = n; });
-  }}, html("h3", {textContent:v ? say(`Edit: ${v.name}`, `Upravit: ${v.name}`, `Bearbeiten: ${v.name}`) : say("New light", "Nové světlo", "Neues Licht")}), nameLabel, addressLabel,
+  }}, html("h3", {textContent:v ? say(`Edit: ${v.name}`, `Upravit: ${v.name}`, `Bearbeiten: ${v.name}`) : say("New light or changeover", "Nové světlo nebo přepínač", "Neues Licht oder neuer Umschalter")}), html("label", {}, say("Kind", "Druh", "Art"), kind), nameLabel, addressLabel, firstLabel, secondLabel, guardsLabel,
     html("label", {className:"inline"}, inverted, say("Wired the other way round (On turns it off)", "Obráceně zapojené (Zapnout ho zhasne)", "Umgekehrt verdrahtet (Ein schaltet aus)")),
-    html("label", {className:"inline"}, timed, say("By model time", "Podle modelového času", "Nach Modellzeit")), onLabel, offLabel,
+    timedLabel, onLabel, offLabel,
     html("div", {className:"actions"}, error,
       ...(v ? [html("button", {type:"button", className:"danger", textContent:say("Delete", "Smazat", "Löschen"), onclick:() => save(p => { p.lights = p.lights.filter(l => l.address !== address); })})] : []),
       html("button", {type:"button", textContent:say("Cancel", "Zrušit", "Abbrechen"), onclick:() => o.close()}),

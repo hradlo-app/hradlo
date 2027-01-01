@@ -1120,7 +1120,7 @@ impl World {
 
     /// Moves a train that has been taken off the layout. After an accident it stands
     /// exactly at the end of the track.
-    fn advance(&self, v: &mut Train, distance: f64) -> Result<(), (bool, String)> {
+    fn advance(&mut self, v: &mut Train, distance: f64) -> Result<(), (bool, String)> {
         if v.forward == v.forward_plus {
             v.minus += distance;
             v.plus += distance;
@@ -1268,7 +1268,7 @@ impl World {
     }
 
     /// The next step of a train, or what happens to it there and whether it is a collision.
-    fn ahead(&self, address: u16, step: Step) -> Result<Step, (bool, String)> {
+    fn ahead(&mut self, address: u16, step: Step) -> Result<Step, (bool, String)> {
         let here = self.tracks.section_at(step.0);
         let set = |a: u16| self.switches.get(&a).copied().unwrap_or(true);
         let next = self.over_bridge(step);
@@ -1284,7 +1284,10 @@ impl World {
         };
         let there = self.tracks.section_at(next.0);
         match self.train_in(there).filter(|_| there != here) {
-            None => Ok(next),
+            None => {
+                self.switches.extend(self.tracks.moved_by_train(step));
+                Ok(next)
+            }
             Some(other) => {
                 let (place, other) = (self.plan.section_name(there), self.trains[other].address);
                 Err((

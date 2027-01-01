@@ -216,7 +216,7 @@ impl Controller {
 
     fn do_step(&mut self, now: Instant, step: Step, train: Option<u16>) -> Result<(), String> {
         match step {
-            Step::Light { address, on } => self.set_light(now, address, on),
+            Step::Light { address, on } => self.turn_light(now, address, on)?,
             Step::Switch { address, straight } => {
                 if self.state.switches.get(&address) != Some(&straight) {
                     self.move_switch(now, address, straight, false)?;
