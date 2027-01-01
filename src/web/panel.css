@@ -128,6 +128,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 svg text{fill:var(--label);text-anchor:middle;dominant-baseline:central;font:700 17px "Courier New",Courier,monospace;pointer-events:none}
 svg .station{font-size:21px} svg .direction{font-size:15px}
 svg .track,svg .train{fill:var(--state);stroke:var(--state);stroke-width:.5}
+svg .beside-arrow{font-size:11px;stroke:none}svg .planned{fill:var(--muted)}svg .late{fill:var(--caution)}
 svg .backdrop{fill:var(--plan);pointer-events:none}
 .switch,.signal{cursor:pointer}
 .switch path{fill:none;stroke:var(--track);stroke-width:3.5}
@@ -144,6 +145,7 @@ svg .backdrop{fill:var(--plan);pointer-events:none}
 .routes .setting,.routes .releasing{stroke-dasharray:3 4}
 .routes .shunt{stroke:var(--shunt)}
 .routes .broken{stroke:var(--broken)}
+.routes .occupied{stroke:var(--occupied)}
 :is(.block.target,.block.leads){cursor:pointer}.block.target .hit{stroke:var(--glow)}
 /* a band under the track, whose own color still says whether it is occupied */
 .startline{fill:none;stroke:var(--select);stroke-width:14}

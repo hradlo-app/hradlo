@@ -293,8 +293,10 @@ function showNames(alive) {
     }
   }
   const list = [...names, ...next].map(([i, name, kind], k) => [i, name, `train${sectionStates[i]}${heldSections.get(i) || ""} ${kind}`, k < names.length]);
+  // trains at the arrows of lines with a consent, with the planned departure and the real one
+  const leaving = alive && !editor && !hidesTraffic() ? Object.entries(state.arrows).filter(([, a]) => a[3]).map(([i, a]) => [+i, trainLabel(a[3][0]), a[3][1], a[3][2]]) : [];
   // signals of the relay desk take more room
-  const key = JSON.stringify([document.documentElement.dataset.look, list, tables, markBoxes]);
+  const key = JSON.stringify([document.documentElement.dataset.look, list, tables, markBoxes, leaving]);
   if (key === nameKey) return;
   nameKey = key;
   // the track is interrupted under the name
@@ -315,7 +317,21 @@ function showNames(alive) {
     const e = svg("text", {x:t.x, y, class:"train occupied", style:"font-size:13px"});
     e.textContent = name;
     return [svg("rect", {x:t.x - w / 2, y:y - 9, width:w, height:18, class:"backdrop"}), e];
-  }));
+  }), ...(document.documentElement.dataset.look === "desk" ? [] : leaving).map(l => besideArrow(l, taken)));
+}
+/// The train that uses a line beside its arrow, where it covers the least
+function besideArrow([i, name, planned, real], taken) {
+  const m = canvas.querySelector(`[data-list=arrows][data-i="${i}"]`).transform.baseVal.consolidate().matrix, x = m.e, y = m.f;
+  const words = [[name, ""], ...(planned === null ? [] : [[clockText(planned), real !== null && real !== planned ? "planned" : ""]]), ...(real === null || real === planned ? [] : [[clockText(real), real > planned ? "late" : ""]])];
+  const w = nameWidth(words.map(t => t[0]).join(" "), SMALLEST), box = ([x, y]) => [x - w / 2, y - 7, x + w / 2, y + 7];
+  const things = [...canvas.querySelectorAll("[data-list=signals],[data-list=distant_signals],[data-list=switches],[data-list=labels],[data-list=structures],[data-list=turntables]")].map(e => { const b = e.getBBox(); return [b.x, b.y, b.x + b.width, b.y + b.height]; });
+  const covers = b => [...things, ...taken].filter(o => overlap(b, o)).length + plan.sections.filter(u => [0, .25, .5, .75, 1].some(k => distance([b[0] + k * w, (b[1] + b[3]) / 2], u) < 8)).length;
+  const spots = [[x + 18 + w / 2, y], [x - 18 - w / 2, y], [x, y - 15], [x, y + 15]].map(s => [s, covers(box(s))]);
+  const [spot] = spots.reduce((a, b) => b[1] < a[1] ? b : a);
+  taken.push(box(spot));
+  const e = svg("text", {x:spot[0], y:spot[1], class:"beside-arrow"});
+  words.forEach(([t, kind], k) => svg("tspan", {class:kind}, e).textContent = (k ? " " : "") + t);
+  return e;
 }
 
 // --- the user says where a locomotive stands: a click on its track

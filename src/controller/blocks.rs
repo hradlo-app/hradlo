@@ -393,20 +393,27 @@ impl Controller {
         Ok(())
     }
 
-    /// For each arrow at a line with a consent the direction for which it is open, and whether
-    /// a route or a train is there.
+    /// For each arrow at a line with a consent the direction for which it is open, whether a route
+    /// or a train is there, and the train of the automatic operation with its departure.
     pub(super) fn arrows_json(&self) -> String {
         json_list((0..self.plan.arrows.len()).filter_map(|i| {
             let (k, p) = self.line_of_arrow(i)?;
             let l = &self.lines[k];
             let used = |&s: &usize| self.occupied(s) || self.locks_over(s).next().is_some();
-            let (a, b) = if l.open == 0 {
-                (p.from, p.to)
-            } else {
-                (p.to, p.from)
+            let (a, b) = match l.open {
+                0 => (p.from, p.to),
+                _ => (p.to, p.from),
             };
             let (x, y) = (b[0] - a[0], b[1] - a[1]);
-            Some(format!("\"{i}\":[{x},{y},{}]", l.sections.iter().any(used)))
+            let mut trains = l.sections.iter().flat_map(|&s| self.locks_over(s));
+            let train = trains.find_map(|t| t).map_or("null".into(), |t| {
+                let or_null = |m: Option<u32>| m.map_or("null".into(), |m| m.to_string());
+                let times = self.departure(t);
+                let real = or_null(times.and_then(|d| d.1));
+                format!("[{t},{},{real}]", or_null(times.map(|d| d.0)))
+            });
+            let used = l.sections.iter().any(used);
+            Some(format!("\"{i}\":[{x},{y},{used},{train}]"))
         }))
     }
 

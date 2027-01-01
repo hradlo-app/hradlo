@@ -86,7 +86,8 @@ function legendGroups() {
     // the desk does not show them
     [say("Beside the tracks", "Vedle kolejí", "Neben den Gleisen"), desk ? [] : [
       ...some((plan.arrows || []).length, () => [[legendArrow("set", "set"), say("Direction of the route set over the line", "Směr cesty postavené na trati", "Richtung der Fahrstraße auf der Strecke")],
-        ...some(state && Object.keys(state.arrows).length, () => [[legendArrow("set", ""), say("Direction for which the line is open", "Směr, pro který má trať souhlas", "Richtung, für die die Strecke die Erlaubnis hat")]]),
+        ...some(state && Object.keys(state.arrows).length, () => [[legendArrow("set", ""), say("Direction for which the line is open", "Směr, pro který má trať souhlas", "Richtung, für die die Strecke die Erlaubnis hat")],
+          [legendSample({track:null, add:s => [["7:29", "planned", 17], ["7:33", "late", 49]].forEach(([t, kind, x]) => svg("text", {x, y:13, class:`beside-arrow ${kind}`}, s).textContent = t)}), say("Planned departure of the train and its later real one", "Plánovaný odjezd vlaku a jeho pozdější skutečný", "Geplante Abfahrt des Zuges und seine spätere tatsächliche")]]),
         [legendArrow("idle", ""), say("No route is set over the line", "Na trati není postavená cesta", "Auf der Strecke ist keine Fahrstraße eingestellt")]]),
       ...some((plan.structures || []).some(t => !t.road), () => [[legendSample({track:null, add:s => svg("path", {d:"M8 13H58"}, svg("g", {class:"structure"}, s))}), say("Platform or bridge", "Nástupiště nebo most", "Bahnsteig oder Brücke")]]),
       ...some((plan.structures || []).some(t => t.road), () => [[legendSample({add:s => {

@@ -40,6 +40,8 @@ mod rules;
 mod stations;
 mod statistics;
 mod traffic;
+#[cfg(test)]
+mod trials;
 mod turntables;
 mod upkeep;
 mod wagons;

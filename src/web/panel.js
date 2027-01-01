@@ -375,6 +375,11 @@ function clickSignal(i) {
   const at = plan.sections.reduce((a, u, j) => { const d = distance([n.x, n.y], u); return d < a[0] ? [d, j] : a; }, [12, null])[1];
   if (at !== null && isTarget(at)) setRoute(at); else selectStart(i);
 }
+/// Over a route to an occupied track a train may be let only by the call-on aspect
+function callsOn(l) {
+  const i = routes[l.route].signal, n = plan.signals[i];
+  return l.toOccupied && l.phase === "ready" && !n.implied && state.aspects[i] === "stop" && aspectsOf(plan, n).includes("call_on");
+}
 /// Bar for the selected track or signal: what to do next, routes to cancel, manual aspects
 function showRouteBar() {
   const bar = $("#routebar"), n = start === null ? null : plan.signals[start];
@@ -383,7 +388,7 @@ function showRouteBar() {
   if (!isChosen()) { bar.dataset.key = ""; return; }
   const own = state.routes.filter(l => routes[l.route] && isFromStart(routes[l.route]));
   const waiting = own.some(l => l.phase !== "passing"), automatic = own.some(l => l.train !== null);
-  const key = JSON.stringify([start, startTrack, asked, shunts, version, own.map(l => [l.id, l.phase, l.train !== null && setByUser(l.train)]), state.aspects[start], state.blocks[start]]);
+  const key = JSON.stringify([start, startTrack, asked, shunts, version, own.map(l => [l.id, l.phase, l.toOccupied, l.train !== null && setByUser(l.train)]), state.aspects[start], state.blocks[start]]);
   if (bar.dataset.key === key) return;
   bar.dataset.key = key;
   const button = (textContent, onclick, className = "") => html("button", {textContent, onclick, className});
@@ -400,12 +405,13 @@ function showRouteBar() {
     ...(asked ? asked.signals.map(s => button(capital((plan.signals[s].left ? SIDES[0] : SIDES[1])[1]), () => setRoute(asked.section, s))) : []),
     ...own.flatMap(l => [
       html("span", {textContent:`${routes[l.route].shunting ? say("shunting to", "posun na", "Rangieren nach") : say("route to", "cesta na", "Fahrstraße nach")} ${targetName(plan.sections[routes[l.route].target])}: ${phases[l.phase]}${l.train === null ? "" : `, ${say("automatically", "automaticky", "automatisch")} ${locoName(l.train)}`}`}),
+      ...(callsOn(l) ? [button(say("Call-on aspect", "Přivolávací návěst", "Ersatzsignal"), () => command(`signal ${routes[l.route].signal} call_on`))] : []),
       ...(l.phase === "releasing" || l.train !== null && !setByUser(l.train) ? [] : [button(say("Cancel the route", "Zrušit cestu", "Fahrstraße auflösen"), async () => { if (await command(`cancel ${l.id}`)) selectStart(null); }, "danger")])]),
     ...(own.length || !leads(true) ? [] : [html("button", {textContent:say("Shunting", "Posun", "Rangieren"), ariaPressed:shunts, onclick:() => selectStart(start, !shunts, startTrack),
       title:say("The train goes only behind the switches, changes direction and comes back to another track", "Vlak zajede jen za výhybky, změní směr a vrátí se na jinou kolej", "Der Zug fährt nur hinter die Weichen, wechselt die Richtung und kommt auf ein anderes Gleis zurück")})]),
     ...(n && !automatic ? [allows(state.aspects[start])
       ? button(say("Set to stop", "Dát na stůj", "Auf Halt stellen"), () => command(`signal ${start} 0`))
-      : block === "works" ? "" : button(block === "held" ? say("Give back to the block", "Vrátit autobloku", "An den Selbstblock zurückgeben") : block === "closed" ? say("Turn the line", "Otočit směr trati", "Richtung der Strecke wechseln") : waiting ? say("Allow a ride", "Povolit jízdu", "Fahrt erlauben") : say("Allow by hand", "Povolit ručně", "Von Hand erlauben"), () => command(`signal ${start} 1`)),
+      : block === "works" || own.some(l => l.toOccupied) ? "" : button(block === "held" ? say("Give back to the block", "Vrátit autobloku", "An den Selbstblock zurückgeben") : block === "closed" ? say("Turn the line", "Otočit směr trati", "Richtung der Strecke wechseln") : waiting ? say("Allow a ride", "Povolit jízdu", "Fahrt erlauben") : say("Allow by hand", "Povolit ručně", "Von Hand erlauben"), () => command(`signal ${start} 1`)),
       ...(own.length ? [] : aspectChoice(n, start))] : []),
     ...(n ? [] : [button(noteWord(), () => editMark("section", startTrack)), button(...close)])];
   if (n) parts.splice(1, 0, iconButton("close", ...close));
@@ -428,14 +434,31 @@ function showQueue(alive) {
 /// A timetable holds for every ride, so what stands or rides on the layout now would only be
 /// confused with its way. A journey starts at once and needs to show it.
 const hidesTraffic = () => timetable instanceof Timetable;
-/// Draws locked routes over the tracks; occupied sections stay red
+/// Numbers of the pieces into which sections with the same sensor fall on the plan: parts of a divided
+/// track belong together, a copy of the line at the other edge does not
+let pieceOf = [];
+function findPieces() {
+  pieceOf = plan.sections.map((_, i) => i);
+  const meets = (u, v) => u.lines.some(c => [c[0], c[c.length - 1]].some(e => distance(e, v) <= MEET));
+  const close = (u, v) => meets(u, v) || meets(v, u) || plan.switches.some(w => w.symbols.some(m => [u, v].every(s => legEnds(m).some(e => distance(e, s) <= MEET))));
+  plan.sections.forEach((u, i) => plan.sections.slice(0, i).forEach((v, j) => {
+    if (pieceOf[i] !== pieceOf[j] && sameSection(i, j) && close(u, v)) { const old = pieceOf[i]; pieceOf = pieceOf.map(p => p === old ? pieceOf[j] : p); }
+  }));
+}
+/// The pieces that a part of a route crosses
+const crossed = p => plan.sections.flatMap((u, i) => sameSection(i, p.section) && p.lines.some(c => c.some((b, k) => k && distance([(b[0] + c[k - 1][0]) / 2, (b[1] + c[k - 1][1]) / 2], u) <= MEET)) ? [pieceOf[i]] : []);
+/// Draws locked routes over the tracks. Of an occupied section in a route only the way of the train
+/// is red, `ridden` are such pieces; outside of routes nobody knows where in the section the train is.
+let ridden = new Set();
 function showRoutes(live) {
   const held = live && !editor && !hidesTraffic() ? state.routes.flatMap(l => routes[l.route] ? routes[l.route].parts.flatMap((p, i) =>
-    l.released[i] ? [] : [{...p, phase:l.phase, shunt:routes[l.route].shunting || plan.signals[routes[l.route].signal].shunting ? " shunt" : "", red:(state.sensors[plan.sections[p.section].sensor] || [])[0] === true}]) : []) : [];
-  const key = JSON.stringify(held.map(p => [p.section, p.phase, p.red, p.lines[0]]));
+    l.released[i] ? [] : [{...p, phase:l.phase, shunt:routes[l.route].shunting || plan.signals[routes[l.route].signal].shunting ? " shunt" : "", red:(state.sensors[plan.sections[p.section].sensor] || [])[0] === true, unsure:(state.sensors[plan.sections[p.section].sensor] || [])[1] === true}]) : []) : [];
+  const key = JSON.stringify(held.map(p => [p.section, p.phase, p.red, p.unsure, p.lines[0]]));
   if (key !== routeKey) {
     routeKey = key;
-    routeLayer.replaceChildren(...held.filter(p => !p.red).map(p => svg("path", {d:linesPath(p.lines), class:p.phase + p.shunt})));
+    const free = held.filter(p => !p.red), red = held.filter(p => p.red && !p.unsure);
+    ridden = new Set(red.flatMap(crossed));
+    routeLayer.replaceChildren(...[...free, ...red].map(p => svg("path", {d:linesPath(p.lines), class:p.red ? "occupied" : p.phase + p.shunt})));
   }
   refreshArrows(held);
   const locked = {};
@@ -456,6 +479,7 @@ function renderAll() {
 async function loadPlan() {
   const o = await (await fetch("/plan")).json();
   plan = o.plan; version = o.version; routes = o.routes; refusedRoutes = o.refused; routeKeys = o.keys; mistakes = o.mistakes; arrivals = o.arrivals; sides = o.sides;
+  findPieces();
   startable = new Set(plan.sections.map((_, i) => i).filter(i => routes.some(r => sameSection(r.start, i))));
   if (start >= plan.signals.length || startTrack !== null && !startable.has(startTrack)) start = startTrack = asked = null;
   renderAll();
@@ -644,7 +668,7 @@ function refresh() {
   });
   sectionViews.forEach(({u, g, t}, i) => {
     const [o] = state.sensors[u.sensor] || [null];
-    const c = "block" + sectionStates[i] + (heldSections.has(i) ? " reserved" : "") + (editor && editor.isSelected(g) ? " selected" : "") + (editor || timetable ? "" : isTarget(i) ? " target" : startTrack !== null && sameSection(startTrack, i) || !isChosen() && startable.has(i) ? " leads" : "") + (timetable ? timetable.sectionClass(i) : "");
+    const c = "block" + (ridden.has(pieceOf[i]) ? " free" : sectionStates[i]) + (ridden.has(pieceOf[i]) || heldSections.has(i) ? " reserved" : "") + (editor && editor.isSelected(g) ? " selected" : "") + (editor || timetable ? "" : isTarget(i) ? " target" : startTrack !== null && sameSection(startTrack, i) || !isChosen() && startable.has(i) ? " leads" : "") + (timetable ? timetable.sectionClass(i) : "");
     if (g.getAttribute("class") !== c) g.setAttribute("class", c);
     text(t, `${sectionTitle(u)}: ${o === null ? say("unknown state", "neznámý stav", "unbekannter Zustand") : o ? say("occupied", "obsazeno", "besetzt") : say("free", "volno", "frei")}${marked("section", i)}`);
   });
@@ -655,7 +679,7 @@ function refresh() {
   for (const v of switchViews) {
     // until the command station says something, the position from the last time is shown
     const a = v.v.address, known = alive ? state.switches[a] : undefined, p = alive ? known ?? state.lastSwitches[a] : undefined;
-    const [o, k] = alive && !hidden && v.where && state.sensors[v.where.sensor] || [], failed = alive && (state.contacts[a] || [])[1] === true;
+    const [o, k] = alive && !hidden && v.where && (locked[a] || !ridden.has(pieceOf[plan.sections.indexOf(v.where)])) && state.sensors[v.where.sensor] || [], failed = alive && (state.contacts[a] || [])[1] === true;
     setClass(v.g, "switch" + (failed ? " failed" : k ? " flicker" : o ? " occupied" : "") + (locked[a] || "") + (editor && editor.isSelected(v.g) ? " selected" : ""));
     const [active, idle] = v.shapes[p === undefined ? "unknown" : p ? "straight" : "branch"];
     if (v.active.getAttribute("d") !== active) { if (v.active.hasAttribute("d")) showMove(v.active); v.active.setAttribute("d", active); v.idle.setAttribute("d", idle); }

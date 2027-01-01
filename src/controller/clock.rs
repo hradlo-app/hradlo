@@ -234,6 +234,20 @@ impl Controller {
         }
     }
 
+    /// Minutes of its planned departure by the clock and of the real one, when it has left already.
+    pub(super) fn departure(&self, address: u16) -> Option<(u32, Option<u32>)> {
+        let run = self.auto.runs.get(&address)?;
+        let due = run.due?;
+        match self.standing_at(run) {
+            Some(n) => Self::by_clock(&run.train, n).then(|| (minute(due), None)),
+            None if Self::by_clock(&run.train, run.origin()) => {
+                let real = due + f64::from(run.delay) * 60.0;
+                Some((minute(due), Some(minute(real))))
+            }
+            None => None,
+        }
+    }
+
     /// The departure for which a standing train waits, if it is still to come.
     pub(super) fn waits_until(&self, run: &Run) -> Option<String> {
         let due = run
@@ -557,6 +571,42 @@ mod tests {
             }
             self.r.clock.time
         }
+    }
+
+    /// The train beside the arrow of a line with a consent, with its departures.
+    #[test]
+    fn departure_at_the_arrow() {
+        let mut z = train_11(390);
+        z.command("train 11 0").unwrap();
+        let mut plan = z.r.plan().clone();
+        plan.arrows = vec![crate::plan::Arrow {
+            x: 700.0,
+            y: 454.0,
+            consent: true,
+            ..Default::default()
+        }];
+        z.r.set_plan(plan);
+        z.command("train 11 1").unwrap();
+        let mut seen: Vec<serde_json::Value> = Vec::new();
+        for _ in 0..4000 {
+            z.run(z.dt * 4.0);
+            let now = z.state()["arrows"]["0"][3].clone();
+            if seen.last() != Some(&now) {
+                seen.push(now);
+            }
+        }
+        let trains: Vec<_> = seen.iter().filter(|t| !t.is_null()).collect();
+        assert!(seen[0].is_null() && !trains.is_empty(), "{seen:?}");
+        for t in trains {
+            let (planned, real) = (t[1].as_u64(), t[2].as_u64());
+            // without times while its end leaves the line and the train already stands at the next stop
+            let hourly = planned.is_none_or(|m| m % 60 == 5);
+            assert!(
+                t[0] == 11 && hourly && (real.is_none() || real >= planned),
+                "{seen:?}"
+            );
+        }
+        assert!(seen.iter().any(|t| t[2].is_u64()), "{seen:?}");
     }
 
     #[test]

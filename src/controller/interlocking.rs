@@ -64,7 +64,7 @@ pub(super) struct Lock {
     /// Why the route is broken.
     why: String,
     index: usize,
-    route: Arc<Route>,
+    pub(super) route: Arc<Route>,
     /// Sections beyond the end of the route that the train could reach, see `Move::beyond`.
     /// The route lasts until the train stands and they are given back.
     pub(super) beyond: BTreeSet<usize>,
@@ -845,7 +845,9 @@ impl Controller {
     /// Signals follow the signals behind them. Only those that allow driving now:
     /// one put to stop by hand or by another throttle stays there.
     fn update_aspects(&mut self, now: Instant) {
-        let ready = self.locks.iter().filter(|l| l.phase == Phase::Ready);
+        // one with a call-on aspect in front of an occupied track keeps it
+        let clear = |l: &&Lock| l.phase == Phase::Ready && l.clear_signal;
+        let ready = self.locks.iter().filter(clear);
         let routes: Vec<Arc<Route>> = ready.map(|l| l.route.clone()).collect();
         for route in routes {
             let i = route.signal;
@@ -1212,10 +1214,12 @@ impl Controller {
             ));
         }
         let route = l.route.clone();
+        let asked = self.asked_aspects.get(&route.signal);
+        let permits = l.clear_signal || asked.is_some_and(|a| *a != Aspect::Stop);
         match l.phase {
             Phase::Releasing(_) => return Ok(()),
             Phase::Ready
-                if l.clear_signal
+                if permits
                     && self
                         .sensor(route.start)
                         .is_none_or(|s| self.not_free(now, s).is_some()) =>
@@ -1448,6 +1452,25 @@ impl Controller {
                 )),
             };
         }
+        let waits = |l: &&&Lock| l.phase == Phase::Ready && l.target_occupied && l.train.is_none();
+        if let (Some(l), Some(Aspect::CallOn)) = (own.iter().find(waits), wanted) {
+            if n.stop.is_some() && n.command(self.plan.signal_system, Aspect::CallOn).is_none() {
+                return Err(tr!(
+                    "signal {name} has no command for the call-on aspect",
+                    "návěstidlo {name} nemá povel pro přivolávací návěst",
+                    "Signal {name} hat keinen Befehl für das Ersatzsignal"
+                ));
+            }
+            return match force {
+                true => Ok(Aspect::CallOn),
+                false => Err(tr!(
+                    "CONFIRM: {} is occupied. The call-on aspect lets the train go there on sight, nobody stops it in front of the other one",
+                    "CONFIRM: {} je obsazený. Přivolávací návěst pustí vlak podle rozhledu, před stojícími vozidly ho nikdo nezastaví",
+                    "CONFIRM: {} ist besetzt. Das Ersatzsignal lässt den Zug auf Sicht dorthin fahren, vor den stehenden Fahrzeugen hält ihn niemand an",
+                    self.section_name(l.route.target)
+                )),
+            };
+        }
         let ready = own
             .iter()
             .find(|l| l.phase == Phase::Ready && l.clear_signal);
@@ -1526,10 +1549,11 @@ impl Controller {
             };
             let released = json_list(l.parts.iter().map(|p| p.released.to_string()));
             format!(
-                "{{\"id\":{},\"route\":{},\"train\":{},\"phase\":\"{phase}\",\"released\":[{released}]}}",
+                "{{\"id\":{},\"route\":{},\"train\":{},\"phase\":\"{phase}\",\"toOccupied\":{},\"released\":[{released}]}}",
                 l.id,
                 l.index,
-                l.train.map_or("null".into(), |a| a.to_string())
+                l.train.map_or("null".into(), |a| a.to_string()),
+                l.target_occupied
             )
         }))
     }
