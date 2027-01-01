@@ -43,6 +43,7 @@ mod traffic;
 mod turntables;
 mod upkeep;
 mod wagons;
+mod waiting;
 mod whereabouts;
 
 /// Without a live page in a browser trains are stopped after this time.
@@ -96,7 +97,7 @@ struct Queued {
 pub fn may_start(command: &str) -> bool {
     match command.split_whitespace().collect::<Vec<_>>()[..] {
         ["speed" | "train" | "power" | "accept-from", .., value] => value != "0",
-        ["resume" | "consent" | "dispatch" | "route" | "shunt" | "mark", ..] => true,
+        ["resume" | "consent" | "dispatch" | "route" | "shunt" | "mark" | "queue", ..] => true,
         _ => false,
     }
 }
@@ -194,6 +195,7 @@ pub struct Controller {
     measuring: measuring::Measuring,
     rules: rules::Rules,
     wagons: wagons::Wagons,
+    waiting: waiting::Waiting,
     /// Only for names on the plan.
     whereabouts: whereabouts::Whereabouts,
     /// One for every turntable of the plan.
@@ -298,6 +300,7 @@ impl Controller {
             measuring: measuring::Measuring::default(),
             rules: rules::Rules::default(),
             wagons: wagons::Wagons::default(),
+            waiting: waiting::Waiting::default(),
             whereabouts: whereabouts::Whereabouts::default(),
             bridges: vec![],
             ask_bridges: true,
@@ -350,6 +353,7 @@ impl Controller {
         if redraw {
             self.forget_aspects();
             self.held_blocks.clear();
+            self.empty_queue();
             self.locks.clear();
             self.rolling.clear();
             self.forget_bridges();
@@ -474,6 +478,7 @@ impl Controller {
         self.queue.retain(|p| !matches!(p.data[0], 0x82 | 0x83));
         if !on {
             self.stop_own(now);
+            self.empty_queue();
         }
         self.queue.push_front(Queued {
             not_before: now,
@@ -568,6 +573,7 @@ impl Controller {
                 self.told_minute = None;
                 self.forget_bridges();
                 self.forget_rules();
+                self.empty_queue();
                 self.remember(now, true);
                 self.connection_lost();
                 self.trains_lost(now);
@@ -649,8 +655,12 @@ impl Controller {
                 self.output_heard(now, (address, straight));
                 self.bridge_heard(now, (address, straight));
             }
-            Message::Power(false) => self.stops_after_waking(now, encode::power(false)),
+            Message::Power(false) => {
+                self.empty_queue();
+                self.stops_after_waking(now, encode::power(false));
+            }
             Message::EmergencyStop => {
+                self.empty_queue();
                 self.stops_after_waking(now, encode::emergency_stop());
                 self.leave_power();
                 self.throttles.values_mut().for_each(|l| l.speed = 0);
@@ -829,6 +839,7 @@ impl Controller {
         self.count_running(now);
         self.count_usage(now);
         if now.saturating_duration_since(self.panel) > PANEL_TIMEOUT && self.state.connected {
+            self.empty_queue();
             self.pause(
                 now,
                 pick(
@@ -864,6 +875,7 @@ impl Controller {
         self.rolling_step(now);
         self.drive_all(now);
         self.stations_step(now);
+        self.queue_step(now);
         self.measure_step(now);
         self.lights_by_clock(now);
         self.tell_time(now);
@@ -1045,6 +1057,7 @@ impl Controller {
                 // it would let the trains go again
                 self.queue.retain(|p| p.data[0] != 0x83);
                 self.stop_rules();
+                self.empty_queue();
                 self.leave_power();
                 self.cancel_programming(
                     now,
@@ -1123,6 +1136,11 @@ impl Controller {
                     !force.is_empty(),
                 )?;
             }
+            ("queue", [signal, section, shunting @ (0 | 1), force @ ..]) if force.len() < 2 => {
+                let to = ((*signal).into(), (*section).into());
+                self.queue_route(to.0, to.1, *shunting == 1, !force.is_empty())?;
+            }
+            ("unqueue", [id]) => self.leave_queue(*id),
             ("cancel", [id, force @ ..]) if force.len() < 2 => {
                 self.cancel_route(now, *id, !force.is_empty())?;
             }
@@ -1498,7 +1516,7 @@ impl Controller {
             "{{\"language\":\"{}\",\"control\":\"{}\",\"version\":{},\"connected\":{},\"error\":{},\"address\":{},\"station\":{},\"system\":{},\"sensorNumbers\":{},\"bridged\":{},\"simulator\":{},\
              \"power\":{},\"unresponsive\":{},\"received\":{},\"invalid\":{},\"disconnects\":{},\"stops\":{},\
              \"sensors\":{{{blocks}}},\"switches\":{{{switches}}},\"lastSwitches\":{{{last_switches}}},\"contacts\":{{{contacts}}},\"aspects\":{{{aspects}}},\"distant\":{{{distant}}},\"blocks\":{{{blocks_shown}}},\"lines\":[{lines_shown}],\"stations\":[{}],\"routes\":[{}],\"throttles\":[{throttles}],\"foreign\":[{}],\
-             \"automation\":{},\"upkeep\":{},\"positions\":{},\"detectors\":{},\"clock\":{},\"programming\":{},\"rules\":[{}],\"turntables\":[{}],\"whereabouts\":[{}],\"wagons\":{{{}}},\"marks\":[{}],\"notices\":[{notices}]}}",
+             \"automation\":{},\"upkeep\":{},\"positions\":{},\"detectors\":{},\"clock\":{},\"programming\":{},\"rules\":[{}],\"turntables\":[{}],\"whereabouts\":[{}],\"wagons\":{{{}}},\"marks\":[{}],\"queue\":[{}],\"notices\":[{notices}]}}",
             crate::lang::get().id(),
             self.control_json(),
             self.version,
@@ -1530,6 +1548,7 @@ impl Controller {
             self.whereabouts_json(),
             self.wagons_json(),
             self.marks_json(),
+            self.queue_json(),
         )
     }
 }
@@ -2564,7 +2583,7 @@ mod tests {
             n.position(|n| n.name == name).unwrap()
         }
 
-        fn section(&self, sensor: u16) -> usize {
+        pub fn section(&self, sensor: u16) -> usize {
             let mut u = self.r.plan.sections.iter();
             u.position(|u| u.sensor == Some(sensor)).unwrap()
         }

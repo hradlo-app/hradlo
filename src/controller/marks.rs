@@ -93,6 +93,9 @@ impl Controller {
 
     /// What a person who sets the route should know.
     pub(super) fn notes_on(&self, r: &Route) -> Vec<String> {
+        if self.waiting.setting {
+            return vec![];
+        }
         let tracks = r.parts.iter().filter_map(|p| {
             let m = self.track_mark(p.section).filter(|m| !m.closed)?;
             Some(format!("{}: {}", self.section_name(p.section), m.why()))

@@ -19,7 +19,7 @@ async function command(p, quiet) {
     const t = await o.text();
     if (!quiet) {
       const kind = /^(?:(OCCUPIED|CONFIRM): )?/.exec(t);
-      ask(kind[1], capital(t.slice(kind[0].length)), kind[1] ? p + " 1" : null);
+      ask(kind[1], capital(t.slice(kind[0].length)), kind[1] ? p + " 1" : null, p);
     }
   } catch { if (!quiet) ask(null, say("The program does not respond, the command did not get through.", "Program neodpovídá, povel neprošel.", "Das Programm antwortet nicht, der Befehl kam nicht an.")); }
   return false;
@@ -46,8 +46,8 @@ function toast(text) {
 }
 /// A refused command in the middle of the plan, with `retry` a question. The plan is dimmed and
 /// slightly blurred under it but keeps its colors, to be seen where the trains are. "Stop" is not covered.
-function ask(kind, text, retry) {
-  const a = askBox, [yes, no] = a.querySelectorAll("button");
+function ask(kind, text, retry, p = retry) {
+  const a = askBox, [yes, wait, no] = a.querySelectorAll("button"), route = /^(route|shunt) (\d+) (\d+)/.exec(p || "");
   a.classList.toggle("question", !!retry);
   a.querySelector("b").textContent = kind === "OCCUPIED" && retry.startsWith("turntable ") ? say("A train may stand on the edge of the bridge", "Na okraji mostu může stát vlak", "Am Rand der Brücke kann ein Zug stehen")
     : kind === "OCCUPIED" ? say("The switch is in an occupied section", "Výhybka je v obsazeném úseku", "Die Weiche liegt in einem besetzten Abschnitt")
@@ -55,14 +55,18 @@ function ask(kind, text, retry) {
   a.querySelector("span").textContent = text;
   yes.hidden = !retry;
   yes.textContent = kind === "OCCUPIED" ? say("Move it anyway", "Přesto přestavit", "Trotzdem stellen") : say("Do it anyway", "Provést přesto", "Trotzdem ausführen");
-  yes.onclick = async () => { closeAsk(); if (await command(retry) && /^(route|shunt) /.test(retry)) selectStart(null); };
+  yes.onclick = async () => { closeAsk(); if (await command(retry) && /^(route|shunt|queue) /.test(retry)) selectStart(null); };
+  // it is set by itself as soon as it can be
+  wait.hidden = !route;
+  wait.textContent = say("Wait for it", "Zařadit do fronty", "Warten lassen");
+  wait.onclick = async () => { closeAsk(); if (await command(`queue ${route[2]} ${route[3]} ${route[1] === "shunt" ? 1 : 0}`)) selectStart(null); };
   no.textContent = retry ? say("Cancel", "Zrušit", "Abbrechen") : say("Close", "Zavřít", "Schließen");
   no.onclick = closeAsk;
   a.hidden = false;
   $("#plan").classList.add("asking");
   placeAsk();
   clearTimeout(askTimer);
-  askTimer = setTimeout(closeAsk, retry ? 15000 : 7000);
+  askTimer = setTimeout(closeAsk, retry || route ? 15000 : 7000);
 }
 function closeAsk() { askBox.hidden = true; $("#plan").classList.remove("asking"); }
 /// Over the plan, or in the middle of the window when a dialog covers it or it is not all in sight
@@ -408,6 +412,19 @@ function showRouteBar() {
   // a signal has a narrow card with its picture beside the texts, so that it hides less of the plan
   bar.replaceChildren(...(n ? [...(aspect ? [html("span", {className:"aspect"}, signalPicture(n, aspect, true))] : []), html("div", {className:"beside"}, ...parts)] : parts));
 }
+/// Routes that wait until they can be set, in their order
+let queueKey = null;
+function showQueue(alive) {
+  const box = $("#waiting"), all = alive && !editor && !timetable ? state.queue : [], key = JSON.stringify([version, all]);
+  if (key === queueKey) return;
+  queueKey = key;
+  box.hidden = !all.length;
+  box.replaceChildren(html("b", {textContent:say("Waiting train routes:", "Čekající jízdní cesty:", "Wartende Fahrstraßen:")}), ...all.map(w => {
+    const n = plan.signals[w.signal], r = routes.find(r => r.signal === w.signal), from = !n.implied ? n.name : r ? sectionTitle(plan.sections[r.start]) : "", to = plan.sections[w.section];
+    return html("span", {}, `${from} → ${to.name || sectionTitle(to)}${w.shunting ? say(", shunting", ", posun", ", Rangieren") : ""}`, html("small", {textContent:w.why}),
+      iconButton("close", say("Do not wait for it", "Už nečekat", "Nicht mehr warten"), () => command(`unqueue ${w.id}`)));
+  }));
+}
 /// A timetable holds for every ride, so what stands or rides on the layout now would only be
 /// confused with its way. A journey starts at once and needs to show it.
 const hidesTraffic = () => timetable instanceof Timetable;
@@ -619,6 +636,7 @@ function refresh() {
   if (state.version !== version && !editor && !timetable && !loading) { loading = true; loadPlan().finally(() => loading = false); return; }
   const locked = showRoutes(alive);
   showRouteBar();
+  showQueue(alive);
   const hidden = hidesTraffic(), marked = (kind, number) => { const m = alive && markOf(kind, number); return m ? `, ${markWords(m)}` : ""; };
   sectionStates = sectionViews.map(({u}) => {
     const [o, k] = state.sensors[u.sensor] || [null, false];

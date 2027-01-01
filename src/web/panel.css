@@ -90,6 +90,8 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 /* it flies to a panel: a click could hit another switch than the one meant */
 #plan.flying svg{pointer-events:none}
 #plan.asking svg{opacity:.35}
+/* routes that wait until they can be set, a row above the plan so that it hides nothing of it */
+#waiting:not([hidden]){display:flex;flex-wrap:wrap;gap:2px 20px;align-items:center;font-weight:400}#waiting span{display:inline-flex;gap:6px;align-items:center}#waiting small{color:var(--muted)}#waiting .only{margin:-4px 0}
 #ask{grid-area:1/1;place-self:center;z-index:3;display:grid;justify-items:center;gap:10px;box-sizing:border-box;width:max-content;max-width:min(480px,92%);padding:20px 28px;text-align:center;background:var(--card);color:var(--text);border:2px solid var(--error);border-radius:var(--round-box);box-shadow:0 4px 14px #0008}
 #ask.question{border-color:var(--caution)}
 #ask.floating{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%)}
