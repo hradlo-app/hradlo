@@ -37,6 +37,8 @@ auf „Statistik“. Das Fenster hat drei Registerkarten:
   Kontaktverluste.
 - **Weichen**: Wie oft jede Weiche umgestellt wurde.
 
+![Das Fenster Statistik](../../images/de/statistics.webp)
+
 Klicken Sie auf den Kopf einer Spalte, um die Tabelle zu sortieren. Viele Ausfälle auf einem
 Gleis zeigen, wo Sie die Gleise reinigen sollten.
 

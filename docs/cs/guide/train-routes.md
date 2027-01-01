@@ -51,6 +51,8 @@ právě nakreslené koleje. Plán uložíte, jen když není postavená žádná
 Když chcete schválit každou cestu, zaškrtněte „Používat jen schválené cesty“. Cesta, která přibude po
 změně plánu, pak čeká na vaše schválení. Upozorní na ni „Kontrola plánu“.
 
+![Tabulka jízdních cest. Vybraná cesta má dvě podmínky: výhybku a kolej](../../images/cs/routes.webp)
+
 ### Podmínky cesty
 
 Cesta může potřebovat víc než své koleje a výhybky. Podmínku přidáte takhle:

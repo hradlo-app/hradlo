@@ -33,6 +33,8 @@ Hradlo počítá, co se na kolejišti děje. Uvidíte to, když kliknete na tři
 - **Koleje**: Kolikrát přijel vlak, jak dlouho byla kolej obsazená a krátké výpadky kontaktu.
 - **Výhybky**: Kolikrát se každá výhybka přestavila.
 
+![Okno Statistiky](../../images/cs/statistics.webp)
+
 Tabulku seřadíte kliknutím na záhlaví sloupce. Mnoho výpadků na jedné koleji ukazuje, kde vyčistit
 koleje.
 

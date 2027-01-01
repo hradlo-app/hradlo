@@ -55,6 +55,8 @@ train is in automatic operation.
 If you want to approve each route, tick "Use only approved routes". A route that appears after a change
 of the plan then waits for your approval. "Check of the plan" tells you about it.
 
+![The table of train routes. The selected route has two conditions: a switch and a track](../images/en/routes.webp)
+
 ### Conditions of a route
 
 A route can need more than its own tracks and switches. To add a condition:

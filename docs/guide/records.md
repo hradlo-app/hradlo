@@ -36,6 +36,8 @@ Hradlo counts what happens on the layout. To see it, click the three dots ("More
   of contact.
 - **Switches**: How many times each switch moved.
 
+![The window Statistics](../images/en/statistics.webp)
+
 Click the head of a column to sort the table. Many losses on one track show where to clean the
 rails.
 

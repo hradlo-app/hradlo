@@ -54,6 +54,8 @@ Wollen Sie jede Fahrstraße freigeben, haken Sie „Nur freigegebene Fahrstraße
 Fahrstraße, die nach einer Änderung des Gleisplans dazukommt, wartet dann auf Ihre Freigabe. Die
 „Prüfung des Gleisplans“ weist darauf hin.
 
+![Die Tabelle der Fahrstraßen. Die gewählte Fahrstraße hat zwei Bedingungen: eine Weiche und ein Gleis](../../images/de/routes.webp)
+
 ### Bedingungen einer Fahrstraße
 
 Eine Fahrstraße kann mehr brauchen als ihre eigenen Gleise und Weichen. So fügen Sie eine Bedingung hinzu:

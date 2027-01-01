@@ -137,6 +137,20 @@ async function make(lang) {
     await open({sizes:'150-0-0-330', change:p => { for (const k of ['trains', 'locomotives']) p[k] = p[k].filter(x => [3, 5, 6].includes(x.address)); p.rules = []; }}); await run('openJourney(3)'); await wait(500);
     await run(`timetable.pick(plan.sections.findIndex(s => s.sensor === 2))`); await wait(2600); await away(); await shot('shunting', ['.workspace']); await close();
   }
+  if (wanted('routes')) {
+    // a route with two conditions, a switch and a track beside it
+    await open({sizes:'150-0-0-330'}); await run(`document.querySelector('#edit').click()`); await wait(500);
+    await run(`document.activeElement.blur(); editor.showTable(true)`); await wait(1200);
+    await run(`document.querySelectorAll('#routeTable li button.plain')[1].click()`); await wait(300);
+    await run(`{ const e = shownEntry(), other = editor.p.switches.findIndex(v => !e.key.switches.some(([a]) => a === v.address)); pickCondition('switches', other); }`);
+    await run(`pickCondition('sections', editor.p.sections.findIndex(u => u.sensor && !shownEntry().r.parts.some(p => sensorAt(p.section) === u.sensor) && !isEndOf(shownEntry(), u.sensor)))`);
+    await wait(600); await away(); await shot('routes', ['#tools', '.workspace']); await close();
+  }
+  if (wanted('statistics')) {
+    await open({change:p => { p.scale = 87; for (const u of p.sections) u.length ??= 90 + 15 * (p.sections.indexOf(u) % 7); }});
+    for (const a of [3, 4, 5, 8]) await row(a, 'toggle');
+    await wait(25000); await run(`openStatistics()`); await wait(1200); await run(`document.activeElement.blur()`); await away(); await shot('statistics', ['#dialog']); await close();
+  }
   if (wanted('editor', 'turntable')) {
     await open({sizes:'150-0-0-300'}); await run(`document.querySelector('#edit').click()`); await wait(700);
     await run(`editor.setTool('select')`); await click(270, 400); await away(); await wait(400); await shot('editor', ['#tools', '.workspace']);
