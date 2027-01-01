@@ -111,13 +111,21 @@ the legend, click "Legend" again.
 ![The look ESTW](../images/en/estw.webp)
 ![The look IECC](../images/en/iecc.webp)
 
-If a signal permits a ride, it is green in all looks. If it shows stop, it is gray in the JOP and white
-on the relay desk. In the other two looks, it is red. In the JOP, a signal is white when it permits
-shunting, and it flashes white when it shows the call-on aspect.
+If a signal permits a ride, it is green. If it shows stop, it is gray in the JOP and white on the relay
+desk. In the other two looks, it is red. In the JOP, a signal is white when it permits shunting, and it
+flashes white when it shows the call-on aspect.
+
+In the ESTW, a signal is white when it permits shunting. With the call-on aspect, it is red with a white
+edge. A track without a sensor is white. The numbers of trains are yellow.
+
+In the IECC, a signal is yellow when it shows caution. The post of a signal is white when a route starts
+there, also before the signal clears. If the signal permits shunting or shows the call-on aspect, it is
+red with a white edge.
 
 The colors of tracks, routes and signals in the JOP follow the Czech requirements ZTP 5/2000, edition IV.
 Some things are different. For example, the numbers of trains on a line are in the track, and a fault is
-orange. In a set route, only the way of the train is red.
+orange. In a set route, only the way of the train is red. The ESTW and the IECC follow the manuals of
+signal box simulators. The relay desk follows photos of real desks.
 
 On the relay desk, a signal is a button in the track. Its lamps and its name are next to the track,
 on the right of the driver. A signal has these lamps:

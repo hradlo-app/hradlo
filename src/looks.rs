@@ -168,6 +168,21 @@ mod tests {
         }
     }
 
+    /// What the manuals of the German and British screens say and the other colors do not tell.
+    #[test]
+    fn screens_by_their_manuals() {
+        let (_, own) = web::LOOKS.split_once("nosensor{--track:").unwrap();
+        let own = own.split('}').next().unwrap();
+        for other in ["--track", "--occupied", "--route", "--shunt", "--broken"] {
+            assert_ne!(own, color("estw", other), "{other}");
+        }
+        // the blue edges of a closed track are seen on the plan and beside an occupied one
+        let closed = color("iecc", "--closed");
+        assert!(contrast(closed, color("iecc", "--plan")) >= 3.0);
+        assert_ne!(closed, color("iecc", "--structure"));
+        assert_ne!(color("iecc", "--distant"), color("iecc", "--free"));
+    }
+
     #[test]
     fn known_looks() {
         assert_eq!((known("estw"), known("paper")), ("estw", "jop"));

@@ -107,13 +107,21 @@ kliknutím na „Legenda“ ji zavřete.
 ![Vzhled ESTW](../../images/cs/estw.webp)
 ![Vzhled IECC](../../images/cs/iecc.webp)
 
-Když návěstidlo povoluje jízdu, je ve všech vzhledech zelené. Když ukazuje stůj, je v JOP šedé a na
+Když návěstidlo povoluje jízdu, je zelené. Když ukazuje stůj, je v JOP šedé a na
 reléovém pultu bílé. V ostatních dvou vzhledech je červené. V JOP je návěstidlo bílé, když dovoluje
 posun. Při přivolávací návěsti bíle bliká.
 
+V ESTW je návěstidlo bílé, když dovoluje posun. Při přivolávací návěsti je červené s bílým okrajem.
+Kolej bez snímače je bílá. Čísla vlaků jsou žlutá.
+
+V IECC je návěstidlo žluté, když ukazuje výstrahu. Stožár návěstidla je bílý, když od něj vede
+postavená cesta, i dřív, než návěstidlo povolí jízdu. Když dovoluje posun nebo ukazuje přivolávací
+návěst, je červené s bílým okrajem.
+
 Barvy kolejí, cest a návěstidel v JOP odpovídají požadavkům ZTP 5/2000, vydání IV. Něco je jinak,
 například čísla vlaků na trati jsou přímo v koleji a porucha je oranžová. V postavené cestě je červená
-jen dráha vlaku.
+jen dráha vlaku. ESTW a IECC odpovídají příručkám simulátorů stavědel, reléový pult fotografiím
+skutečných pultů.
 
 Na reléovém pultu je návěstidlo tlačítko v koleji. Žárovky a název jsou vedle koleje, vpravo ve
 směru jízdy. Návěstidlo má tyto žárovky:

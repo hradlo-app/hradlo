@@ -115,13 +115,21 @@ Zeichen, die Ihr Gleisplan haben kann. Ein weiterer Klick auf „Legende“ schl
 ![Aussehen ESTW](../../images/de/estw.webp)
 ![Aussehen IECC](../../images/de/iecc.webp)
 
-Erlaubt ein Signal die Fahrt, ist es in jedem Aussehen grün. Zeigt es Halt, ist es im JOP grau und auf
+Erlaubt ein Signal die Fahrt, ist es grün. Zeigt es Halt, ist es im JOP grau und auf
 dem Relaisstellpult weiß. In den beiden anderen ist es rot. Im JOP ist ein Signal weiß, wenn es das
 Rangieren erlaubt. Beim Ersatzsignal blinkt es weiß.
 
+Im ESTW ist ein Signal weiß, wenn es das Rangieren erlaubt. Beim Ersatzsignal ist es rot mit weißem
+Rand. Ein Gleis ohne Melder ist weiß. Die Zugnummern sind gelb.
+
+Im IECC ist ein Signal gelb, wenn es Halt erwarten zeigt. Der Mast eines Signals ist weiß, wenn dort eine
+Fahrstraße beginnt, auch bevor das Signal die Fahrt erlaubt. Erlaubt das Signal das Rangieren oder zeigt
+es das Ersatzsignal, ist es rot mit weißem Rand.
+
 Die Farben der Gleise, Fahrstraßen und Signale im JOP folgen den tschechischen Anforderungen ZTP 5/2000,
 Ausgabe IV. Einiges ist anders, zum Beispiel stehen die Zugnummern auf der Strecke im Gleis und eine
-Störung ist orange. In einer eingestellten Fahrstraße ist nur der Weg des Zuges rot.
+Störung ist orange. In einer eingestellten Fahrstraße ist nur der Weg des Zuges rot. ESTW und IECC folgen den Handbüchern von Stellwerkssimulatoren, das
+Relaisstellpult folgt Fotos echter Pulte.
 
 Auf dem Relaisstellpult ist ein Signal eine Taste im Gleis. Lampen und Name stehen neben dem Gleis,
 in Fahrtrichtung rechts. Ein Signal hat diese Lampen:

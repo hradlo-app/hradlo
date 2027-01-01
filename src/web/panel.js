@@ -211,7 +211,6 @@ function switchShapes(p, m) {
     unknown:[via(r) + via(b), ""],
     mask:[h, r, b].map(k => piece(k, 0, .95)).join("")};
 }
-const TILE = 40;
 /// Short lines across the tracks where two sections meet, except at switches
 function joints(p) {
   const ends = p.sections.flatMap((u, i) => u.lines.flatMap(c => [[i, c[0], c[1]], [i, c[c.length - 1], c[c.length - 2]]]));
@@ -224,12 +223,6 @@ function joints(p) {
 }
 function draw(p, view) {
   const s = svg("svg", {role:"group", "aria-label":say("Layout plan", "Plán kolejiště", "Gleisplan")});
-  // the desk made of tiles; the longest tracks run through the middle of theirs
-  const middle = {};
-  for (const [a, b] of p.sections.flatMap(u => u.lines).flatMap(c => c.slice(1).map((b, i) => [c[i], b]))) if (a[1] === b[1]) { const m = a[1] % TILE; middle[m] = (middle[m] || 0) + Math.abs(b[0] - a[0]); }
-  const row = +(Object.entries(middle).sort((a, b) => b[1] - a[1])[0] || [0])[0];
-  svg("path", {d:`M0 0H${TILE}V${TILE}`}, svg("pattern", {id:"tile", width:TILE, height:TILE, y:row - TILE / 2, patternUnits:"userSpaceOnUse"}, s));
-  svg("rect", {x:-20000, y:-20000, width:40000, height:40000, class:"tiles", "pointer-events":"none"}, s);
   // under the tracks, whose state must always be seen
   (p.structures || []).forEach((t, i) => {
     const g = svg("g", {class:t.road ? "structure road" : "structure", "data-list":"structures", "data-i":i}, s), d = linesPath(t.lines);
@@ -452,9 +445,11 @@ const crossed = p => plan.sections.flatMap((u, i) => sameSection(i, p.section) &
 /// Draws locked routes over the tracks. Of an occupied section in a route only the way of the train
 /// is red, `ridden` are such pieces; outside of routes nobody knows where in the section the train is.
 let ridden = new Set();
+/// Signals from which a route is set and its train has not passed them yet
+let routesFrom = new Set();
 function showRoutes(live) {
   const held = live && !editor && !hidesTraffic() ? state.routes.flatMap(l => routes[l.route] ? routes[l.route].parts.flatMap((p, i) =>
-    l.released[i] ? [] : [{...p, phase:l.phase, shunt:routes[l.route].shunting || plan.signals[routes[l.route].signal].shunting ? " shunt" : "", red:(state.sensors[plan.sections[p.section].sensor] || [])[0] === true, unsure:(state.sensors[plan.sections[p.section].sensor] || [])[1] === true}]) : []) : [];
+    l.released[i] ? [] : [{...p, phase:l.phase, from:i ? null : routes[l.route].signal, shunt:routes[l.route].shunting || plan.signals[routes[l.route].signal].shunting ? " shunt" : "", red:(state.sensors[plan.sections[p.section].sensor] || [])[0] === true, unsure:(state.sensors[plan.sections[p.section].sensor] || [])[1] === true}]) : []) : [];
   const key = JSON.stringify(held.map(p => [p.section, p.phase, p.red, p.unsure, p.lines[0]]));
   if (key !== routeKey) {
     routeKey = key;
@@ -463,6 +458,7 @@ function showRoutes(live) {
     routeLayer.replaceChildren(...[...free, ...red].map(p => svg("path", {d:linesPath(p.lines), class:p.red ? "occupied" : p.phase + p.shunt})));
   }
   refreshArrows(held);
+  routesFrom = new Set(held.filter(p => p.phase === "ready").map(p => p.from));
   const locked = {};
   heldSections = new Map(held.map(p => [p.section, (p.phase === "broken" ? " held broken" : " held") + p.shunt]));
   for (const p of held) for (const [address] of p.switches) locked[address] = (p.phase === "broken" ? " locked broken" : " locked") + p.shunt;
@@ -682,7 +678,7 @@ function refresh() {
     // until the command station says something, the position from the last time is shown
     const a = v.v.address, known = alive ? state.switches[a] : undefined, p = alive ? known ?? state.lastSwitches[a] : undefined;
     const [o, k] = alive && !hidden && v.where && (locked[a] || !ridden.has(pieceOf[plan.sections.indexOf(v.where)])) && state.sensors[v.where.sensor] || [], failed = alive && (state.contacts[a] || [])[1] === true;
-    setClass(v.g, "switch" + (failed ? " failed" : k ? " flicker" : o ? " occupied" : "") + (locked[a] || "") + (editor && editor.isSelected(v.g) ? " selected" : ""));
+    setClass(v.g, "switch" + (v.where && v.where.sensor === null ? " nosensor" : "") + (failed ? " failed" : k ? " flicker" : o ? " occupied" : "") + (locked[a] || "") + (editor && editor.isSelected(v.g) ? " selected" : ""));
     const [active, idle] = v.shapes[p === undefined ? "unknown" : p ? "straight" : "branch"];
     if (v.active.getAttribute("d") !== active) { if (v.active.hasAttribute("d")) showMove(v.active); v.active.setAttribute("d", active); v.idle.setAttribute("d", idle); }
     const name = `${switchName(v.v)} (${say("address", "adresa", "Adresse")} ${a}): ${p === undefined ? say("unknown position", "neznámá poloha", "unbekannte Stellung") : p ? say("straight", "přímo", "gerade") : say("diverging", "odbočkou", "abzweigend")}${p !== undefined && known === undefined ? say(", the last known before closing", ", naposledy před vypnutím", ", zuletzt vor dem Beenden") : ""}${failed ? say(", it has not moved", ", nepřestavila se", ", sie hat sich nicht gestellt") : ""}${marked("switch", a)}`;
@@ -690,7 +686,7 @@ function refresh() {
   }
   for (const v of signalViews) {
     const j = alive ? state.aspects[v.i] : undefined;
-    setClass(v.g, signalClass(v.n, j) + (!alive ? " unknown" : "") + (!editor && start === v.i ? " start" : "") + (editor && editor.isSelected(v.g) ? " selected" : ""));
+    setClass(v.g, signalClass(v.n, j) + (routesFrom.has(v.i) ? " from" : "") + (!alive ? " unknown" : "") + (!editor && start === v.i ? " start" : "") + (editor && editor.isSelected(v.g) ? " selected" : ""));
     const name = `${say("Signal", "Návěstidlo", "Signal")} ${v.n.name}: ${inside(aspectName(v.n, j))}${v.n.stop ? "" : say(" (no address)", " (nemá adresu)", " (keine Adresse)")}`;
     text(v.t, name); v.g.setAttribute("aria-label", name);
     const lit = deskLamps(v.n, j);

@@ -14,16 +14,14 @@
 [data-look=jop] :is(#plan,.sample) .signal.call-on .mark{animation:blinking 1.111s steps(2,jump-none) infinite}
 [data-look=jop] :is(#plan,.sample) .band{display:inline}[data-look=jop] #plan .marks{display:none}
 
-/* Desk of a relay interlocking made of tiles: lamps in black tracks, white for a route, red
-   for an occupied track, none for a free one. Numbers and trains are in dark windows. */
+/* Desk of a relay interlocking (AŽD 71 by photos of real ones): a gray plate, lamps in black tracks, white
+   for a route, red for an occupied track, none for a free one. Numbers and trains are in dark windows. */
 [data-look=desk] :is(#plan,.sample){
-  --plan:#b9c2b0;--bed:#1d211c;--label:#20261e;--edge:#6f7a69;
+  --plan:#bcbfba;--bed:#1d211c;--label:#20261e;--edge:#6f7a69;
   --track:#aeb6a6;--unknown:#6f776b;--occupied:#ff4a30;--free:#35e04c;--route:#fff;--shunt:#fff;--signal:#dfe4d8;
   --structure:#5a6654;--arrow:#20261e;--select:#5cc8e6;--pointed:#ffe27a;--broken:#ffa020;--glow:#00607a66;
 }
-[data-look=desk] :is(#plan,.sample) :is(.tiles,.bed){display:inline}
-[data-look=desk] #plan .tiles{fill:url(#tile)}
-[data-look=desk] #plan #tile path{fill:none;stroke:#8f9a87;stroke-width:1.5}
+[data-look=desk] :is(#plan,.sample) .bed{display:inline}
 [data-look=desk] :is(#plan,.sample) .bed{stroke-width:10}
 [data-look=desk] :is(#plan,.sample) :is(.block path:not(.hit),.routes path){stroke-width:4;stroke-dasharray:13 7}
 [data-look=desk] :is(#plan,.sample) .block:not(.occupied,.flicker,.picked) path:not(.hit){stroke:#4b5347}
@@ -58,21 +56,40 @@
 :is([data-look=estw],[data-look=iecc]) :is(#plan,.sample) .signal:not(.shunting) .flag{display:none}
 [data-look=estw] :is(#plan,.sample) .estw,[data-look=iecc] :is(#plan,.sample) .iecc{display:inline}
 :is([data-look=estw],[data-look=iecc]) :is(#plan,.sample) .stem{fill:none;stroke:var(--track);stroke-width:2}
-:is([data-look=estw],[data-look=iecc]) :is(#plan,.sample) .signal.proceed .stem{stroke:var(--route)}
+/* the call-on aspect lights beside the main one, which stays at stop */
+:is([data-look=estw],[data-look=iecc]) :is(#plan,.sample) .signal.call-on:not(.start) .mark{fill:var(--signal);stroke:#fff;stroke-width:2}
 :is([data-look=estw],[data-look=iecc]) :is(#plan,.sample) text{font-family:Arial,Helvetica,sans-serif}
 
-/* German electronic interlocking: free tracks yellow, a train route green, a shunting one blue;
-   yellow can not mark a track without a sensor here */
+/* German electronic interlocking, by the manuals of estw-simulator.de and estwsim.de: free tracks yellow, a train
+   route green, a shunting one blue, a track that the interlocking does not watch white. So yellow can not
+   mark a track without a sensor in the editor. Numbers of trains are yellow, those of tracks white. */
 [data-look=estw] :is(#plan,.sample){
   --label:#d8d8d8;--track:#f2dc00;--unknown:#777;--occupied:#ff2a1a;--free:#2fe04a;--route:#2fe04a;--shunt:#4f9dff;--signal:#ff2a1a;--distant:#ffd21a;
   --structure:#9a9a9a;--arrow:#2fe04a;--select:#6fe0f5;--pointed:#fff;--broken:#ff6bdc;--missing:#fff;--glow:#6fe0f566;
 }
 [data-look=estw] :is(#plan,.sample) :is(.block path:not(.hit),.routes path,.switch path:not(.mask)){stroke-width:5}
 
-/* British signalling screens: free tracks gray, a route white, gaps between the sections */
+[data-look=estw] :is(#plan,.sample) :is(.block,.switch).nosensor{--track:#fff}
+[data-look=estw] body:not(.editing) :is(#plan,.sample) .track{--state:var(--label)!important}
+[data-look=estw] :is(#plan,.sample) .train:not(.faulty,.flicker){--state:var(--track)!important}
+[data-look=estw] :is(#plan,.sample) .signal.proceed:not(.shunts,.call-on) .stem{stroke:var(--route)}
+[data-look=estw] :is(#plan,.sample) .signal.shunts:not(.start) .mark{stroke:#fff}
+[data-look=estw] :is(#plan,.sample) .signal.shunts:not(.start,.shunting) .mark{fill:#fff}
+/* consent of the line: yellow, green under a route, red with a train */
+[data-look=estw] :is(#plan,.sample) .arrow.open:not(.selected) path{fill:var(--track)}
+[data-look=estw] :is(#plan,.sample) .arrow.busy:not(.selected) path{fill:var(--occupied)}
+
+/* British signalling screens, by the manual of SimSig: free tracks gray, a route white, gaps between the sections, a closed
+   track has blue edges, so platforms are gray. The stem of a signal is white when a route is set from it, also before it clears. */
 [data-look=iecc] :is(#plan,.sample){
-  --label:#d8d8d8;--track:#8c8c8c;--unknown:#555;--occupied:#ff2a1a;--free:#2fe04a;--route:#fff;--shunt:#fff;--signal:#ff2a1a;--distant:#ffd21a;
+  --label:#d8d8d8;--track:#8c8c8c;--unknown:#555;--closed:#2f66e0;--structure:#666;--occupied:#ff2a1a;--free:#2fe04a;--route:#fff;--shunt:#fff;--signal:#ff2a1a;--distant:#ffd21a;
   --arrow:#fff;--select:#5fd8f0;--pointed:#ffe27a;--broken:#ff9d1e;--glow:#5fd8f066;
 }
 [data-look=iecc] :is(#plan,.sample) :is(.block path:not(.hit),.routes path,.switch path:not(.mask)){stroke-width:4.5}
 [data-look=iecc] :is(#plan,.sample) .joints{display:inline;fill:none;stroke:var(--plan);stroke-width:3}
+[data-look=iecc] :is(#plan,.sample) .band.closed{display:inline;stroke-width:13}[data-look=iecc] #plan .closure{display:none}
+[data-look=iecc] :is(#plan,.sample) .signal.from .stem{stroke:var(--route)}
+[data-look=iecc] :is(#plan,.sample) .signal.warns:not(.start) .mark{fill:var(--distant);stroke:var(--distant)}
+/* white lamps of the shunting aspect, under a main one that stays red */
+[data-look=iecc] :is(#plan,.sample) .signal.shunts:not(.start) .mark{stroke:#fff}
+[data-look=iecc] :is(#plan,.sample) .signal.shunts:not(.start,.shunting) .mark{fill:var(--signal);stroke-width:2}

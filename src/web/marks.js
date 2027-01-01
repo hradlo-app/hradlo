@@ -1,6 +1,6 @@
 "use strict";
 // Notes and closures of tracks and switches: a yellow tag or cross on the plan, in the JOP a colored
-// background of the track. They belong to the operation and not to the drawing, and the program keeps them, see src/controller/marks.rs.
+// background of the track, in the IECC a closed track has blue edges. They belong to the operation and not to the drawing, and the program keeps them, see src/controller/marks.rs.
 
 const MARK = {closed:"M-7 -7L7 7M7 -7L-7 7", note:"M-7 -5H3L8 0L3 5H-7Z"};
 let markLayer = null, bandLayer = null, switchBands = null, markKey = null, markBoxes = [];
@@ -19,7 +19,7 @@ function markPlace(i) {
 }
 const markShape = (x, y, m, parent) => svg("path", {class:`sign${m.closed ? " closed" : ""}`, d:MARK[m.closed ? "closed" : "note"], transform:`translate(${x} ${y})`}, parent);
 function showMarks(alive) {
-  const all = alive && !editor ? state.marks : [], jop = document.documentElement.dataset.look === "jop", key = JSON.stringify([jop, all]);
+  const all = alive && !editor ? state.marks : [], {look} = document.documentElement.dataset, key = JSON.stringify([look, all]);
   if (key === markKey) return;
   markKey = key; nameKey = null;
   const places = all.flatMap(([kind, number, closed, words]) => {
@@ -33,10 +33,10 @@ function showMarks(alive) {
     : plan.switches.filter(v => v.address === number).flatMap(v => v.symbols).flatMap(m => switchLegs(plan, m).map(([x, y]) => `M${m.x} ${m.y}L${x} ${y}`)).join("")}));
   // those of switches lie over the masks, which would cut them
   for (const layer of [bandLayer, switchBands]) layer.replaceChildren(...bands(layer));
-  // the JOP has no marks that names have to avoid
-  markBoxes = jop ? [] : places.map(([x, y]) => [x - 9, y - 9, x + 9, y + 9]);
+  // names avoid only what the look shows: the JOP has no marks, the IECC none for a closure
+  markBoxes = look === "jop" ? [] : places.filter(([, , m]) => look !== "iecc" || !m.closed).map(([x, y]) => [x - 9, y - 9, x + 9, y + 9]);
   markLayer.replaceChildren(...places.map(([x, y, m]) => {
-    const g = svg("g", {});
+    const g = svg("g", m.closed ? {class:"closure"} : {});
     svg("rect", {x:x - 10, y:y - 9, width:20, height:18, class:"backdrop"}, g);
     svg("title", {}, markShape(x, y, m, g)).textContent = capital(markWords(m));
     return g;
