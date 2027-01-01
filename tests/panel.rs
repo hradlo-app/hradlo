@@ -788,6 +788,18 @@ fn record_of_the_operation() {
     p.wait_for("\"owned\":true", 5, true);
     p.ok("function 11 10 1");
     assert!(p.command("speed 12 50").contains("409"));
+    let folder = p.2.with_extension("logs");
+    let read = || {
+        let all = std::fs::read_dir(&folder).unwrap().flatten();
+        let mut files = all.map(|f| f.path()).filter(|f| f.is_file());
+        std::fs::read_to_string(files.next().unwrap()).unwrap()
+    };
+    // a slow computer sends the function only after the next request
+    let since = Instant::now();
+    while !read().contains("on: F10") {
+        assert!(since.elapsed().as_secs() < 5, "{}", read());
+        sleep(Duration::from_millis(50));
+    }
     let answer = p.command("report");
     let file = answer.lines().last().unwrap();
     let report = std::fs::read_to_string(file).unwrap();
@@ -804,12 +816,6 @@ fn record_of_the_operation() {
     assert!(!report.contains("alive"));
     // a fault of the program is the last thing in the record
     p.command("trial-fault");
-    let folder = p.2.with_extension("logs");
-    let read = || {
-        let all = std::fs::read_dir(&folder).unwrap().flatten();
-        let mut files = all.map(|f| f.path()).filter(|f| f.is_file());
-        std::fs::read_to_string(files.next().unwrap()).unwrap()
-    };
     let since = Instant::now();
     while !read().contains("Hradlo has failed") {
         assert!(since.elapsed().as_secs() < 5, "{}", read());
