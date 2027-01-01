@@ -27,6 +27,15 @@ V úsecích s výhybkami drží vlak staniční rychlost. Při odjezdu ze stanic
 příjezdu do posledního z těchto úseků. V úseku před další stanicí zpomalí. V úseku, který jste
 označili jako pomalý, nezrychlí.
 
+Rychlost můžete omezit i v jednom úseku:
+
+1. V úpravě plánu vyberte kolej.
+2. Vyplňte „Nejvyšší rychlost automatických vlaků (%)“, například 50.
+
+Omezení je v procentech plné rychlosti, stejně jako traťová rychlost lokomotivy. Vlak nikdy nejede
+pomaleji než staniční rychlostí, protože na ní závisí časy zastavení. Pro vlaky řízené ručně
+omezení neplatí.
+
 Když je úsek s prvními výhybkami stanice dlouhý, může v něm vlak čekat na vjezdové návěstidlo:
 
 1. V úpravě plánu posuňte vjezdové návěstidlo do tohoto úseku, těsně před výhybku.

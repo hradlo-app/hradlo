@@ -51,7 +51,9 @@ const SOUNDS: &str = include_str!("web/sounds.js");
 const DRAWINGS: &str = include_str!("web/drawings.js");
 const PANELS: &str = include_str!("web/panels.js");
 const LEGEND: &str = include_str!("web/legend.js");
+const ROUTE_TABLE: &str = include_str!("web/routetable.js");
 const SERVICE: &str = include_str!("web/service.js");
+const STATISTICS: &str = include_str!("web/statistics.js");
 const GUIDE: &str = include_str!("web/guide.js");
 const CHAPTERS: &str = include_str!("web/chapters.js");
 const BOARD: &str = include_str!("web/board.html");
@@ -200,6 +202,8 @@ pub struct Board {
     pub traffic: Mutex<String>,
     /// Model time and departures, as JSON.
     pub departures: Mutex<String>,
+    /// What has been counted on the layout, as JSON.
+    pub statistics: Mutex<String>,
     /// Definitions of decoders, if they are installed.
     pub catalogue: Option<Catalogue>,
     /// None = the plan is not in any file, so there is no place for them.
@@ -517,6 +521,7 @@ fn serve(
         ("GET", "/group.js") => respond(&mut s, "200 OK", "text/javascript", GROUP),
         ("GET", "/panels.js") => respond(&mut s, "200 OK", "text/javascript", PANELS),
         ("GET", "/legend.js") => respond(&mut s, "200 OK", "text/javascript", LEGEND),
+        ("GET", "/routetable.js") => respond(&mut s, "200 OK", "text/javascript", ROUTE_TABLE),
         ("GET", "/lists.js") => respond(&mut s, "200 OK", "text/javascript", LISTS),
         ("GET", "/rules.js") => respond(&mut s, "200 OK", "text/javascript", RULES),
         ("GET", "/turntables.js") => respond(&mut s, "200 OK", "text/javascript", TURNTABLES),
@@ -525,6 +530,11 @@ fn serve(
         ("GET", "/sounds.js") => respond(&mut s, "200 OK", "text/javascript", SOUNDS),
         ("GET", "/drawings.js") => respond(&mut s, "200 OK", "text/javascript", DRAWINGS),
         ("GET", "/service.js") => respond(&mut s, "200 OK", "text/javascript", SERVICE),
+        ("GET", "/statistics.js") => respond(&mut s, "200 OK", "text/javascript", STATISTICS),
+        ("GET", "/statistics") => {
+            let body = board.statistics.lock().unwrap().clone();
+            respond(&mut s, "200 OK", "application/json", &body)
+        }
         ("GET", "/guide.js") => respond(&mut s, "200 OK", "text/javascript", GUIDE),
         ("GET", "/chapters.js") => respond(&mut s, "200 OK", "text/javascript", CHAPTERS),
         ("GET", "/zoom.js") => respond(&mut s, "200 OK", "text/javascript", ZOOM),
@@ -876,6 +886,7 @@ mod tests {
             "/traffic",
             "/decoders",
             "/departures",
+            "/statistics",
             "/tablet",
             "/about",
             "/panel.js",

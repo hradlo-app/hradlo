@@ -926,6 +926,7 @@ fn panel(
                 publish_at = now + Duration::from_millis(100);
                 board.publish(controller.json(SystemTime::now()));
                 *board.departures.lock().unwrap() = controller.departures_json();
+                *board.statistics.lock().unwrap() = controller.statistics_json();
                 if traffic_published != Some(controller.traffic_version()) {
                     traffic_published = Some(controller.traffic_version());
                     *board.traffic.lock().unwrap() = controller.traffic_json();

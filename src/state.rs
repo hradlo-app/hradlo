@@ -23,6 +23,8 @@ pub struct Sensor {
     /// Since when an occupied section has been reported free, not believed yet.
     waiting: Option<SystemTime>,
     pub changes: u32,
+    /// How many times a train came, without returns of a lost contact.
+    pub arrivals: u32,
     pub dropouts: u32,
     pub max_per_minute: usize,
     change_times: VecDeque<SystemTime>,
@@ -73,6 +75,8 @@ impl Sensor {
                 .and_then(|since| time.duration_since(since).ok());
             if free.is_some_and(|d| d < DROPOUT) {
                 self.dropouts += 1;
+            } else {
+                self.arrivals += 1;
             }
         } else {
             self.free_since = Some(time);
@@ -131,6 +135,8 @@ pub struct State {
     /// Contacts of the switches that have them, and the last commands of these switches.
     contacts: BTreeMap<u16, Feedback>,
     commanded: BTreeMap<u16, bool>,
+    /// How many times an output has changed its known position.
+    pub moves: BTreeMap<u16, u32>,
     /// Switches and lights wired the other way round, see `plan::Switch::inverted`.
     inverted: BTreeSet<u16>,
     /// Names of the sections of the plan by their sensors.
@@ -375,7 +381,9 @@ impl State {
                     true => &mut self.commanded,
                     false => &mut self.switches,
                 };
-                known.insert(address, straight);
+                if known.insert(address, straight) == Some(!straight) {
+                    *self.moves.entry(address).or_default() += 1;
+                }
             }
             Message::EmergencyStop => {
                 self.halted = true;

@@ -37,6 +37,7 @@ mod programming;
 mod rolling;
 mod rules;
 mod stations;
+mod statistics;
 mod traffic;
 mod turntables;
 mod upkeep;
@@ -188,6 +189,7 @@ pub struct Controller {
     prog: programming::Programming,
     traffic: traffic::Traffic,
     upkeep: upkeep::Upkeep,
+    statistics: statistics::Statistics,
     measuring: measuring::Measuring,
     rules: rules::Rules,
     wagons: wagons::Wagons,
@@ -291,6 +293,7 @@ impl Controller {
             prog: programming::Programming::default(),
             traffic: traffic::Traffic::default(),
             upkeep: upkeep::Upkeep::new(now),
+            statistics: statistics::Statistics::new(now),
             measuring: measuring::Measuring::default(),
             rules: rules::Rules::default(),
             wagons: wagons::Wagons::default(),
@@ -360,10 +363,12 @@ impl Controller {
     /// The plan for the web pages, with its train routes and mistakes in timetables.
     pub fn published_plan(&self) -> String {
         format!(
-            "{{\"version\":{},\"plan\":{},\"routes\":{},\"mistakes\":{{{}}},\"arrivals\":{{{}}},\"sides\":{}}}",
+            "{{\"version\":{},\"plan\":{},\"routes\":{},\"refused\":{},\"keys\":{},\"mistakes\":{{{}}},\"arrivals\":{{{}}},\"sides\":{}}}",
             self.version,
             self.plan.json(),
             self.routes_json(),
+            serde_json::to_string(&self.tracks.refused).expect("plain data"),
+            serde_json::to_string(&self.tracks.keys(&self.plan)).expect("plain data"),
             self.timetable_mistakes(),
             self.all_arrivals(),
             serde_json::to_string(&self.tracks.sides(&self.plan)).expect("plain data")
@@ -820,6 +825,7 @@ impl Controller {
     /// Periodic check; call at least several times a second.
     pub fn tick(&mut self, now: Instant) {
         self.count_running(now);
+        self.count_usage(now);
         if now.saturating_duration_since(self.panel) > PANEL_TIMEOUT && self.state.connected {
             self.pause(
                 now,
@@ -3031,6 +3037,96 @@ mod tests {
         assert!(z.route("Sig-2-C", 31, "1").is_err());
         z.run(4.0);
         z.route("Sig-2-C", 31, "").unwrap();
+    }
+
+    /// The signal clears by itself after the train has left the target, not when it has only
+    /// lost contact for a moment.
+    #[test]
+    fn signal_waits_for_a_free_target() {
+        let mut z = Bench::new();
+        z.route("Sig-3-F", 5, "1").unwrap();
+        z.run(2.0);
+        assert!(!z.clear("Sig-3-F"));
+        z.sensor(5, false);
+        z.run(2.0);
+        assert!(!z.clear("Sig-3-F"));
+        z.sensor(5, true);
+        z.run(6.0);
+        assert!(!z.clear("Sig-3-F"), "it was only a loss of contact");
+        // no train at all, so the detector confirms it
+        z.s.trains.clear();
+        z.sensor(5, false);
+        for _ in 0..40 {
+            z.run(1.0);
+        }
+        assert!(z.clear("Sig-3-F"));
+        assert!(z.said("permits a ride"));
+        assert_eq!(z.phase(), "ready");
+        // from now on it is a usual route
+        z.sensor(5, true);
+        assert!(!z.clear("Sig-3-F"));
+        assert!(z.said("out of order"));
+    }
+
+    /// A switch beside the route moves and is locked with it, a section beside it has to be free.
+    #[test]
+    fn conditions_of_a_route() {
+        use crate::route_table::{Condition, Decision, RouteKey};
+        let mut plan = Plan::test();
+        let t = Tracks::new(&plan);
+        let signal = plan
+            .signals
+            .iter()
+            .position(|n| n.name == "Sig-1-C")
+            .unwrap();
+        let mut all = t.routes.iter();
+        let r = all.find(|r| r.signal == signal && !r.shunting).unwrap();
+        plan.route_table.decisions.push(Decision {
+            route: RouteKey::new(&plan, &t, r),
+            allowed: true,
+            conditions: vec![
+                Condition::Switch(215, false),
+                Condition::Free(37),
+                Condition::Occupied(5),
+            ],
+        });
+        let plan = Plan::from_json(&plan.json()).unwrap();
+        let mut z = Bench::on(plan.clone(), None);
+        z.settle();
+        z.command("switch 215 1").unwrap();
+        z.run(2.0);
+        z.sensor(5, false);
+        let e = z.route("Sig-1-C", 29, "1").unwrap_err();
+        assert!(e.contains("has to be occupied"), "{e}");
+        z.sensor(5, true);
+        z.sensor(37, true);
+        let e = z.route("Sig-1-C", 29, "1").unwrap_err();
+        assert!(e.contains("37") && e.contains("is not free"), "{e}");
+        z.sensor(37, false);
+        z.run(5.0);
+        z.route("Sig-1-C", 29, "").unwrap();
+        z.run(3.0);
+        assert!(z.clear("Sig-1-C"));
+        assert_eq!(z.r.state.switches.get(&215), Some(&false));
+        assert!(z.command("switch 215 1").is_err(), "it is locked");
+        // the diverging switch beside the route does not slow the train down
+        assert!(!z.aspect("Sig-1-C").starts_with("40"));
+        // nobody else gets into the section beside it
+        let section = z.section(37);
+        let mut others = z.r.tracks.routes.iter();
+        let other = others.find(|r| r.parts.iter().skip(1).any(|p| p.section == section));
+        let other = other.unwrap().clone();
+        assert!(z.r.check(z.t, &other, None).is_err());
+        z.sensor(37, true);
+        assert!(!z.clear("Sig-1-C"));
+        assert_eq!(z.phase(), "broken");
+
+        // what can not be met refuses the whole route, and the check of the plan says it
+        let mut wrong = plan;
+        wrong.route_table.decisions[0].conditions = vec![Condition::Free(999)];
+        let t = Tracks::new(&wrong);
+        assert_eq!(t.refused.len(), 1);
+        assert_eq!(crate::route_table::mistakes(&wrong, &t).len(), 1);
     }
 
     #[test]

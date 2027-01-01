@@ -230,6 +230,7 @@ class Editor {
     this.redoStack = [];
     f(this.p);
     fitSensors(JSON.parse(before), this.p);
+    keepDecisions(JSON.parse(before), this.p);
     if (!this.p.signals.length) this.p.by_sections = true;
     this.render();
   }
@@ -410,6 +411,7 @@ class Editor {
   repairs({repair, item}) {
     if (!repair) return [];
     if (repair === "dead_end") return [[say("It is a dead end", "Je to kusá kolej", "Es ist ein Stumpfgleis"), () => this.change(p => p.sections[item[1]].dead_end = true)]];
+    if (repair.forget_routes) return [[say("Forget it", "Zapomenout", "Vergessen"), () => this.change(p => p.route_table.decisions = p.route_table.decisions.filter((_, i) => !repair.forget_routes.includes(i)))]];
     if (repair.turn) return [[say("Turn it", "Otočit ji", "Drehen"), () => this.place(p => p.switches[item[1]].symbols[repair.turn[0]] = repair.turn[1])]];
     return [[say("Add a switch", "Přidat výhybku", "Weiche einsetzen"), () => this.addSwitch(repair.add_switch)]];
   }
@@ -884,6 +886,11 @@ class Editor {
         if (t && n === null) return reject(say("A length is 1 to 100000 cm.", "Délka je 1 až 100000 cm.", "Eine Länge ist 1 bis 100000 cm."));
         this.change(() => v.length = n);
       }, {inputMode:"numeric"});
+      input(say("Highest speed of automatic trains (%)", "Nejvyšší rychlost automatických vlaků (%)", "Höchstgeschwindigkeit automatischer Züge (%)"), v.max_speed, t => {
+        const n = toNumber(t, 100);
+        if (t && n === null) return reject(say("The highest speed is 1 to 100 %.", "Nejvyšší rychlost je 1 až 100 %.", "Die Höchstgeschwindigkeit ist 1 bis 100 %."));
+        this.change(() => { if (n) v.max_speed = n; else delete v.max_speed; });
+      }, {inputMode:"numeric", id:"maxSpeed", title:say("Empty = no limit. A train never goes slower than its speed in stations, its stopping times rely on it.", "Prázdné = bez omezení. Vlak nikdy nejede pomaleji než svou rychlostí ve stanicích, závisí na ní časy zastavení.", "Leer = keine Begrenzung. Ein Zug fährt nie langsamer als mit seiner Geschwindigkeit in Bahnhöfen, davon hängen die Anhaltezeiten ab.")});
       if (v.sensor) input(say("Believe free after (s)", "Uvolnění brát po (s)", "Freimeldung verzögern um (s)"), v.free_delay ? v.free_delay.toLocaleString(LOCALE) : "", t => {
         const n = +t.trim().replace(",", ".");
         if (!(n >= 0 && n <= 60)) return reject(say("A delay is 0 to 60 s.", "Zpoždění je 0 až 60 s.", "Eine Verzögerung ist 0 bis 60 s."));

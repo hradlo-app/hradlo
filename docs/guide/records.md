@@ -24,3 +24,23 @@ To report a fault:
 The file contains the end of the record, the state of the layout and the plan. Thus it contains
 names from your plan and the address of the command station in your network. Hradlo does not send
 the file.
+
+## Statistics
+
+Hradlo counts what happens on the layout. To see it, click the three dots ("More") and then
+"Statistics". The window has three tabs:
+
+- **Overview**: The length of the tracks, the longest section, the stations and the distance covered
+  by the trains.
+- **Sections**: How many times a train came, how long the section was occupied, and the short losses
+  of contact.
+- **Switches**: How many times each switch moved.
+
+Click the head of a column to sort the table. Many losses in one section show where to clean the
+rails.
+
+If you select the scale, the overview also shows the lengths in reality. Hradlo knows only the
+lengths that you enter in the editor of the plan.
+
+To count from zero, click "Reset" and then "Really reset?". The hours of the
+locomotives stay. The simulator has its own numbers.

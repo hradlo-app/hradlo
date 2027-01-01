@@ -105,6 +105,7 @@ If a sensor changes 10 times or more in one minute, Hradlo reports that it flick
 | `src/web/group.js` | several things of the plan chosen together in the editor and moved as one |
 | `src/web/drawings.js` | drawings of vehicles, the pictures of locomotives and wagons |
 | `src/web/service.js` | choice of a drawing, speed, stopping and service of locomotives |
+| `src/controller/statistics.rs`, `src/web/statistics.js` | what is counted on the layout: trains through sections, lost contacts, movements of switches; the window "Statistics" |
 | `src/web/guide.js`, `src/web/chapters.js` | guide in the application; its chapters and steps |
 | `src/web/lists.js` | tabs with switches, sensors, signals and lights; form of a light |
 | `src/rules.rs`, `src/controller/rules.rs`, `src/web/rules.js` | rules of the user: what they are, carrying them out, their tab and form |
@@ -118,6 +119,7 @@ If a sensor changes 10 times or more in one minute, Hradlo reports that it flick
 | `src/controller/drivers.rs` | which open page drives a train by hand, and stopping the train when that page does not respond |
 | `src/controller/peers.rs` | search for another Hradlo at the same command station; the second one only shows how to open the panel of the first one |
 | `src/web/panels.js` | tabs above the plan with its parts |
+| `src/route_table.rs`, `src/web/routetable.js` | table of train routes: which of them may be used and their conditions; the column beside the plan |
 | `src/web/legend.js` | legend beside the plan, its samples are drawn by the styles of the plan |
 | `src/looks.rs`, `src/web/looks.css` | looks of the plan by real control panels; their colors and shapes, except the JOP |
 | `src/web/ride.js` | train running along the edited timetable or journey |

@@ -12,6 +12,36 @@ contact for short moments.
 
 ![The selected track of a train and the highlighted tracks to which you can set a route](../images/en/route.webp)
 
+If the destination track is occupied, Hradlo asks you first. Then it sets the route, but the signal
+stays at stop. When the track is free, the signal clears automatically.
+
+## The table of train routes
+
+Hradlo finds all possible routes in the plan. You do not have to enter them. In the table you see all
+of them, and you can refuse a route that you do not want:
+
+1. Click the three dots ("More") and then "Train routes".
+2. Click the name of a destination. Hradlo shows the route on the plan.
+3. Clear the box of a route that must not be used.
+4. Click "Save".
+
+Hradlo does not set a refused route, also not for automatic trains. You can save the table only when
+no route is set and no train is in automatic operation.
+
+If you want to approve each route, tick "Use only approved routes". A route that appears after a change
+of the plan then waits for your approval. "Check of the plan" tells you about it.
+
+### Conditions of a route
+
+A route can need more than its own tracks and switches. Click the destination in the table and select
+the condition in "Add a condition…":
+
+- **Switch straight** or **Switch diverging**: Hradlo moves this switch too, and locks it with the
+  route. Use it for a switch beside the route, from which a different train could come from the side.
+- **Free section**: the route can be set only when this section is free. No other route can go there
+  until the route is released. If the section becomes occupied before the train goes, the signal goes to stop.
+- **Occupied section**: the route can be set only when a train is in this section.
+
 ## Shunting
 
 With shunting, a train goes to a different track of the same station. It does not go around the

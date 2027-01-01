@@ -108,6 +108,7 @@ impl Demo {
             "/events" => Ok(self.controller.json(self.time)),
             "/plan" => Ok(self.controller.published_plan()),
             "/departures" => Ok(self.controller.departures_json()),
+            "/statistics" => Ok(self.controller.statistics_json()),
             "/traffic" => Ok(self.controller.traffic_json()),
             "/decoders" => Ok(self.controller.decoders().json()),
             "/command" => self.command(body).map(|()| String::new()),

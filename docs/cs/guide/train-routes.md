@@ -11,6 +11,36 @@ Hradlo přestaví výhybky, zamkne cestu a povolí jízdu na návěstidle. Za vl
 
 ![Vybraná kolej, na které stojí vlak, a zvýrazněné koleje, na které jde postavit cestu](../../images/cs/route.webp)
 
+Když je cílová kolej obsazená, Hradlo se nejdřív zeptá. Cestu pak postaví, ale návěstidlo zůstane na
+stůj. Až se kolej uvolní, návěstidlo samo povolí jízdu.
+
+## Tabulka jízdních cest
+
+Všechny možné cesty najde Hradlo v plánu, nemusíte je zadávat. V tabulce je vidíte a můžete zakázat
+ty, které nechcete:
+
+1. Klikněte na tři tečky („Více“) a pak na „Jízdní cesty“.
+2. Klikněte na název cíle. Hradlo ukáže cestu na plánku.
+3. Zrušte zaškrtnutí u cesty, která se nemá používat.
+4. Klikněte na „Uložit“.
+
+Zakázanou cestu Hradlo nepostaví, ani automatickým vlakům. Tabulku uložíte, jen když není postavená
+žádná cesta a žádný vlak není v automatickém provozu.
+
+Když chcete schválit každou cestu, zaškrtněte „Používat jen schválené cesty“. Cesta, která přibude po
+změně plánu, pak čeká na vaše schválení. Upozorní na ni „Kontrola plánu“.
+
+### Podmínky cesty
+
+Cesta může potřebovat víc než své koleje a výhybky. Klikněte v tabulce na cíl a vyberte podmínku
+v „Přidat podmínku…“:
+
+- **Výhybka přímo** nebo **Výhybka odbočkou**: Hradlo přestaví i tuhle výhybku a zamkne ji s cestou.
+  Hodí se pro odvratnou výhybku vedle cesty, přes kterou by mohl z boku přijet jiný vlak.
+- **Volný úsek**: cesta jde postavit, jen když je tenhle úsek volný. Dokud se cesta neuvolní, žádná
+  jiná tam nevede. Když se úsek obsadí dřív, než vlak vyjede, návěstidlo se vrátí na stůj.
+- **Obsazený úsek**: cesta jde postavit, jen když v tomhle úseku stojí vlak.
+
 ## Posun
 
 Posunem se vlak dostane na jinou kolej stejné stanice. Kolejiště přitom neobjíždí.

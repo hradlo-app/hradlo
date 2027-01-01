@@ -23,3 +23,21 @@ Takhle nahlásíte závadu:
 
 Soubor obsahuje konec záznamu, stav kolejiště a plán. Jsou v něm tedy názvy z vašeho plánu a adresa
 centrály ve vaší síti. Hradlo soubor nikam neposílá.
+
+## Statistiky
+
+Hradlo počítá, co se na kolejišti děje. Uvidíte to, když kliknete na tři tečky („Více“) a potom na
+„Statistiky“. Okno má tři záložky:
+
+- **Přehled**: Délka kolejí, nejdelší úsek, stanice a vzdálenost, kterou ujely vlaky.
+- **Úseky**: Kolikrát přijel vlak, jak dlouho byl úsek obsazený a krátké výpadky kontaktu.
+- **Výhybky**: Kolikrát se každá výhybka přestavila.
+
+Tabulku seřadíte kliknutím na záhlaví sloupce. Mnoho výpadků v jednom úseku ukazuje, kde vyčistit
+koleje.
+
+Když vyberete měřítko, přehled ukáže i délky ve skutečnosti. Hradlo zná jen délky, které zadáte v
+úpravě plánu.
+
+Když chcete počítat od nuly, klikněte na „Vynulovat“ a potom na „Opravdu vynulovat?“. Najeté
+hodiny lokomotiv zůstanou. Simulátor má vlastní čísla.

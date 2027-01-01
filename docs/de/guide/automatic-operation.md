@@ -29,6 +29,15 @@ In Abschnitten mit Weichen hält ein Zug seine Bahnhofsgeschwindigkeit. Bei der 
 er 5 Sekunden nach dem Erreichen des letzten dieser Abschnitte. Im Abschnitt vor dem nächsten
 Bahnhof bremst er ab. In einem Abschnitt, den Sie als langsam markiert haben, beschleunigt er nicht.
 
+Sie können die Geschwindigkeit auch in einem einzelnen Abschnitt begrenzen:
+
+1. Wählen Sie im Editor das Gleis.
+2. Geben Sie „Höchstgeschwindigkeit automatischer Züge (%)“ ein, zum Beispiel 50.
+
+Die Grenze ist ein Prozentsatz der vollen Geschwindigkeit, wie die Streckengeschwindigkeit einer
+Lok. Ein Zug fährt nie langsamer als mit seiner Bahnhofsgeschwindigkeit, weil davon seine
+Anhaltezeiten abhängen. Für Züge, die Sie von Hand steuern, gilt die Grenze nicht.
+
 Ist der Abschnitt mit den ersten Weichen eines Bahnhofs lang, kann ein Zug darin auf das
 Einfahrsignal warten:
 

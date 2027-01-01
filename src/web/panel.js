@@ -333,6 +333,8 @@ const showMove = e => { if (!calm.matches && e.animate) e.animate([{opacity:.1},
 // --- train routes: click the track where the train stands or its signal, then the target track
 // `shunts` = only behind a signal, where the train turns and comes back to another track
 // `asked` = the target lies on both sides of the start track, the user has to choose
+/// `refusedRoutes` = those that the user does not want, `routeKeys` = what tells both kinds apart, see routetable.js
+let refusedRoutes = [], routeKeys = [[], []];
 let routes = [], start = null, startTrack = null, startable = new Set(), asked = null, shunts = false, routeLayer = null, routeKey = null, heldSections = new Map();
 const sameSection = (i, j) => i === j || plan.sections[i].sensor !== null && plan.sections[i].sensor === plan.sections[j].sensor;
 const isChosen = () => start !== null || startTrack !== null;
@@ -348,7 +350,7 @@ async function setRoute(section, signal = start) {
     // on each side the signal of trains before the one only for shunting
     const best = left => ways.filter(r => plan.signals[r.signal].left === left).sort((a, b) => plan.signals[a.signal].shunting - plan.signals[b.signal].shunting || a.parts.length - b.parts.length)[0];
     const sides = [best(true), best(false)].filter(r => r);
-    if (!sides.length) return toast(say("No route leads directly there. Set it from track to track, or use \"Send…\".", "Přímo tam cesta nevede. Stavte ji od koleje ke koleji, nebo použijte „Poslat…“.", "Dorthin führt keine direkte Fahrstraße. Stellen Sie sie von Gleis zu Gleis ein, oder verwenden Sie „Senden…“."));
+    if (!sides.length) return toast(isRefused(section) ? say("This route is not allowed in \"Train routes\".", "Tahle cesta není v „Jízdní cesty“ povolená.", "Diese Fahrstraße ist unter „Fahrstraßen“ nicht zugelassen.") : say("No route leads directly there. Set it from track to track, or use \"Send…\".", "Přímo tam cesta nevede. Stavte ji od koleje ke koleji, nebo použijte „Poslat…“.", "Dorthin führt keine direkte Fahrstraße. Stellen Sie sie von Gleis zu Gleis ein, oder verwenden Sie „Senden…“."));
     if (sides.length === 2) { asked = {section, signals:sides.map(r => r.signal)}; return refresh(); }
     signal = sides[0].signal;
   }
@@ -431,10 +433,11 @@ function renderAll() {
   renderList();
   renderPanels();
   renderLegend();
+  renderRouteTable();
 }
 async function loadPlan() {
   const o = await (await fetch("/plan")).json();
-  plan = o.plan; version = o.version; routes = o.routes; mistakes = o.mistakes; arrivals = o.arrivals; sides = o.sides;
+  plan = o.plan; version = o.version; routes = o.routes; refusedRoutes = o.refused; routeKeys = o.keys; mistakes = o.mistakes; arrivals = o.arrivals; sides = o.sides;
   startable = new Set(plan.sections.map((_, i) => i).filter(i => routes.some(r => sameSection(r.start, i))));
   if (start >= plan.signals.length || startTrack !== null && !startable.has(startTrack)) start = startTrack = asked = null;
   renderAll();

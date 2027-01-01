@@ -25,3 +25,23 @@ So melden Sie einen Fehler:
 Die Datei enthält das Ende der Aufzeichnung, den Zustand der Anlage und den Gleisplan. Sie enthält
 also Namen aus Ihrem Gleisplan und die Adresse der Zentrale in Ihrem Netz. Hradlo sendet die Datei
 nicht.
+
+## Statistik
+
+Hradlo zählt, was auf der Anlage geschieht. Klicken Sie dazu auf die drei Punkte („Mehr“) und dann
+auf „Statistik“. Das Fenster hat drei Registerkarten:
+
+- **Übersicht**: Die Länge der Gleise, der längste Abschnitt, die Bahnhöfe und die Strecke, die
+  Züge gefahren sind.
+- **Abschnitte**: Wie oft ein Zug kam, wie lange der Abschnitt besetzt war, und kurze
+  Kontaktverluste.
+- **Weichen**: Wie oft jede Weiche umgestellt wurde.
+
+Klicken Sie auf den Kopf einer Spalte, um die Tabelle zu sortieren. Viele Ausfälle in einem
+Abschnitt zeigen, wo Sie die Gleise reinigen sollten.
+
+Wenn Sie den Maßstab wählen, zeigt die Übersicht auch die Längen in Wirklichkeit. Hradlo kennt nur
+die Längen, die Sie im Editor des Gleisplans eintragen.
+
+Um ab null zu zählen, klicken Sie auf „Zurücksetzen“ und dann auf „Wirklich zurücksetzen?“. Die
+Betriebsstunden der Loks bleiben. Der Simulator hat eigene Zahlen.

@@ -746,6 +746,7 @@ fn simulator_follows_the_plan() {
         lines: vec![vec![[from, 100.0], [to, 100.0]]],
         dead_end: true,
         slow: false,
+        max_speed: None,
         length: None,
         free_delay: 0.0,
         station: String::new(),

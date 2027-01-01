@@ -18,6 +18,7 @@ pub mod overview;
 pub mod pictures;
 pub mod plan;
 pub mod profiles;
+pub mod route_table;
 pub mod routes;
 pub mod rules;
 pub mod service;

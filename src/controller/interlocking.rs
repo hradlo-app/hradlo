@@ -76,6 +76,8 @@ pub(super) struct Lock {
     lost: Option<Instant>,
     /// False when the target is occupied: a clear signal would promise a free track.
     clear_signal: bool,
+    /// The target has just got free and its detector has been asked whether it is true.
+    asked_target: bool,
     pub(super) target_occupied: bool,
 }
 
@@ -92,7 +94,7 @@ impl Lock {
     /// Switches it still holds and the positions it needs.
     fn switches(&self) -> impl Iterator<Item = (u16, bool)> + '_ {
         let held = self.held().flat_map(|i| &self.route.parts[i].switches);
-        held.copied()
+        held.chain(&self.route.flank).copied()
     }
 
     /// The train goes through the section of this part twice and may still be there with
@@ -105,7 +107,10 @@ impl Lock {
     /// The train could reach the section if it stopped too late behind the signal.
     fn guards(&self, section: usize) -> bool {
         let coming = self.parts.last().is_some_and(|p| !p.released);
-        coming && (self.beyond.contains(&section) || self.route.beyond().any(|s| s == section))
+        coming
+            && (self.beyond.contains(&section)
+                || self.route.beyond().any(|s| s == section)
+                || self.route.kept_free.contains(&section))
     }
 
     fn holds_section(&self, section: usize) -> bool {
@@ -114,10 +119,7 @@ impl Lock {
 
     /// Position in which the route needs the switch.
     pub(super) fn holds_switch(&self, address: u16) -> Option<bool> {
-        self.held()
-            .flat_map(|i| &self.route.parts[i].switches)
-            .find(|s| s.0 == address)
-            .map(|s| s.1)
+        self.switches().find(|s| s.0 == address).map(|s| s.1)
     }
 }
 
@@ -406,13 +408,23 @@ impl Controller {
                     }
                     c.target_occupied = true;
                     c.doubts.push(tr!(
-                        "{name} is occupied. The route will be set, but the signal will stay at stop", "{name} je obsazený. Cesta se postaví, ale návěstidlo zůstane na stůj", "{name} ist besetzt. Die Fahrstraße wird eingestellt, das Signal bleibt aber auf Halt"
+                        "{name} is occupied. The route will be set, but the signal will stay at stop until the track is free", "{name} je obsazený. Cesta se postaví, ale návěstidlo zůstane na stůj, dokud se kolej neuvolní", "{name} ist besetzt. Die Fahrstraße wird eingestellt, das Signal bleibt aber auf Halt, bis das Gleis frei ist"
                     ));
                 }
             }
             c.blind.push(blind);
         }
-        for &(address, position) in r.parts.iter().flat_map(|p| &p.switches) {
+        for &s in &r.occupied {
+            if !self.occupied(s) {
+                return Err(tr!(
+                    "{} has to be occupied for this route",
+                    "{} musí být pro tuhle cestu obsazený",
+                    "{} muss für diese Fahrstraße besetzt sein",
+                    self.section_name(s)
+                ));
+            }
+        }
+        for &(address, position) in r.all_switches() {
             for l in &self.locks {
                 if l.holds_switch(address).is_some_and(|p| p != position) {
                     return Err(tr!(
@@ -479,7 +491,7 @@ impl Controller {
             self.show_signal(now, route.signal, Aspect::Stop);
         }
         let mut switches: Vec<(u16, bool)> = vec![];
-        for s in route.parts.iter().flat_map(|p| &p.switches) {
+        for s in route.all_switches() {
             // a switch already in position is not moved under a train
             let known = self.state.switches.get(&s.0) == Some(&s.1);
             let under = self.under_train(now, s.0, None).is_some();
@@ -512,6 +524,7 @@ impl Controller {
             lost: None,
             clear_signal: !c.target_occupied || shunting,
             target_occupied: c.target_occupied,
+            asked_target: false,
         });
         id
     }
@@ -572,6 +585,7 @@ impl Controller {
             lost: None,
             clear_signal: false,
             target_occupied: false,
+            asked_target: false,
             route: route.clone(),
             beyond: BTreeSet::new(),
         };
@@ -628,6 +642,23 @@ impl Controller {
                         "{name} liegt unter dem Zug in der anderen Stellung"
                     ));
                 }
+                switches.push((address, position));
+            }
+        }
+        for &(address, position) in &route.flank {
+            if self
+                .locks
+                .iter()
+                .any(|l| l.holds_switch(address) == Some(!position))
+            {
+                let name = self.switch_name(address);
+                return Err(tr!(
+                    "{name} is locked by another route",
+                    "{name} je zamčená jinou cestou",
+                    "{name} ist durch eine andere Fahrstraße verschlossen"
+                ));
+            }
+            if self.state.switches.get(&address) != Some(&position) {
                 switches.push((address, position));
             }
         }
@@ -959,6 +990,23 @@ impl Controller {
         } else {
             l.lost = None;
         }
+        if l.phase == Phase::Ready {
+            // once the train is on its way, the flank can not be better any more
+            if let Some(&s) = route.kept_free.iter().find(|&&s| self.occupied(s)) {
+                let name = self.section_name(s);
+                self.fail(
+                    now,
+                    l,
+                    &tr!(
+                        "{name} beside it became occupied",
+                        "{name} vedle ní se obsadil",
+                        "{name} neben ihr wurde besetzt"
+                    ),
+                );
+                return true;
+            }
+            self.clear_for_freed_target(now, l);
+        }
 
         for i in first..=last {
             if l.parts[i].visited || !self.part_occupied(l, i) {
@@ -1013,6 +1061,53 @@ impl Controller {
         self.release_passed(now, l);
         let passed = l.parts[last].visited && l.parts[..last].iter().all(|p| p.released);
         !passed || !l.beyond.is_empty()
+    }
+
+    /// A route set by hand to an occupied track waits with its signal at stop. Once the track is
+    /// really free, the signal clears by itself. Its detector is asked first, a standing train
+    /// may have only lost contact.
+    fn clear_for_freed_target(&mut self, now: Instant, l: &mut Lock) {
+        if l.clear_signal || !l.target_occupied || l.train.is_some() {
+            return;
+        }
+        let route = l.route.clone();
+        let Some(sensor) = self.sensor(route.target) else {
+            return;
+        };
+        if self.occupied(route.target) {
+            l.asked_target = false;
+            return;
+        }
+        if !std::mem::replace(&mut l.asked_target, true) {
+            self.ask_about(sensor, false);
+            return;
+        }
+        let wall = self.wall_at(now);
+        let flickers = self
+            .state
+            .sensors
+            .get(&sensor)
+            .is_some_and(|x| x.flickers(wall));
+        let parts = route.parts.iter().skip(route.approach.into());
+        let mut needed = parts.flat_map(|p| std::iter::once(p.section).chain(p.crossings.clone()));
+        let free = |s| {
+            self.sensor(s)
+                .is_none_or(|n| self.not_free(now, n).is_none())
+        };
+        if flickers || self.is_asked_about(sensor, now) || !needed.all(free) {
+            return;
+        }
+        (l.target_occupied, l.clear_signal) = (false, true);
+        self.held_blocks.remove(&route.signal);
+        let aspect = self.route_aspect(&route);
+        self.show_signal(now, route.signal, aspect);
+        self.notify(tr!(
+            "{}: {} is free, the signal permits a ride",
+            "{}: {} je volný, návěstidlo povoluje jízdu",
+            "{}: {} ist frei, das Signal erlaubt die Fahrt",
+            self.route_name(&route),
+            self.section_name(route.target)
+        ));
     }
 
     /// Releases sections that the whole train has left.

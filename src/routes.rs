@@ -9,6 +9,7 @@
 
 use crate::lang::pick;
 use crate::mistakes::{Mistake, Repair};
+use crate::route_table::{self, RouteKey};
 use crate::tr;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -72,6 +73,17 @@ pub struct Route {
     /// signal stands inside a section with switches and the train has turned behind all of it.
     #[serde(skip)]
     pub from_afar: bool,
+    /// Switches beside the route that the user wants in a position, usually so that nobody can
+    /// ride into the train from the side. They stay locked until the whole route is released.
+    #[serde(skip)]
+    pub flank: Vec<(u16, bool)>,
+    /// Sections that have to be occupied when the route is being set, by the user's wish.
+    #[serde(skip)]
+    pub occupied: Vec<usize>,
+    /// Sections beside the route where nobody may be, by the user's wish. They are among the
+    /// crossings of its first part too.
+    #[serde(skip)]
+    pub kept_free: Vec<usize>,
     pub parts: Vec<Part>,
 }
 
@@ -153,6 +165,14 @@ impl Part {
 }
 
 impl Route {
+    /// All switches with the positions that the route needs, also those beside it.
+    pub fn all_switches(&self) -> impl Iterator<Item = &(u16, bool)> {
+        self.parts
+            .iter()
+            .flat_map(|p| &p.switches)
+            .chain(&self.flank)
+    }
+
     pub fn diverging(&self) -> usize {
         let all = self.parts.iter().flat_map(|p| &p.switches);
         all.filter(|s| !s.1).count()
@@ -245,6 +265,8 @@ struct Node {
 #[derive(Default)]
 pub struct Tracks {
     pub routes: Vec<Route>,
+    /// Those that the user does not want, see `route_table`.
+    pub refused: Vec<Route>,
     /// Mistakes in the drawing, for the user.
     pub problems: Vec<Mistake>,
     sections: Vec<usize>,
@@ -580,7 +602,26 @@ impl Tracks {
             }
         }
         t.find_routes(plan);
+        let table = &plan.route_table;
+        if !table.is_default() {
+            let all = std::mem::take(&mut t.routes);
+            for mut r in all {
+                let key = RouteKey::new(plan, &t, &r);
+                match table.allows(&key) && table.add_conditions(&key, &mut r, plan, &t) {
+                    true => t.routes.push(r),
+                    false => t.refused.push(r),
+                }
+            }
+        }
         t
+    }
+
+    /// What tells the routes apart: of the usable ones and of the refused ones.
+    pub fn keys(&self, plan: &Plan) -> [Vec<RouteKey>; 2] {
+        [&self.routes, &self.refused].map(|all| {
+            let keys = all.iter().map(|r| RouteKey::new(plan, self, r));
+            keys.collect()
+        })
     }
 
     /// The drawing with switches and signals on it, or None when it is too complicated.
@@ -763,6 +804,12 @@ impl Tracks {
             .filter(|&r| self.routes[r].signal == signal && self.routes[r].shunting == shunting)
             .filter(|&r| !self.routes[r].early)
             .collect();
+        let refused = self.refused.iter().any(|r| {
+            (r.signal, r.shunting, r.early) == (signal, shunting, false) && r.target == section
+        });
+        if refused && !from.iter().any(|&r| self.routes[r].target == section) {
+            return Err(route_table::refusal().into());
+        }
         if shunting && !from.iter().any(|&r| self.routes[r].target == section) {
             return Err(tr!(
                 "shunting from this signal does not lead here",
@@ -1756,6 +1803,9 @@ impl Tracks {
             shunting: false,
             early: false,
             from_afar: false,
+            flank: vec![],
+            occupied: vec![],
+            kept_free: vec![],
             parts,
         });
     }
@@ -2247,6 +2297,7 @@ mod tests {
             lines,
             dead_end: false,
             slow: false,
+            max_speed: None,
             length: None,
             free_delay: 0.0,
             station: String::new(),

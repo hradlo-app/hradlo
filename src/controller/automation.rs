@@ -2110,12 +2110,10 @@ impl Controller {
                     visited: r.visited,
                 };
                 run.speed = coded(self.speed_at(run, r.current, arrived));
-            } else if !run.hidden
-                && clock - since >= SPEED_UP
-                && visited > 0
-                && self.leaves_station(run, r.current)
-            {
-                run.speed = coded(run.train.line_speed.into());
+            } else if !run.hidden && clock - since >= SPEED_UP && visited > 0 {
+                if let Some(speed) = self.leaves_station(run, r.current) {
+                    run.speed = coded(speed.into());
+                }
             }
         }
         if visited == 0 && (arrived || route.is_some_and(|r| r.visited > 0)) {
@@ -2333,26 +2331,36 @@ impl Controller {
             || self.rolling_time(run) > 0.0
             || self.section_station(p.section).is_some();
         let before_station = last && (station || next().any(|n| n.standing));
-        let t = &run.train;
         f64::from(if slow || before_station {
-            t.station_speed
+            run.train.station_speed
         } else {
-            t.line_speed
+            self.line_speed(run, p.section)
         })
     }
 
+    /// Line speed of the train, unless the section has a lower limit.
+    fn line_speed(&self, run: &Run, section: usize) -> u8 {
+        let t = &run.train;
+        let limit = self.plan.sections[section].max_speed;
+        limit.map_or(t.line_speed, |m| t.line_speed.min(m.max(t.station_speed)))
+    }
+
     /// Is the train on the way out of the station where it stood, with only the open line
-    /// in front of it?
-    fn leaves_station(&self, run: &Run, part: usize) -> bool {
+    /// in front of it? Then it may already have this speed.
+    fn leaves_station(&self, run: &Run, part: usize) -> Option<u8> {
         let route = &self.tracks.routes[run.origin().moves[run.last_move.1].route];
         let slow = |p: usize| self.plan.sections[route.parts[p].section].slow;
         let next = part + 1;
         let last = route.parts.len() - 1;
-        run.origin().standing
+        let leaves = run.origin().standing
             && next <= last
             && !slow(part)
-            && route.parts[next].switches.is_empty()
-            && self.speed_at(run, next, next == last) == f64::from(run.train.line_speed)
+            && route.parts[next].switches.is_empty();
+        let speed = |p: usize| self.line_speed(run, route.parts[p].section);
+        let beyond = leaves.then(|| speed(next))?;
+        // it does not have to slow down there
+        let on_line = self.speed_at(run, next, next == last) == f64::from(beyond);
+        on_line.then(|| beyond.min(speed(part)))
     }
 
     /// First sections behind the signal in front of the train.
@@ -3768,6 +3776,35 @@ mod tests {
         let mut other = z.r.plan.clone();
         other.trains.retain(|t| t.address == 11);
         assert_eq!(z.r.can_change_plan(&other), Ok(()));
+    }
+
+    #[test]
+    fn highest_speed_of_sections() {
+        let mut z = Bench::with(&[5]);
+        let mut plan = z.r.plan.clone();
+        let t = plan.trains.iter_mut().find(|t| t.address == 5).unwrap();
+        (t.station_speed, t.line_speed) = (30, 70);
+        // behind the station, then a limit lower than the station speed, then none
+        for (sensor, speed) in [(2, 60), (32, 50), (30, 5)] {
+            let s = plan.sections.iter_mut().find(|s| s.sensor == Some(sensor));
+            s.unwrap().max_speed = Some(speed);
+        }
+        z.r.set_plan(plan);
+        z.command("train 5 1").unwrap();
+        let mut fastest = BTreeMap::new();
+        while fastest.len() < 3 || !z.at(5).iter().any(|s| [15, 16].contains(s)) {
+            z.run(0.1);
+            if let [only] = z.at(5)[..] {
+                let top = fastest.entry(only).or_insert(0);
+                *top = speed(&z, 5).max(*top);
+            }
+        }
+        for (sensor, limit) in [(2, 60), (32, 50), (30, 30)] {
+            if let Some(&top) = fastest.get(&sensor) {
+                assert!(top <= coded(limit.into()), "{sensor}: {top}, {fastest:?}");
+            }
+        }
+        assert_eq!(fastest[&32], coded(50.0), "{fastest:?}");
     }
 
     /// The section with switches behind a station goes on far along the line.

@@ -135,7 +135,8 @@ impl Controller {
         let way = ways.next().filter(|_| ways.next().is_none())?;
         let mut parts = way.parts.iter();
         let simple = parts.all(|p| p.switches.is_empty() && self.sensor(p.section).is_some());
-        simple.then_some(way)
+        let alone = way.flank.is_empty() && way.occupied.is_empty();
+        (simple && alone).then_some(way)
     }
 
     pub(super) fn works_by_itself(&self, signal: usize) -> bool {

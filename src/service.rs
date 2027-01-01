@@ -1,6 +1,6 @@
 //! What the operation tells about locomotives: how long they have run, when their wheels
-//! were cleaned, how fast they really go and how far they roll on. Stored next to the
-//! plan. The simulator has a file of its own, its trains need no cleaning.
+//! were cleaned, how fast they really go and how far they roll on. Also what has happened in
+//! the sections and on the switches. Stored next to the plan. The simulator has a file of its own, its trains need no cleaning.
 
 use std::collections::BTreeMap;
 use std::io;
@@ -32,6 +32,34 @@ pub struct Service {
     pub guide: bool,
     /// By the address.
     pub locomotives: BTreeMap<u16, Record>,
+    #[serde(default, skip_serializing_if = "Usage::is_empty")]
+    pub usage: Usage,
+}
+
+/// What has happened on the layout, see `controller/statistics.rs`.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
+pub struct Usage {
+    /// Milliseconds since 1970, when the counting began.
+    pub since: u64,
+    /// By the sensor.
+    pub sections: BTreeMap<u16, SectionUsage>,
+    /// Movements by the address.
+    pub switches: BTreeMap<u16, u32>,
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
+pub struct SectionUsage {
+    pub trains: u32,
+    /// Seconds.
+    pub occupied: f64,
+    /// Short losses of contact.
+    pub losses: u32,
+}
+
+impl Usage {
+    pub fn is_empty(&self) -> bool {
+        self.sections.is_empty() && self.switches.is_empty()
+    }
 }
 
 fn yes() -> bool {
@@ -92,6 +120,7 @@ impl Default for Service {
             clean_after: CLEAN_AFTER,
             guide: true,
             locomotives: BTreeMap::new(),
+            usage: Usage::default(),
         }
     }
 }

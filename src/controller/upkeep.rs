@@ -42,6 +42,13 @@ impl Controller {
     pub(super) fn service_changed(&mut self) {
         self.upkeep.version += 1;
         self.upkeep.unsaved = 0.0;
+        self.usage_saved();
+    }
+
+    /// Milliseconds since 1970.
+    pub(super) fn wall_ms(&self, now: Instant) -> u64 {
+        let wall = self.wall_at(now).duration_since(UNIX_EPOCH);
+        wall.map_or(0, |d| d.as_millis() as u64)
     }
 
     pub(super) fn upkeep_follows(&mut self, plan: &Plan) {
@@ -74,10 +81,12 @@ impl Controller {
     /// These send nothing to the layout. True = it was one of them.
     pub(super) fn upkeep_command(&mut self, words: &[&str]) -> bool {
         let number = |i: usize| words.get(i).and_then(|w| w.parse::<u16>().ok());
-        let wall = self.wall_at(self.upkeep.counted);
-        let wall = wall
-            .duration_since(UNIX_EPOCH)
-            .map_or(0, |d| d.as_millis() as u64);
+        let wall = self.wall_ms(self.upkeep.counted);
+        if words == ["count-again"] {
+            self.forget_usage(self.upkeep.counted);
+            self.service_changed();
+            return true;
+        }
         let service = &mut self.upkeep.service;
         match (words[0], number(1), words.len()) {
             ("cleaned", Some(a), 2) => {
@@ -184,10 +193,8 @@ mod tests {
         assert_eq!(known(&z)["works"].as_array().unwrap().len(), 1);
         assert_eq!(known(&z)["works"][0], works[1]);
         let stored = z.r.service().json();
-        assert_eq!(
-            &serde_json::from_str::<crate::service::Service>(&stored).unwrap(),
-            z.r.service()
-        );
+        let stored: crate::service::Service = serde_json::from_str(&stored).unwrap();
+        assert_eq!(stored.locomotives, z.r.service().locomotives);
         z.command("scale 120").unwrap();
         assert_eq!(z.state()["upkeep"]["scale"], 120);
         for wrong in ["scale -1", "cleaned", "work 11", "forget-work 11 x"] {

@@ -11,6 +11,7 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 
 use crate::loconet::LAST_FUNCTION;
+use crate::route_table::RouteTable;
 use crate::rules::Rule;
 use crate::signals::{Aspect, Command, Limit, Signalling, Speed};
 use crate::stations::{Settings, System};
@@ -70,6 +71,9 @@ pub struct Plan {
     pub arrows: Vec<Arrow>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub distant_signals: Vec<DistantSignal>,
+    /// Which of the routes found in the drawing may be used.
+    #[serde(default, skip_serializing_if = "RouteTable::is_default")]
+    pub route_table: RouteTable,
 }
 
 /// A part of the plan with its own tab above it; only for looking, it does not divide
@@ -99,6 +103,10 @@ pub struct Section {
     /// Automatic trains keep to their station speed here.
     #[serde(default)]
     pub slow: bool,
+    /// Percent of full speed that automatic trains do not exceed here. They never go slower than
+    /// their station speed, because their stopping times rely on it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_speed: Option<u8>,
     /// Real length in centimeters, for the simulator; None = it estimates it.
     #[serde(default)]
     pub length: Option<u32>,
@@ -546,6 +554,7 @@ impl Default for Plan {
             structures: vec![],
             arrows: vec![],
             distant_signals: vec![],
+            route_table: RouteTable::default(),
         }
     }
 }
@@ -692,6 +701,7 @@ impl Plan {
             && self.drawn_signals().eq(other.drawn_signals())
             && self.distant_signals == other.distant_signals
             && self.turntables == other.turntables
+            && self.route_table == other.route_table
     }
 
     /// Locomotives coupled to the given one.
@@ -861,6 +871,14 @@ impl Plan {
                     "the length of section {} must be 1 to 100000 cm",
                     "délka úseku {} musí být 1 až 100000 cm",
                     "die Länge von Abschnitt {} muss 1 bis 100000 cm sein",
+                    u.name
+                ));
+            }
+            if u.max_speed.is_some_and(|p| !(1..=100).contains(&p)) {
+                return Err(tr!(
+                    "section {}: the highest speed must be 1 to 100 %",
+                    "úsek {}: nejvyšší rychlost musí být 1 až 100 %",
+                    "Abschnitt {}: Die Höchstgeschwindigkeit muss 1 bis 100 % sein",
                     u.name
                 ));
             }

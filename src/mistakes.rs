@@ -30,6 +30,8 @@ pub enum Repair {
     AddSwitch(SwitchSymbol),
     /// The track ends there on purpose.
     DeadEnd,
+    /// Remove these decisions from `Plan::route_table`.
+    ForgetRoutes(Vec<usize>),
 }
 
 /// All mistakes of the plan, those that are only not filled in yet at the end.
@@ -62,6 +64,7 @@ pub fn mistakes(plan: &Plan) -> Vec<Mistake> {
     }
     found.extend(foreign_sensors(plan));
     found.extend(blocked_switches(plan, &tracks));
+    found.extend(crate::route_table::mistakes(plan, &tracks));
     let at_table = |p: &Point| {
         let away = |t: &crate::turntables::Turntable| (p[0] - t.x).hypot(p[1] - t.y) - t.radius;
         plan.turntables.iter().any(|t| away(t).abs() <= 6.0)
@@ -270,6 +273,7 @@ mod tests {
             lines: vec![line.to_vec()],
             dead_end: false,
             slow: false,
+            max_speed: None,
             length: None,
             free_delay: 0.0,
             station: String::new(),

@@ -12,6 +12,37 @@ frei, weil Züge für kurze Momente den Kontakt verlieren.
 
 ![Das gewählte Gleis eines Zuges und die hervorgehobenen Gleise, zu denen eine Fahrstraße gestellt werden kann](../../images/de/route.webp)
 
+Ist das Zielgleis besetzt, fragt Hradlo zuerst nach. Dann stellt es die Fahrstraße ein, das Signal
+bleibt aber auf Halt. Sobald das Gleis frei ist, geht das Signal von selbst auf Fahrt.
+
+## Die Tabelle der Fahrstraßen
+
+Hradlo findet alle möglichen Fahrstraßen im Gleisplan, Sie müssen sie nicht eingeben. In der Tabelle
+sehen Sie alle und können einzelne sperren:
+
+1. Klicken Sie auf die drei Punkte („Mehr“) und dann auf „Fahrstraßen“.
+2. Klicken Sie auf den Namen eines Ziels. Hradlo zeigt die Fahrstraße im Gleisplan.
+3. Entfernen Sie das Häkchen bei einer Fahrstraße, die nicht verwendet werden soll.
+4. Klicken Sie auf „Speichern“.
+
+Eine gesperrte Fahrstraße stellt Hradlo nicht ein, auch nicht für automatische Züge. Speichern können
+Sie die Tabelle nur, wenn keine Fahrstraße eingestellt und kein Zug im Automatikbetrieb ist.
+
+Wollen Sie jede Fahrstraße freigeben, haken Sie „Nur freigegebene Fahrstraßen verwenden“ an. Eine
+Fahrstraße, die nach einer Änderung des Gleisplans dazukommt, wartet dann auf Ihre Freigabe. Die
+„Prüfung des Gleisplans“ weist darauf hin.
+
+### Bedingungen einer Fahrstraße
+
+Eine Fahrstraße kann mehr brauchen als ihre eigenen Gleise und Weichen. Klicken Sie in der Tabelle auf
+das Ziel und wählen Sie die Bedingung unter „Bedingung hinzufügen…“:
+
+- **Weiche gerade** oder **Weiche abzweigend**: Hradlo stellt auch diese Weiche und verschließt sie mit
+  der Fahrstraße. Das eignet sich für eine Schutzweiche, über die ein anderer Zug von der Seite käme.
+- **Freier Abschnitt**: Die Fahrstraße lässt sich nur einstellen, wenn dieser Abschnitt frei ist. Bis sie
+  aufgelöst ist, führt keine andere dorthin. Wird er vor der Abfahrt besetzt, geht das Signal auf Halt.
+- **Besetzter Abschnitt**: Die Fahrstraße lässt sich nur einstellen, wenn dort ein Zug steht.
+
 ## Rangieren
 
 Beim Rangieren kommt ein Zug auf ein anderes Gleis desselben Bahnhofs. Er fährt dabei nicht um die

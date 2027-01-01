@@ -31,6 +31,15 @@ In sections with switches, a train keeps its station speed. When it leaves a sta
 5 seconds after it reaches the last of these sections. In the section before the next station, it
 slows down. In a section that you marked as slow, it does not accelerate.
 
+You can also limit the speed in one section:
+
+1. In the editor of the plan, select the track.
+2. Fill in "Highest speed of automatic trains (%)", for example 50.
+
+The limit is a percentage of the full speed, the same as the line speed of a locomotive. A train
+never goes slower than its station speed, because its stopping times depend on it. The limit does
+not apply to trains that you drive by hand.
+
 If the section with the first switches of a station is long, a train can wait in it for the entry
 signal:
 
