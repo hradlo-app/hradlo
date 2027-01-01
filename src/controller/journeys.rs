@@ -74,6 +74,7 @@ impl Controller {
         sections
             .filter(|&s| self.tracks.section(s) == Some(s) && Some(s) != start)
             .filter(|&s| match self.auto.owners.get(&s) {
+                _ if self.track_closed(s).is_some() => true,
                 Some(&a) => !leaves(a),
                 None => self.occupied(s) && !self.route_train(s).is_some_and(leaves),
             })
@@ -296,6 +297,9 @@ impl Controller {
         if goal == start {
             return None;
         }
+        if let Some(why) = self.track_closed(goal) {
+            return Some(why);
+        }
         match self.auto.owners.get(&goal) {
             Some(a) if !self.auto.runs.get(a).is_some_and(Run::active) => Some(tr!(
                 "{} stands on track {track}",
@@ -326,6 +330,13 @@ impl Controller {
         let problem = self.journey_problem(&j, &way);
         let ready = problem.is_none();
         let warning = problem.or_else(|| {
+            if let Some(why) = sections.iter().skip(1).find_map(|&s| self.track_closed(s)) {
+                return Some(tr!(
+                    "{why}. The way leads there, the train will wait until the track is open",
+                    "{why}. Cesta tudy vede, vlak počká, až výluka skončí",
+                    "{why}. Der Weg führt dorthin, der Zug wartet, bis die Sperrung endet"
+                ));
+            }
             let s = sections.iter().find(|s| taken.contains(s))?;
             Some(tr!(
                 "section {} on the way is occupied, the train will wait until it is free",
@@ -525,6 +536,9 @@ impl Controller {
         let mut node = run.node;
         while let Some(m) = run.trip.nodes[node].moves.first() {
             if let Some(&s) = m.sections.iter().find(|s| obstacles.contains(s)) {
+                if let Some(why) = self.track_closed(s) {
+                    return why;
+                }
                 let track = self.section_name(s);
                 return match self.auto.owners.get(&s) {
                     Some(&a) => tr!(

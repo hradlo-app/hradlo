@@ -62,7 +62,9 @@ function legendGroups() {
       ...some(!desk, () => [[legendSample({track:""}), say("The sensor has not reported yet", "Snímač se ještě neohlásil", "Der Melder hat sich noch nicht gemeldet")]]),
       ...some(!desk && plan.sections.some(u => isSiding(plan, u)), () => [[legendSample({siding:true}), say("Track only for shunting", "Kolej jen pro posun", "Gleis nur zum Rangieren")]]),
       ...some(routes.length, () => [[legendSample({under:s => svg("path", {d:"M0 13H66", class:"startline"}, s)}), say("Start of the route that you are choosing", "Začátek cesty, kterou právě volíte", "Start der Fahrstraße, die Sie gerade wählen")],
-        [legendSample({add:s => svg("path", {d:"M0 13H66", class:"hit"}, svg("g", {class:"block target"}, s))}), say("Possible destination of this route", "Možný cíl této cesty", "Mögliches Ziel dieser Fahrstraße")]])]],
+        [legendSample({add:s => svg("path", {d:"M0 13H66", class:"hit"}, svg("g", {class:"block target"}, s))}), say("Possible destination of this route", "Možný cíl této cesty", "Mögliches Ziel dieser Fahrstraße")]]),
+      ...[[true, say("Closed track, or a switch closed in its position", "Výluka koleje, nebo výhybka uzavřená ve své poloze", "Gesperrtes Gleis oder in ihrer Stellung gesperrte Weiche")], [false, say("Note on a track or a switch", "Štítek na koleji nebo výhybce", "Hinweis an einem Gleis oder einer Weiche")]].map(([closed, words]) =>
+        [legendSample({add:s => { svg("rect", {x:23, y:4, width:20, height:18, class:"backdrop"}, s); markShape(33, 13, {closed}, s); }}), words])]],
     [say("Trains", "Vlaky", "Züge"), some(plan.locomotives.length, () => [
       [legendName("12", "occupied"), say("Train on the track", "Vlak na koleji", "Zug auf dem Gleis")],
       [legendName("12", "free held"), say("The train is going there", "Vlak tam teprve jede", "Der Zug fährt erst dorthin")],

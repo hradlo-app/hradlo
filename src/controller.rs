@@ -30,6 +30,7 @@ mod drivers;
 mod feedback;
 mod interlocking;
 mod journeys;
+pub mod marks;
 mod measuring;
 mod peers;
 pub mod positions;
@@ -95,7 +96,7 @@ struct Queued {
 pub fn may_start(command: &str) -> bool {
     match command.split_whitespace().collect::<Vec<_>>()[..] {
         ["speed" | "train" | "power" | "accept-from", .., value] => value != "0",
-        ["resume" | "consent" | "dispatch" | "route" | "shunt", ..] => true,
+        ["resume" | "consent" | "dispatch" | "route" | "shunt" | "mark", ..] => true,
         _ => false,
     }
 }
@@ -355,6 +356,7 @@ impl Controller {
             self.rebuild_tracks();
             self.lines.clear();
         }
+        self.marks_follow();
         self.find_lines();
         self.find_stations();
         self.trains_changed(redraw);
@@ -985,6 +987,10 @@ impl Controller {
         if self.upkeep_command(&words) {
             return Ok(());
         }
+        if *kind == "mark" {
+            self.may_control()?;
+            return self.mark_command(values);
+        }
         if !self.state.connected {
             return Err(tr!(
                 "there is no connection to the command station",
@@ -1239,6 +1245,9 @@ impl Controller {
                 "{name} hat keinen Antrieb, nur ein Zug stellt sie"
             ));
         }
+        if let Some(why) = self.switch_closed(lt, straight) {
+            return Err(why);
+        }
         if let Some(route) = self.locked_by(lt) {
             return Err(tr!(
                 "{name} is locked, {route} leads over it",
@@ -1489,7 +1498,7 @@ impl Controller {
             "{{\"language\":\"{}\",\"control\":\"{}\",\"version\":{},\"connected\":{},\"error\":{},\"address\":{},\"station\":{},\"system\":{},\"sensorNumbers\":{},\"bridged\":{},\"simulator\":{},\
              \"power\":{},\"unresponsive\":{},\"received\":{},\"invalid\":{},\"disconnects\":{},\"stops\":{},\
              \"sensors\":{{{blocks}}},\"switches\":{{{switches}}},\"lastSwitches\":{{{last_switches}}},\"contacts\":{{{contacts}}},\"aspects\":{{{aspects}}},\"distant\":{{{distant}}},\"blocks\":{{{blocks_shown}}},\"lines\":[{lines_shown}],\"stations\":[{}],\"routes\":[{}],\"throttles\":[{throttles}],\"foreign\":[{}],\
-             \"automation\":{},\"upkeep\":{},\"positions\":{},\"detectors\":{},\"clock\":{},\"programming\":{},\"rules\":[{}],\"turntables\":[{}],\"whereabouts\":[{}],\"wagons\":{{{}}},\"notices\":[{notices}]}}",
+             \"automation\":{},\"upkeep\":{},\"positions\":{},\"detectors\":{},\"clock\":{},\"programming\":{},\"rules\":[{}],\"turntables\":[{}],\"whereabouts\":[{}],\"wagons\":{{{}}},\"marks\":[{}],\"notices\":[{notices}]}}",
             crate::lang::get().id(),
             self.control_json(),
             self.version,
@@ -1520,6 +1529,7 @@ impl Controller {
             self.bridges_json(),
             self.whereabouts_json(),
             self.wagons_json(),
+            self.marks_json(),
         )
     }
 }

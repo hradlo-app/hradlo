@@ -8,7 +8,7 @@
   --row:#242424;--own:#2d211a;--card:#222;--head:#333;--input:#101010;--toast:#111;
   --accent:#ff5200;--accent-hover:#ff7433;--on-accent:#140700;--caution:#ffc61a; /* orange of the Czech railways */
   --track:#e6e6e6;--unknown:#777;--occupied:#ff3a24;--free:#3dff4e;--select:#62bfd8;--pointed:#fff;--route:#3dff4e;--broken:#ff9d1e;--glow:#62bfd866;--shunt:#3dff4e;--signal:#e6e6e6;--error:#ff8a8a;--missing:#ffc61a;
-  --arrow:#4a78d6;--structure:#4a78d6; /* platforms and bridges are blue lines in the JOP */
+  --sign:#ffc61a;--arrow:#4a78d6;--structure:#4a78d6; /* platforms and bridges are blue lines in the JOP */
 }
 /* Color only where it says something: red is occupied, stop and a fault, green is a route and
    what is running, yellow asks for attention, --accent is what is chosen or can be pressed.
@@ -111,6 +111,8 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .block .siding{stroke-dasharray:9 5}
 .block .hit,.structure .hit{stroke:transparent;stroke-width:20}
 .arrow path{fill:var(--unknown)}.arrow.set path{fill:var(--arrow)}.arrow.broken path{fill:var(--broken)}.arrow.selected path{fill:var(--select);stroke:none!important}.arrow .touch{fill:transparent;stroke:none}
+/* notes and closures; the color is the same in all looks, black around it keeps it readable on a light one */
+.sign{fill:var(--sign);stroke:none}.sign.closed{fill:none;stroke:var(--sign);stroke-width:3.5;stroke-linecap:round}
 .structure path{fill:none}.structure path:not(.hit){stroke:var(--structure);stroke-width:10}
 .structure.road path:not(.hit){stroke:var(--unknown);stroke-width:2}.road .dashes{stroke-dasharray:7 5}
 /* only in some looks, see looks.css */

@@ -1597,6 +1597,9 @@ impl Controller {
         }
         let turns = run.place().standing && m.forward != run.place().forward;
         let check = self.check(now, &route, Some(run.address))?;
+        if let Some(why) = m.beyond.iter().find_map(|&s| self.track_closed(s)) {
+            return Err(why);
+        }
         if turns && !run.clear {
             return Err(self.too_long(run, None));
         }
@@ -1668,6 +1671,9 @@ impl Controller {
         let obstacles = (0..self.plan.sections.len())
             .filter(|&s| self.tracks.section(s) == Some(s))
             .filter(|&s| {
+                if self.track_closed(s).is_some() {
+                    return true;
+                }
                 let user = self.auto.owners.get(&s).copied();
                 match user.or(self.route_train(s)) {
                     // a parked train will release everything but its track

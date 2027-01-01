@@ -28,6 +28,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 
 use super::clock::Clock;
+use super::marks::Mark;
 use super::{json_list, text_json, Controller};
 use crate::deadlock::Witness;
 use crate::journey::Journey;
@@ -65,6 +66,9 @@ pub struct Positions {
     /// Address -> sensors where the locomotive was, only for its name on the plan.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub whereabouts: BTreeMap<u16, Vec<u16>>,
+    /// Notes and closures of tracks and switches.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub marks: Vec<Mark>,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq)]
@@ -187,6 +191,7 @@ pub(super) struct Memory {
     saved: Positions,
     pub(super) times: Vec<StopTime>,
     pub(super) facing: BTreeMap<u16, Facing>,
+    pub(super) marks: Vec<Mark>,
     version: u64,
     /// Nothing is remembered before the stored places are loaded and after the end.
     open: bool,
@@ -225,7 +230,9 @@ impl Controller {
         self.memory.times = stored.times.clone();
         self.memory.facing = stored.facing.clone();
         self.restore_whereabouts(&stored.whereabouts);
+        self.memory.marks.clone_from(&stored.marks);
         self.memory.saved = stored;
+        self.marks_follow();
         self.memory.open = true;
     }
 
@@ -278,13 +285,16 @@ impl Controller {
                 times: self.memory.times.clone(),
                 facing: self.memory.facing.clone(),
                 whereabouts,
+                marks: self.memory.marks.clone(),
             };
             self.memory.version += 1;
         } else if moved
             || self.memory.times != self.memory.saved.times
             || self.memory.facing != self.memory.saved.facing
             || whereabouts != self.memory.saved.whereabouts
+            || self.memory.marks != self.memory.saved.marks
         {
+            self.memory.saved.marks.clone_from(&self.memory.marks);
             self.memory.saved.whereabouts = whereabouts;
             self.memory.saved.switches = switches;
             self.memory.saved.times.clone_from(&self.memory.times);
@@ -297,6 +307,12 @@ impl Controller {
             self.memory.saved.clock = new;
             self.memory.version += 1;
         }
+    }
+
+    /// Without a connection nobody watches the trains, but a mark has to be stored anyway.
+    pub(super) fn remember_marks(&mut self) {
+        self.memory.saved.marks.clone_from(&self.memory.marks);
+        self.memory.version += 1;
     }
 
     /// Notes how the trains standing on tracks are turned.

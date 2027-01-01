@@ -294,11 +294,11 @@ function showNames(alive) {
   }
   const list = [...names, ...next].map(([i, name, kind], k) => [i, name, `train${sectionStates[i]}${heldSections.get(i) || ""} ${kind}`, k < names.length]);
   // signals of the relay desk take more room
-  const key = JSON.stringify([document.documentElement.dataset.look, list, tables]);
+  const key = JSON.stringify([document.documentElement.dataset.look, list, tables, markBoxes]);
   if (key === nameKey) return;
   nameKey = key;
   // the track is interrupted under the name
-  const taken = [];
+  const taken = [...markBoxes];
   nameLayer.replaceChildren(...list.flatMap(([i, name, kind, must]) => {
     const place = placeName(i, name, must, taken);
     if (!place) return [];

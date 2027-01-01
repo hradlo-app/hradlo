@@ -24,6 +24,41 @@ pub enum Place {
     At([i32; 2]),
 }
 
+impl Place {
+    pub fn of_section(plan: &Plan, i: usize) -> Self {
+        let u = &plan.sections[i];
+        let same = |name: &str| plan.sections.iter().filter(|o| o.name == name).count() > 1;
+        match (u.sensor, u.name.as_str()) {
+            (Some(s), _) => Place::Sensor(s),
+            (None, name) if !name.is_empty() && !same(name) => Place::Track(name.into()),
+            _ => Place::at(u.lines.iter().flatten().next().copied().unwrap_or_default()),
+        }
+    }
+
+    /// The section that it means on the plan, unless it is a signal.
+    pub fn section(&self, plan: &Plan) -> Option<usize> {
+        match self {
+            Place::Signal(_) => None,
+            _ => (0..plan.sections.len()).find(|&i| Place::of_section(plan, i) == *self),
+        }
+    }
+
+    fn at(p: [f64; 2]) -> Self {
+        Place::At(p.map(|x| x.round() as i32))
+    }
+
+    pub fn name(&self, plan: &Plan) -> String {
+        match self {
+            Place::Signal(name) | Place::Track(name) => name.clone(),
+            Place::Sensor(s) => match plan.section_with(*s) {
+                Some(i) => plan.section_name(i),
+                None => tr!("sensor {s}", "snímač {s}", "Melder {s}"),
+            },
+            Place::At([x, y]) => format!("({x}, {y})"),
+        }
+    }
+}
+
 /// What tells a route from all the others.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct RouteKey {
@@ -140,23 +175,14 @@ impl RouteTable {
 impl RouteKey {
     pub fn new(plan: &Plan, tracks: &Tracks, r: &Route) -> Self {
         let signal = &plan.signals[r.signal];
-        let at = |p: [f64; 2]| Place::At(p.map(|x| x.round() as i32));
-        let track = |i: usize| {
-            let u = &plan.sections[i];
-            let same = |name: &str| plan.sections.iter().filter(|o| o.name == name).count() > 1;
-            match (u.sensor, u.name.as_str()) {
-                (Some(s), _) => Place::Sensor(s),
-                (None, name) if !name.is_empty() && !same(name) => Place::Track(name.into()),
-                _ => at(u.lines.iter().flatten().next().copied().unwrap_or_default()),
-            }
-        };
+        let track = |i: usize| Place::of_section(plan, i);
         let same = |n: &&crate::plan::Signal| !n.implied && n.name == signal.name;
         let from = if signal.implied {
             // a train that comes back from shunting starts one section farther by the same route
             let own = tracks.at_signal(r.signal);
             track(own.map_or(r.start, |s| tracks.section_at(s.0)))
         } else if signal.name.is_empty() || plan.signals.iter().filter(same).count() > 1 {
-            at([signal.x, signal.y])
+            Place::at([signal.x, signal.y])
         } else {
             Place::Signal(signal.name.clone())
         };
@@ -175,15 +201,7 @@ impl RouteKey {
     }
 
     fn name(&self, plan: &Plan) -> String {
-        let place = |p: &Place| match p {
-            Place::Signal(name) | Place::Track(name) => name.clone(),
-            Place::Sensor(s) => match plan.section_with(*s) {
-                Some(i) => plan.section_name(i),
-                None => tr!("sensor {s}", "snímač {s}", "Melder {s}"),
-            },
-            Place::At([x, y]) => format!("({x}, {y})"),
-        };
-        format!("{} → {}", place(&self.from), place(&self.to))
+        format!("{} → {}", self.from.name(plan), self.to.name(plan))
     }
 }
 

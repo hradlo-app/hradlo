@@ -1055,6 +1055,7 @@ impl Controller {
         }
         let check = self.passable(now, run, &m)?;
         let mut doubts = check.doubts.clone();
+        doubts.extend(self.notes_on(&self.tracks.routes[m.route]));
         let witness: Option<[Witness; 2]> = match accepted {
             Accepted::This => None,
             _ => {

@@ -92,7 +92,7 @@ function html(tag, attrs, ...children) {
   return e;
 }
 /// Thin marks on buttons, drawn like those of the zoom: characters for them look different in every system
-const ICONS = {window:"M14 5h5v5M19 5l-8 8M18 14v5H5V6h5", plus:"M12 5v14M5 12h14", close:"M6 6l12 12M18 6L6 18", up:"M6 15l6-6 6 6", back:"M15 6l-6 6 6 6", done:"M5 12.5l4.5 4.5L19 7.5", area:"M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5", dots:"M5 12h.01M12 12h.01M19 12h.01", way:"M5 4v16l15-8z", undo:"M8.5 5L4 9.5l4.5 4.5M4 9.5h10.5a5 5 0 0 1 0 10H9"};
+const ICONS = {window:"M14 5h5v5M19 5l-8 8M18 14v5H5V6h5", plus:"M12 5v14M5 12h14", close:"M6 6l12 12M18 6L6 18", up:"M6 15l6-6 6 6", back:"M15 6l-6 6 6 6", done:"M5 12.5l4.5 4.5L19 7.5", area:"M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5", dots:"M5 12h.01M12 12h.01M19 12h.01", tag:"M4 6.5h10l6 5.5-6 5.5H4z", way:"M5 4v16l15-8z", undo:"M8.5 5L4 9.5l4.5 4.5M4 9.5h10.5a5 5 0 0 1 0 10H9"};
 function icon(name, more = "") {
   const e = svg("svg", {viewBox:"0 0 24 24", class:`icon ${more}`.trim(), "aria-hidden":true});
   svg("path", {d:ICONS[name]}, e);
@@ -284,6 +284,7 @@ function draw(p, view) {
     g.onclick = toggle; g.onkeydown = onKey(toggle);
     return {n, i, g, t, desk};
   });
+  markLayer = svg("g", {class:"marks"}, s); markKey = null; markBoxes = [];
   nameLayer = svg("g", {class:"names"}, s); nameKey = null;
   $("#plan").replaceChildren(s);
   canvas = s;
@@ -402,7 +403,7 @@ function showRouteBar() {
       ? button(say("Set to stop", "Dát na stůj", "Auf Halt stellen"), () => command(`signal ${start} 0`))
       : block === "works" ? "" : button(block === "held" ? say("Give back to the block", "Vrátit autobloku", "An den Selbstblock zurückgeben") : block === "closed" ? say("Turn the line", "Otočit směr trati", "Richtung der Strecke wechseln") : waiting ? say("Allow a ride", "Povolit jízdu", "Fahrt erlauben") : say("Allow by hand", "Povolit ručně", "Von Hand erlauben"), () => command(`signal ${start} 1`)),
       ...(own.length ? [] : aspectChoice(n, start))] : []),
-    ...(n ? [] : [button(...close)])];
+    ...(n ? [] : [button(noteWord(), () => editMark("section", startTrack)), button(...close)])];
   if (n) parts.splice(1, 0, iconButton("close", ...close));
   // a signal has a narrow card with its picture beside the texts, so that it hides less of the plan
   bar.replaceChildren(...(n ? [...(aspect ? [html("span", {className:"aspect"}, signalPicture(n, aspect, true))] : []), html("div", {className:"beside"}, ...parts)] : parts));
@@ -618,7 +619,7 @@ function refresh() {
   if (state.version !== version && !editor && !timetable && !loading) { loading = true; loadPlan().finally(() => loading = false); return; }
   const locked = showRoutes(alive);
   showRouteBar();
-  const hidden = hidesTraffic();
+  const hidden = hidesTraffic(), marked = (kind, number) => { const m = alive && markOf(kind, number); return m ? `, ${markWords(m)}` : ""; };
   sectionStates = sectionViews.map(({u}) => {
     const [o, k] = state.sensors[u.sensor] || [null, false];
     return u.sensor === null ? " nosensor" : !alive || o === null ? "" : hidden ? " free" : k ? " flicker" : o ? " occupied" : " free";
@@ -627,7 +628,7 @@ function refresh() {
     const [o] = state.sensors[u.sensor] || [null];
     const c = "block" + sectionStates[i] + (heldSections.has(i) ? " reserved" : "") + (editor && editor.isSelected(g) ? " selected" : "") + (editor || timetable ? "" : isTarget(i) ? " target" : startTrack !== null && sameSection(startTrack, i) || !isChosen() && startable.has(i) ? " leads" : "") + (timetable ? timetable.sectionClass(i) : "");
     if (g.getAttribute("class") !== c) g.setAttribute("class", c);
-    text(t, `${sectionTitle(u)}: ${o === null ? say("unknown state", "neznámý stav", "unbekannter Zustand") : o ? say("occupied", "obsazeno", "besetzt") : say("free", "volno", "frei")}`);
+    text(t, `${sectionTitle(u)}: ${o === null ? say("unknown state", "neznámý stav", "unbekannter Zustand") : o ? say("occupied", "obsazeno", "besetzt") : say("free", "volno", "frei")}${marked("section", i)}`);
   });
   const from = editor || timetable || startTrack === null ? "" : plan.sections.filter((_, i) => sameSection(startTrack, i)).map(u => sectionPath(plan, u)).join("");
   if ((startLine.getAttribute("d") || "") !== from) startLine.setAttribute("d", from);
@@ -640,7 +641,7 @@ function refresh() {
     setClass(v.g, "switch" + (failed ? " failed" : k ? " flicker" : o ? " occupied" : "") + (locked[a] || "") + (editor && editor.isSelected(v.g) ? " selected" : ""));
     const [active, idle] = v.shapes[p === undefined ? "unknown" : p ? "straight" : "branch"];
     if (v.active.getAttribute("d") !== active) { if (v.active.hasAttribute("d")) showMove(v.active); v.active.setAttribute("d", active); v.idle.setAttribute("d", idle); }
-    const name = `${switchName(v.v)} (${say("address", "adresa", "Adresse")} ${a}): ${p === undefined ? say("unknown position", "neznámá poloha", "unbekannte Stellung") : p ? say("straight", "přímo", "gerade") : say("diverging", "odbočkou", "abzweigend")}${p !== undefined && known === undefined ? say(", the last known before closing", ", naposledy před vypnutím", ", zuletzt vor dem Beenden") : ""}${failed ? say(", it has not moved", ", nepřestavila se", ", sie hat sich nicht gestellt") : ""}`;
+    const name = `${switchName(v.v)} (${say("address", "adresa", "Adresse")} ${a}): ${p === undefined ? say("unknown position", "neznámá poloha", "unbekannte Stellung") : p ? say("straight", "přímo", "gerade") : say("diverging", "odbočkou", "abzweigend")}${p !== undefined && known === undefined ? say(", the last known before closing", ", naposledy před vypnutím", ", zuletzt vor dem Beenden") : ""}${failed ? say(", it has not moved", ", nepřestavila se", ", sie hat sich nicht gestellt") : ""}${marked("switch", a)}`;
     text(v.t, name); v.g.setAttribute("aria-label", name);
   }
   for (const v of signalViews) {
@@ -652,6 +653,7 @@ function refresh() {
     for (const [color, e] of v.desk) setClass(e, `lamp ${color}${lit.includes(color) ? " lit" : ""}${j === "call_on" && color === "white" ? " flashing" : ""}`);
   }
   refreshDistantSignals(alive);
+  showMarks(alive);
   hearChanges(alive);
   refreshTables(alive);
   if (editor) editor.onState();

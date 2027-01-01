@@ -348,8 +348,14 @@ impl Controller {
                 self.train_name(a)
             ));
         }
+        if let Some(why) = self.closed_on(r) {
+            return Err(why);
+        }
         if let Some(why) = self.without_consent(now, r, train) {
             return Err(why);
+        }
+        if train.is_none() {
+            c.doubts = self.notes_on(r);
         }
         for (i, p) in r.parts.iter().enumerate() {
             let sensor = self.sensor(p.section);

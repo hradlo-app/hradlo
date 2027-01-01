@@ -223,6 +223,7 @@ mod tests {
             ("legend.js", include_str!("web/legend.js")),
             ("routetable.js", include_str!("web/routetable.js")),
             ("arrows.js", include_str!("web/arrows.js")),
+            ("marks.js", include_str!("web/marks.js")),
             ("wagons.js", include_str!("web/wagons.js")),
             ("sounds.js", include_str!("web/sounds.js")),
             ("sizes.js", include_str!("web/sizes.js")),

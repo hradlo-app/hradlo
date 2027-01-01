@@ -79,7 +79,7 @@ const LISTS = {
   switches:{
     empty:say("There are no switches on the plan.", "Na plánku nejsou žádné výhybky.", "Im Gleisplan sind keine Weichen."),
     rows:() => plan.switches.map((v, i) => ({
-      number:v.address, shown:v.undriven ? "" : v.address, name:v.name || say("Switch", "Výhybka", "Weiche"), edit:() => editOnPlan("switches", i),
+      number:v.address, shown:v.undriven ? "" : v.address, name:v.name || say("Switch", "Výhybka", "Weiche"), edit:() => editOnPlan("switches", i), mark:["switch", v.address],
       buttons:v.undriven ? [] : [[say("Straight", "Přímo", "Gerade"), () => command(`switch ${v.address} 1`)], [say("Diverging", "Odbočkou", "Abzweigend"), () => command(`switch ${v.address} 0`)],
         // to try in the simulator what happens then
         ...(state && state.simulator && v.feedback ? [[say("Fault", "Porucha", "Störung"), () => command(`sim-stick ${v.address}`)]] : [])],
@@ -94,7 +94,7 @@ const LISTS = {
     empty:say("There are no sensors on the plan.", "Na plánku nejsou žádné snímače.", "Im Gleisplan sind keine Melder."),
     rows:() => [...new Set(plan.sections.map(u => u.sensor).filter(Boolean))].map(number => ({
       number, name:plan.sections.filter(u => u.sensor === number).map(u => u.name || say("Section", "Úsek", "Abschnitt")).join(", "), buttons:[],
-      edit:() => editOnPlan("sections", plan.sections.findIndex(u => u.sensor === number)),
+      edit:() => editOnPlan("sections", plan.sections.findIndex(u => u.sensor === number)), mark:["section", plan.sections.findIndex(u => u.sensor === number)],
       look:() => {
         const delay = Math.max(...plan.sections.filter(u => u.sensor === number).map(u => u.free_delay || 0)).toLocaleString(LOCALE);
         const [occupied, flickers, changes, losses] = state.sensors[number] || [null, false, 0, 0];
@@ -154,14 +154,16 @@ function renderList() {
     (r.choice || []).forEach(e => e.classList.add("ctl"));
     r.tr = html("tr", {ondblclick:e => { if (!e.target.closest("button,select")) r.edit(); }}, r.lamp, html("td", {className:"num", textContent:r.shown ?? r.number}),
       html("td", {className:"name"}, html("b", {textContent:r.name})), html("td", {className:"what"}, r.text, " ", r.more),
-      html("td", {}, html("div", {className:"buttons"}, ...(r.choice || []), ...r.controls, html("button", {type:"button", textContent:say("Edit", "Upravit", "Bearbeiten"), onclick:r.edit}))));
+      html("td", {}, html("div", {className:"buttons"}, ...(r.choice || []), ...r.controls, ...(r.mark ? [iconButton("tag", say("Note or closure", "Štítek nebo uzavření", "Hinweis oder Sperre"), () => editMark(...r.mark))] : []), html("button", {type:"button", textContent:say("Edit", "Upravit", "Bearbeiten"), onclick:r.edit}))));
     return r;
   });
   $("#listRows").replaceChildren(...(listRows.length ? listRows.map(r => r.tr) : [html("tr", {}, html("td", {colSpan:5, className:"quiet", textContent:list.empty}))]));
 }
 function refreshList(alive) {
   for (const r of listRows) {
-    const l = alive ? r.look() : {words:say("unknown state", "neznámý stav", "unbekannter Zustand")}, key = JSON.stringify([l.lamp, l.words, l.more]);
+    const l = alive ? r.look() : {words:say("unknown state", "neznámý stav", "unbekannter Zustand")}, m = alive && r.mark && markOf(...r.mark);
+    if (m) l.more = [l.more, markWords(m)].filter(Boolean).join(", ");
+    const key = JSON.stringify([l.lamp, l.words, l.more]);
     if (r.key !== key) {
       r.key = key;
       r.lamp.replaceChildren(l.lamps || (l.lamp === undefined ? "" : html("span", {className:`led ${l.lamp}`})));
