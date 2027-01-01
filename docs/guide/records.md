@@ -30,13 +30,13 @@ the file.
 Hradlo counts what happens on the layout. To see it, click the three dots ("More") and then
 "Statistics". The window has three tabs:
 
-- **Overview**: The length of the tracks, the longest section, the stations and the distance covered
+- **Overview**: The length of the tracks, the longest track, the stations and the distance covered
   by the trains.
-- **Sections**: How many times a train came, how long the section was occupied, and the short losses
+- **Tracks**: How many times a train came, how long the track was occupied, and the short losses
   of contact.
 - **Switches**: How many times each switch moved.
 
-Click the head of a column to sort the table. Many losses in one section show where to clean the
+Click the head of a column to sort the table. Many losses on one track show where to clean the
 rails.
 
 If you select the scale, the overview also shows the lengths in reality. Hradlo knows only the

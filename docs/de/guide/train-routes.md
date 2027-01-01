@@ -203,7 +203,7 @@ Signale können eine lange Strecke in Abschnitte teilen. Mehrere Züge können d
 Bei der echten Bahn arbeiten solche Signale von selbst. So richten Sie ein solches Signal ein:
 
 1. Wählen Sie beim Bearbeiten des Gleisplans das Signal am Ende des Abschnitts aus.
-2. Haken Sie „Selbstblocksignal“ an.
+2. Wählen Sie unter „Art“ „Selbstblocksignal“.
 
 Ist der nächste Abschnitt frei, zeigt das Signal von selbst Fahrt, auch ohne Zug. Ist der Abschnitt
 besetzt, zeigt es Halt. Es kündigt immer das nächste Signal an. Es zeigt auch Halt, wenn Hradlo einen

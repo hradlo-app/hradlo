@@ -116,7 +116,7 @@ Hradlo umí změřit skutečnou rychlost lokomotivy:
 1. Klikněte v řádku lokomotivy na „…“ a potom na „Rychlost a zastavování“.
 2. Klikněte na „Změřit rychlost…“.
 3. Klikněte v plánku na cíl. Trasa musí vést přes trať bez výhybek.
-4. Změřte délky úseků metrem a zadejte je. Výsledek je jen tak přesný jako tyto délky.
+4. Změřte délky kolejí metrem a zadejte je. Výsledek je jen tak přesný jako tyto délky.
 5. Vyberte nejvyšší rychlost a spusťte měření. Zůstaňte u lokomotivy.
 
 Lokomotiva jede několikrát tam a zpátky. Každá jízda je rychlejší, až do nejvyšší rychlosti. Platí
@@ -124,7 +124,8 @@ všechny pojistky jako u běžného vlaku. Když kliknete na „Ukončit měřen
 zastaví. Výsledky nad staniční rychlostí mohou být o pár procent nižší, protože lokomotiva na
 měřeném úseku zrychluje.
 
-Po měření ukazuje ovladač rychlost skutečného vlaku v km/h. Použije měřítko, které tam vyberete. Bez
+Po měření ukazuje ovladač rychlost skutečného vlaku v km/h. Použije
+[měřítko kolejiště](layout-plan.md#měřítko-kolejiště). Bez
 měřítka ukazuje cm/s. Když změníte [rychlost ve stanicích](#rychlosti-a-časy-zastavení),
 Hradlo spočítá nové časy zastavení ze změřených rychlostí.
 

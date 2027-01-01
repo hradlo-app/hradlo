@@ -9,12 +9,12 @@ záložce „Pravidla“ tlačítkem „+“. Má dvě části.
 **Kdy** určuje, co pravidlo spustí:
 
 - jen tlačítko „Spustit“ v seznamu
-- vlak vjede do úseku nebo z něj odjede
+- vlak vjede na kolej nebo z ní odjede
 - výhybka se přestaví do vybrané polohy
 - [modelový čas](automatic-operation.md#odjezdy-podle-hodin)
 
-Pravidlo pro úsek může platit jen pro jeden vlak. Hradlo pozná jen vlaky, které samo řídí. Když úsek
-obsadí něco jiného, spustí se pravidla pro „kterýkoli“. Pravidla pro úseky a výhybky mohou platit
+Pravidlo pro kolej může platit jen pro jeden vlak. Hradlo pozná jen vlaky, které samo řídí. Když kolej
+obsadí něco jiného, spustí se pravidla pro „kterýkoli“. Pravidla pro koleje a výhybky mohou platit
 jen v části dne, například od 18:00 do 6:00.
 
 **Potom** obsahuje kroky pravidla. Hradlo je dělá jeden po druhém:

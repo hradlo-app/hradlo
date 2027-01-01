@@ -31,14 +31,14 @@ nicht.
 Hradlo zählt, was auf der Anlage geschieht. Klicken Sie dazu auf die drei Punkte („Mehr“) und dann
 auf „Statistik“. Das Fenster hat drei Registerkarten:
 
-- **Übersicht**: Die Länge der Gleise, der längste Abschnitt, die Bahnhöfe und die Strecke, die
+- **Übersicht**: Die Länge der Gleise, das längste Gleis, die Bahnhöfe und die Strecke, die
   Züge gefahren sind.
-- **Abschnitte**: Wie oft ein Zug kam, wie lange der Abschnitt besetzt war, und kurze
+- **Gleise**: Wie oft ein Zug kam, wie lange das Gleis besetzt war, und kurze
   Kontaktverluste.
 - **Weichen**: Wie oft jede Weiche umgestellt wurde.
 
-Klicken Sie auf den Kopf einer Spalte, um die Tabelle zu sortieren. Viele Ausfälle in einem
-Abschnitt zeigen, wo Sie die Gleise reinigen sollten.
+Klicken Sie auf den Kopf einer Spalte, um die Tabelle zu sortieren. Viele Ausfälle auf einem
+Gleis zeigen, wo Sie die Gleise reinigen sollten.
 
 Wenn Sie den Maßstab wählen, zeigt die Übersicht auch die Längen in Wirklichkeit. Hradlo kennt nur
 die Längen, die Sie im Editor des Gleisplans eintragen.

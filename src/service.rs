@@ -24,7 +24,7 @@ const MAX_WORK: usize = 200;
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct Service {
-    /// 120 = the model is 120 times smaller; 0 = the user has not said it.
+    /// Where older versions kept the scale, it counts until the plan has its own, see `Plan::scale`.
     #[serde(default)]
     pub scale: u16,
     /// Hours of running between two cleanings of the wheels; 0 = no reminder.

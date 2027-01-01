@@ -189,7 +189,7 @@ Dlouhou trať můžou návěstidla rozdělit na oddíly. Vlaky pak můžou jet z
 taková návěstidla pracují sama. Návěstidlo autobloku nastavíte takhle:
 
 1. V úpravě plánu vyberte návěstidlo na konci úseku.
-2. Zaškrtněte „Oddílové návěstidlo autobloku“.
+2. V poli „Druh“ vyberte „Oddílové návěstidlo autobloku“.
 
 Když je další úsek volný, návěstidlo samo povolí jízdu, i bez vlaku. Když je úsek obsazený, ukazuje stůj.
 Vždy také předvěstí další návěstidlo. Stůj ukazuje i tehdy, když před ním Hradlo drží vlak.

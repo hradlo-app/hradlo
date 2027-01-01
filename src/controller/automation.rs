@@ -25,7 +25,7 @@ use crate::deadlock::{Guard, Unit, Witness};
 use crate::encode;
 use crate::journey::{Journey, START};
 use crate::loconet::{F0_F4, F5_F8};
-use crate::plan::{Locomotive, Plan, StopTrack, Train};
+use crate::plan::{Locomotive, Plan, Side, StopTrack, Train};
 use crate::routes::{Part, Route};
 use crate::trips::{Move, Node, Trip};
 
@@ -1489,7 +1489,7 @@ impl Controller {
                     false => drop(run.waiting.get_or_insert(clock)),
                 }
                 run.reason = why;
-                if self.signal_time(run.place()) > 0.0 {
+                if self.signal_time(run, run.place()) > 0.0 {
                     // it goes on to the signal, but no longer at line speed
                     run.speed = run.speed.min(coded(run.train.station_speed.into()));
                 }
@@ -1510,13 +1510,24 @@ impl Controller {
     /// How long the train goes on in the section where it waits for a signal on its way.
     pub(super) fn roll_in(&self, run: &Run) -> f64 {
         let usual = self.rolling_time(run).max(NO_ROUTE);
-        usual.max(self.signal_time(run.place()))
+        usual.max(self.signal_time(run, run.place()))
     }
 
-    /// The time that the user has set at the signal in front of a place on the way.
-    fn signal_time(&self, place: &Node) -> f64 {
+    /// After how long the train stops at a signal on its way that lets trains go on up to it: the
+    /// stopping time of the locomotive for that track, or the one for all from the signal.
+    fn signal_time(&self, run: &Run, place: &Node) -> f64 {
         let signal = place.signal.filter(|_| !place.standing);
-        signal.map_or(0.0, |s| self.plan.signals[s].stops_after)
+        let signal = signal.map(|s| &self.plan.signals[s]);
+        let Some(signal) = signal.filter(|s| s.stops_after > 0.0) else {
+            return 0.0;
+        };
+        let from = match signal.left {
+            true => Side::Right,
+            false => Side::Left,
+        };
+        let sensor = self.plan.sections[place.section].sensor;
+        let own = || self.plan.drive(run.address)?.time(sensor?, from);
+        own().unwrap_or(signal.stops_after)
     }
 
     /// The best route that can be set right now, or why there is none.
@@ -1850,7 +1861,7 @@ impl Controller {
         });
         match state {
             Some((Phase::Setting, _)) => {
-                let limit = self.signal_time(run.origin()).max(NOT_READY);
+                let limit = self.signal_time(run, run.origin()).max(NOT_READY);
                 if run.speed > 0 && clock - since >= limit {
                     run.stop(clock);
                 }
@@ -2351,10 +2362,9 @@ impl Controller {
         let Some(kmh) = self.plan.sections[section].max_kmh else {
             return t.line_speed;
         };
-        let service = self.service();
-        let record = service.locomotives.get(&run.address);
+        let record = self.service().locomotives.get(&run.address);
         record.map_or(t.station_speed, |r| {
-            r.percent_within(kmh, service.scale, t.station_speed, t.line_speed)
+            r.percent_within(kmh, self.scale(), t.station_speed, t.line_speed)
         })
     }
 
@@ -2617,7 +2627,7 @@ impl Controller {
             let track = |s: usize| {
                 let u = &self.plan.sections[s];
                 match (u.name.as_str(), u.sensor) {
-                    ("", Some(n)) => tr!("section {n}", "úsek {n}", "Abschnitt {n}"),
+                    ("", Some(n)) => tr!("track without a name (sensor {n})", "kolej bez názvu (snímač {n})", "Gleis ohne Namen (Melder {n})"),
                     (n, _) => n.into(),
                 }
             };
@@ -3823,10 +3833,8 @@ mod tests {
         let t = plan.trains.iter_mut().find(|t| t.address == 5).unwrap();
         (t.station_speed, t.line_speed) = (30, 70);
         // one percent is one km/h
-        let mut service = crate::service::Service {
-            scale: 100,
-            ..Default::default()
-        };
+        let mut service = crate::service::Service::default();
+        plan.scale = Some(100);
         let record = service.locomotives.entry(5).or_default();
         record.measured(50, 50.0 / 3.6);
         z.r.set_service(service);
@@ -3960,12 +3968,30 @@ mod tests {
     #[test]
     fn stops_later_in_a_long_section() {
         let (station, line) = (coded(60.0), coded(100.0));
-        for seconds in [0.0, 8.0] {
-            let mut z = Bench::with_on(&[17], Plan::signal_at_the_switch(seconds));
+        // the locomotive may have its own time there, it counts only for the right side
+        let own = |time, from| {
+            let mut plan = Plan::signal_at_the_switch(8.0).with_drives();
+            let l = plan.locomotives.iter_mut().find(|l| l.address == 17);
+            let drive = l.unwrap().drive.as_mut().unwrap();
+            drive.stops.push(crate::driving::Stopping {
+                sensor: 1,
+                from,
+                time,
+                other: None,
+            });
+            plan
+        };
+        for (seconds, plan) in [
+            (0.0, Plan::signal_at_the_switch(0.0)),
+            (8.0, Plan::signal_at_the_switch(8.0)),
+            (6.0, own(6.0, Side::Right)),
+            (8.0, own(6.0, Side::Left)),
+        ] {
+            let mut z = Bench::with_on(&[17], plan.clone());
             assert_eq!(speeds_in(&mut z, 17, &[29, 31, 1]), [line, line, station]);
             z.no_accident();
             // a route from the other side leads to its track
-            let mut z = Bench::with_on(&[17], Plan::signal_at_the_switch(seconds));
+            let mut z = Bench::with_on(&[17], plan);
             speeds_in(&mut z, 17, &[29]);
             z.route("Sig-3-D", 11, "").unwrap();
             let rides = |z: &Bench| z.r.auto.runs[&17].speed > 0;

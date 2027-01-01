@@ -9,12 +9,12 @@ click "+" in the tab "Rules". A rule has two parts.
 **When** contains the start of the rule:
 
 - only the button "Run" in the list
-- a train enters or leaves a section
+- a train enters or leaves a track
 - a switch moves to the selected position
 - a [model time](automatic-operation.md#departures-by-the-clock)
 
-A rule for a section can apply to only one train. Hradlo identifies only the trains that it drives.
-If something else occupies the section, the rules for "any" start. Rules for sections and switches
+A rule for a track can apply to only one train. Hradlo identifies only the trains that it drives.
+If something else occupies the track, the rules for "any" start. Rules for tracks and switches
 can apply to a part of the day, for example from 18:00 to 6:00.
 
 **Then** contains the steps of the rule. Hradlo does them one after the other:

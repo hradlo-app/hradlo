@@ -40,7 +40,7 @@ function openStatistics() {
   o.replaceChildren(html("div", {className:"vehicle statistics"}, html("div", {className:"head"}, html("h3", {textContent:say("Statistics", "Statistiky", "Statistik")}), since),
     ...formTabs([
       [say("Overview", "Přehled", "Übersicht"), [part(overviewTable), scale]],
-      [say("Sections", "Úseky", "Abschnitte"), [part(sectionTable)]],
+      [say("Tracks", "Koleje", "Gleise"), [part(sectionTable)]],
       [say("Switches", "Výhybky", "Weichen"), [part(switchTable)]],
     ]),
     html("div", {className:"actions"}, again, close)));
@@ -69,22 +69,22 @@ function refreshStatistics() {
 const changed = (t, key) => { const k = JSON.stringify(key); if (t.key === k) return false; t.key = k; return true; };
 
 function overviewTable(t, data) {
-  const all = countedSections(), measured = all.filter(s => s.known), {scale} = state.upkeep;
+  const all = countedSections(), measured = all.filter(s => s.known), scale = scaleNow();
   const total = measured.reduce((n, s) => n + s.length, 0), longest = measured.reduce((a, s) => !a || s.length > a.length ? s : a, null);
   const ridden = measured.reduce((n, s) => n + s.length * (data.sections[s.sensor] || [0])[0], 0);
   const moves = plan.switches.reduce((n, v) => n + (data.switches[v.address] || 0), 0), losses = all.reduce((n, s) => n + (data.sections[s.sensor] || [0, 0, 0])[2], 0);
   const stations = [...new Set(measured.map(s => s.station).filter(Boolean))].sort((a, b) => a.localeCompare(b, LOCALE)).map(name => [name, measured.filter(s => s.station === name).reduce((n, s) => n + s.length, 0)]);
-  const counts = [[say("Sections", "Úseky", "Abschnitte"), all.length], [say("Switches", "Výhybky", "Weichen"), plan.switches.length], [say("Signals", "Návěstidla", "Signale"), drawnSignals(plan).length],
+  const counts = [[say("Tracks", "Koleje", "Gleise"), all.length], [say("Switches", "Výhybky", "Weichen"), plan.switches.length], [say("Signals", "Návěstidla", "Signale"), drawnSignals(plan).length],
     [say("Locomotives", "Lokomotivy", "Loks"), plan.locomotives.length], [say("Timetables", "Jízdní řády", "Fahrpläne"), plan.trains.length]];
   if (!changed(t, [counts, total, longest, ridden, moves, losses, stations, scale, measured.length])) return;
   const line = (name, cm) => html("tr", {}, html("td", {textContent:name}), html("td", {className:"num", textContent:lengthText(cm)}), ...(scale ? [html("td", {className:"num", textContent:lengthText(cm * scale)})] : []));
   const head = name => html("tr", {}, html("th", {textContent:name}), html("th", {className:"num", textContent:say("Model", "Model", "Modell")}), ...(scale ? [html("th", {className:"num", textContent:say("In reality", "Ve skutečnosti", "In Wirklichkeit")})] : []));
   const number = (name, n) => html("div", {className:"between"}, html("span", {textContent:name}), html("b", {textContent:n.toLocaleString(LOCALE)}));
   t.box.replaceChildren(html("div", {className:"counts"}, ...counts.map(c => number(...c))),
-    ...(total ? [html("table", {}, html("thead", {}, head(say("Length", "Délka", "Länge"))), html("tbody", {}, line(measured.length < all.length ? say("Sections with a length", "Úseky se zadanou délkou", "Abschnitte mit Länge") : say("All sections", "Všechny úseky", "Alle Abschnitte"), total),
-      line(say(`The longest one: ${longest.name}`, `Nejdelší: ${longest.name}`, `Der längste: ${longest.name}`), longest.length), ...stations.map(s => line(...s)),
+    ...(total ? [html("table", {}, html("thead", {}, head(say("Length", "Délka", "Länge"))), html("tbody", {}, line(measured.length < all.length ? say("Tracks with a length", "Koleje se zadanou délkou", "Gleise mit Länge") : say("All tracks", "Všechny koleje", "Alle Gleise"), total),
+      line(say(`The longest one: ${longest.name}`, `Nejdelší: ${longest.name}`, `Das längste: ${longest.name}`), longest.length), ...stations.map(s => line(...s)),
       line(say("Covered by trains", "Ujely vlaky", "Von Zügen gefahren"), ridden)))] : []),
-    ...(measured.length < all.length ? [html("p", {textContent:say(`${measured.length} of ${all.length} sections have a length. It is entered in "Edit plan".`, `Délku má ${measured.length} z ${all.length} úseků. Zadává se v „Upravit plán“.`, `${measured.length} von ${all.length} Abschnitten haben eine Länge. Sie wird unter „Gleisplan bearbeiten“ eingetragen.`)})] : []),
+    ...(measured.length < all.length ? [html("p", {textContent:say(`${measured.length} of ${all.length} tracks have a length. It is entered in "Edit plan".`, `Délku má ${measured.length} z ${all.length} kolejí. Zadává se v „Upravit plán“.`, `${measured.length} von ${all.length} Gleisen haben eine Länge. Sie wird unter „Gleisplan bearbeiten“ eingetragen.`)})] : []),
     html("div", {className:"counts"}, number(say("Movements of switches", "Přestavení výhybek", "Umstellungen der Weichen"), moves), number(say("Short losses of contact", "Krátké výpadky kontaktu", "Kurze Kontaktverluste"), losses)));
 }
 
@@ -111,10 +111,10 @@ function sortedTable(t, columns, rows, empty) {
 }
 function sectionTable(t, data) {
   const of = s => data.sections[s.sensor] || [0, 0, 0];
-  sortedTable(t, [[say("Section", "Úsek", "Abschnitt"), s => s.name], [say("Trains", "Vlaky", "Züge"), s => of(s)[0], , say("How many times a train came", "Kolikrát přijel vlak", "Wie oft ein Zug kam")],
+  sortedTable(t, [[say("Track", "Kolej", "Gleis"), s => s.name], [say("Trains", "Vlaky", "Züge"), s => of(s)[0], , say("How many times a train came", "Kolikrát přijel vlak", "Wie oft ein Zug kam")],
     [say("Occupied", "Obsazeno", "Besetzt"), s => of(s)[1], s => durationText(of(s)[1])],
     [say("Losses", "Výpadky", "Ausfälle"), s => of(s)[2], , say("Short losses of contact", "Krátké výpadky kontaktu", "Kurze Kontaktverluste")]],
-  countedSections(), say("No section of the plan has a sensor.", "Žádný úsek plánu nemá snímač.", "Kein Abschnitt des Gleisplans hat einen Melder."));
+  countedSections(), say("No track of the plan has a sensor.", "Žádná kolej plánu nemá snímač.", "Kein Gleis des Gleisplans hat einen Melder."));
 }
 function switchTable(t, data) {
   sortedTable(t, [[say("Switch", "Výhybka", "Weiche"), v => switchName(v)], [say("Address", "Adresa", "Adresse"), v => v.address, v => `${v.address}`], [say("Movements", "Přestavení", "Umstellungen"), v => data.switches[v.address] || 0]],

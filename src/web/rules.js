@@ -12,8 +12,8 @@ const positionLabel = p => p ? say("straight", "přímo", "gerade") : say("diver
 /// When the rule starts, in words
 function causeText({when, train, from, to}) {
   const who = train === undefined ? say("a train", "vlak", "ein Zug") : locoName(train), k = when.kind;
-  const what = k === "occupied" ? say(`${who} enters ${trackName(when.sensor)}`, `${who} vjede do ${trackName(when.sensor)}`, `${who} fährt in ${trackName(when.sensor)} ein`)
-    : k === "free" ? say(`${who} leaves ${trackName(when.sensor)}`, `${who} opustí ${trackName(when.sensor)}`, `${who} verlässt ${trackName(when.sensor)}`)
+  const what = k === "occupied" ? say(`${who} enters ${trackName(when.sensor)}`, `${who} vjede na kolej ${trackName(when.sensor)}`, `${who} fährt in ${trackName(when.sensor)} ein`)
+    : k === "free" ? say(`${who} leaves ${trackName(when.sensor)}`, `${who} opustí kolej ${trackName(when.sensor)}`, `${who} verlässt ${trackName(when.sensor)}`)
     : k === "switch" ? `${switchLabel(when.address)}: ${positionLabel(when.straight)}`
     : k === "time" ? say(`at ${clockText(when.minute)} of model time`, `v ${clockText(when.minute)} modelového času`, `um ${clockText(when.minute)} Modellzeit`)
     : say("by the button", "tlačítkem", "mit der Schaltfläche");
@@ -65,7 +65,7 @@ function editRule(index) {
   const positions = [[true, positionLabel(true)], [false, positionLabel(false)]], onOff = [[true, say("on", "zapnout", "ein")], [false, say("off", "vypnout", "aus")]];
 
   const causes = [["button", say("Only by the button", "Jen tlačítkem", "Nur mit der Schaltfläche")],
-    ...(sensors.length ? [["occupied", say("A train enters a section", "Vlak vjede do úseku", "Ein Zug fährt in einen Abschnitt ein")], ["free", say("A train leaves a section", "Vlak opustí úsek", "Ein Zug verlässt einen Abschnitt")]] : []),
+    ...(sensors.length ? [["occupied", say("A train enters a track", "Vlak vjede na kolej", "Ein Zug fährt in ein Gleis ein")], ["free", say("A train leaves a track", "Vlak opustí kolej", "Ein Zug verlässt ein Gleis")]] : []),
     ...(switches.length ? [["switch", say("A switch is moved", "Přestaví se výhybka", "Eine Weiche wird gestellt")]] : []),
     ["time", say("Model time", "Modelový čas", "Modellzeit")]];
   const newCause = kind => kind === "switch" ? {kind, address:switches[0][0], straight:true} : kind === "time" ? {kind, minute:18 * 60}
@@ -92,7 +92,7 @@ function editRule(index) {
     form.replaceChildren(html("h3", {textContent:known ? say(`Edit: ${known.name}`, `Upravit: ${known.name}`, `Bearbeiten: ${known.name}`) : say("New rule", "Nové pravidlo", "Neue Regel")}),
       label(say("Name", "Název", "Name"), html("input", {value:r.name, maxLength:60, required:true, autocomplete:"off", onchange:e => r.name = e.target.value.trim()})),
       label(say("When", "Kdy", "Wann"), select(causes, w.kind, kind => { r.when = newCause(kind); if (!ofSection()) delete r.train; draw(); })),
-      ...(ofSection() ? [label(say("Section", "Úsek", "Abschnitt"), select(sensors.map(u => [u.number, `${u.name} (${u.number})`]), w.sensor, v => w.sensor = v)),
+      ...(ofSection() ? [label(say("Track", "Kolej", "Gleis"), select(sensors.map(u => [u.number, `${u.name} (${u.number})`]), w.sensor, v => w.sensor = v)),
         label(say("Train", "Vlak", "Zug"), select([[undefined, say("any", "kterýkoli", "beliebig")], ...locos], r.train, v => { r.train = v; if (v === undefined) delete r.train; draw(); })),
         ...(r.train === undefined ? [] : [html("p", {textContent:say("Hradlo recognizes only trains that it drives by itself.", "Hradlo pozná jen vlaky, které samo řídí.", "Hradlo erkennt nur Züge, die es selbst fährt.")})])]
         : w.kind === "switch" ? [label(say("Switch", "Výhybka", "Weiche"), select(switches, w.address, v => w.address = v)), label(say("Moved to", "Poloha", "Stellung"), select(positions, w.straight, v => w.straight = v))]

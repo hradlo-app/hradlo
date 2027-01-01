@@ -94,7 +94,8 @@ wählen Sie das Gleis aus. Unter der Nummer zeigt Hradlo, ob es besetzt oder fre
 
 Eine Weiche übernimmt den Melder des Gleises, auf dem sie liegt, auch wenn Sie seine Nummer später
 eintragen. Ist dieser Melder besetzt, fragt Hradlo vor dem Stellen der Weiche nach. Sie können die
-Melder im Formular der Weiche ändern.
+Gleise im Formular der Weiche ändern: Mit dem Kreuz entfernen Sie ein Gleis. Mit „Gleis“ und dem
+Pluszeichen und einem Klick im Gleisplan fügen Sie eines hinzu.
 
 ## Prüfung des Gleisplans
 
@@ -113,9 +114,20 @@ Eine Weiche darf nicht den Melder des Abschnitts haben, in dem Züge vor ihr war
 nicht, solange das Zugende in den vorigen Abschnitt reicht. Ein solcher Zug würde für immer warten.
 Die Prüfung zeigt deshalb diese Weiche. Korrigieren Sie sie auf eine dieser Arten:
 
-- Gehört die Weiche zum nächsten Abschnitt, geben Sie bei ihr dessen Melder ein.
+- Gehört die Weiche zum nächsten Abschnitt, wählen Sie bei ihr dessen Gleis.
 - Stimmt der Melder mit der Anlage überein, stellen Sie beim Signal „Bei Halt anhalten nach“ ein.
   Geben Sie so viele Sekunden ein, dass der ganze Zug im Abschnitt ist und vor der Weiche hält.
+
+## Maßstab der Anlage
+
+Hradlo verwendet den Maßstab für Geschwindigkeiten in km/h und für die wirklichen Längen in der
+„Statistik“. So stellen Sie ihn ein:
+
+1. Klicken Sie beim Bearbeiten auf eine leere Stelle im Gleisplan.
+2. Wählen Sie den „Maßstab der Anlage“.
+3. Klicken Sie auf „Gleisplan speichern“.
+
+Sie können ihn auch in der „Statistik“ und nach einer Messung wählen. Es ist immer derselbe Wert.
 
 ## Rückmeldung der Weichen
 
@@ -188,9 +200,9 @@ Sie ihn hinzu:
 1. Klicken Sie auf der Registerkarte „Lichter“ auf „+“.
 2. Wählen Sie „Umschalter mit zwei Stellungen“.
 3. Geben Sie die Adresse und einen Namen für jede Stellung ein.
-4. Geben Sie die Melder in „Nicht umschalten, wenn diese Melder besetzt sind“ ein.
+4. Fügen Sie die Gleise unter „Nicht umschalten, wenn diese Gleise besetzt sind“ hinzu.
 
-Ist einer dieser Abschnitte besetzt oder führt eine Fahrstraße darüber, schaltet Hradlo nicht um. Anders
+Ist eines dieser Gleise besetzt oder führt eine Fahrstraße darüber, schaltet Hradlo nicht um. Anders
 als bei einer Weiche lässt sich dieser Befehl auch nicht bestätigen.
 
 ## Bahnsteige, Brücken und Bahnübergänge

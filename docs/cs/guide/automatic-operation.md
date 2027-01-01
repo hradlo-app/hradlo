@@ -36,7 +36,7 @@ Rychlost můžete nastavit i v jednom úseku:
   skutečného vlaku.
 - **Staniční rychlost vlaku**: vlak tu nezrychlí.
 
-Pro omezení v km/h potřebuje Hradlo znát měřítko a
+Pro omezení v km/h potřebuje Hradlo znát [měřítko](layout-plan.md#měřítko-kolejiště) a
 [změřenou rychlost](locomotives.md#měření-rychlosti) lokomotivy. Bez nich jede vlak tímto úsekem
 staniční rychlostí. Pomaleji než staniční rychlostí vlak nikdy nejede, protože na ní závisí časy
 zastavení. Pro vlaky řízené ručně nastavení neplatí.
@@ -48,6 +48,10 @@ Když je úsek s prvními výhybkami stanice dlouhý, může v něm vlak čekat 
 
 Vlak pak zpomalí až v tomto úseku. Když návěstidlo ukazuje Stůj, vlak po této době zastaví. Čas se
 počítá od vjezdu do úseku. Vlak musí zastavit před výhybkou, proto první jízdy sledujte.
+
+Tenhle čas platí pro všechny lokomotivy. Rychlejší nebo pomalejší lokomotiva může mít vlastní. V jejích
+[časech zastavení](locomotives.md#rychlosti-a-časy-zastavení) přidejte kolej před návěstidlem. Hradlo pak
+použije tento čas, a ne čas u návěstidla.
 
 ## Funkce
 

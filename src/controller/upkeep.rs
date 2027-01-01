@@ -34,6 +34,11 @@ impl Controller {
         &self.upkeep.service
     }
 
+    /// How many times smaller the model is; 0 = nobody has said it.
+    pub(super) fn scale(&self) -> u16 {
+        self.plan.scale.unwrap_or(self.upkeep.service.scale)
+    }
+
     /// Grows with every change that is worth saving.
     pub fn service_version(&self) -> u32 {
         self.upkeep.version
@@ -109,7 +114,6 @@ impl Controller {
             }
             ("clean-after", Some(hours @ 0..=1000), 2) => service.clean_after = hours,
             ("guide", Some(on @ 0..=1), 2) => service.guide = on == 1,
-            ("scale", Some(scale @ 0..=1000), 2) => service.scale = scale,
             _ => return false,
         }
         self.service_changed();
@@ -143,7 +147,7 @@ impl Controller {
         format!(
             "{{\"guide\":{},\"scale\":{},\"cleanAfter\":{},\"pictures\":{{{}}},\"locomotives\":{{{}}},\"measuring\":{}}}",
             s.guide,
-            s.scale,
+            self.scale(),
             s.clean_after,
             json_list(pictures),
             json_list(all),
@@ -195,9 +199,14 @@ mod tests {
         let stored = z.r.service().json();
         let stored: crate::service::Service = serde_json::from_str(&stored).unwrap();
         assert_eq!(stored.locomotives, z.r.service().locomotives);
-        z.command("scale 120").unwrap();
+        // from an older version, until the plan has its own
+        z.r.upkeep.service.scale = 87;
+        assert_eq!(z.state()["upkeep"]["scale"], 87);
+        let mut plan = z.r.plan.clone();
+        plan.scale = Some(120);
+        z.r.set_plan(plan);
         assert_eq!(z.state()["upkeep"]["scale"], 120);
-        for wrong in ["scale -1", "cleaned", "work 11", "forget-work 11 x"] {
+        for wrong in ["scale 120", "cleaned", "work 11", "forget-work 11 x"] {
             assert!(z.command(wrong).is_err(), "{wrong}");
         }
     }

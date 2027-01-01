@@ -124,7 +124,7 @@ Hradlo kann die wirkliche Geschwindigkeit einer Lok messen:
 1. Klicken Sie in der Zeile der Lok auf „…“ und dann auf „Geschwindigkeit und Anhalten“.
 2. Klicken Sie auf „Geschwindigkeit messen…“.
 3. Klicken Sie im Gleisplan auf ein Ziel. Der Weg muss über eine Strecke ohne Weichen führen.
-4. Messen Sie die Längen der Abschnitte mit einem Maßband und geben Sie sie ein. Das Ergebnis ist
+4. Messen Sie die Längen der Gleise mit einem Maßband und geben Sie sie ein. Das Ergebnis ist
    nur so genau wie diese Längen.
 5. Wählen Sie die höchste Geschwindigkeit und starten Sie die Messung. Bleiben Sie bei der Lok.
 
@@ -134,7 +134,7 @@ Lok ihre Fahrt und hält an. Ergebnisse über der Bahnhofsgeschwindigkeit könne
 niedrig sein, weil die Lok auf dem gemessenen Abschnitt beschleunigt.
 
 Nach der Messung zeigt der Fahrregler die Geschwindigkeit des echten Zuges in km/h. Er verwendet den
-Maßstab, den Sie dort wählen. Ohne Maßstab zeigt er cm/s. Wenn Sie die
+[Maßstab der Anlage](layout-plan.md#maßstab-der-anlage). Ohne Maßstab zeigt er cm/s. Wenn Sie die
 [Geschwindigkeit in Bahnhöfen](#geschwindigkeiten-und-anhaltezeiten) ändern, berechnet Hradlo die
 neuen Anhaltezeiten aus den gemessenen Geschwindigkeiten.
 

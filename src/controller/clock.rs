@@ -299,7 +299,11 @@ impl Controller {
         let section = self.plan.section_with(sensor);
         let name = section.map_or("", |s| self.plan.sections[s].name.as_str());
         match split_name(name).0 {
-            "" => tr!("section {sensor}", "úsek {sensor}", "Abschnitt {sensor}"),
+            "" => tr!(
+                "track without a name (sensor {sensor})",
+                "kolej bez názvu (snímač {sensor})",
+                "Gleis ohne Namen (Melder {sensor})"
+            ),
             n => n.into(),
         }
     }

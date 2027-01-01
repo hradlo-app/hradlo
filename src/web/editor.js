@@ -523,7 +523,7 @@ class Editor {
     this.takeField();
     if (this.picking) {
       const g = e.target.closest("[data-list=switches],[data-list=sections]");
-      if (g) pickCondition(g.dataset.list, +g.dataset.i);
+      if (g && this.picking.take) { if (g.dataset.list === "sections") this.picking.take(this.p.sections[+g.dataset.i]); } else if (g) pickCondition(g.dataset.list, +g.dataset.i);
       return;
     }
     if (this.tool === "area" || this.tool === "select" && e.shiftKey) return this.downInGroup(e);
@@ -708,7 +708,8 @@ class Editor {
     this.render();
     return this.addSwitches(onTrack);
   }
-  select(list, i, z = 0) { this.tool = "select"; this.addTo = this.at = null; this.sel = {list, i, z}; this.render(); }
+  stopPicking() { this.picking = false; if (this.table) renderRouteTable(); else this.showProperties(); }
+  select(list, i, z = 0) { this.tool = "select"; this.picking = false; this.addTo = this.at = null; this.sel = {list, i, z}; this.render(); }
   /// Two switches of the plan never have the same address. Those that move together, as in a crossover,
   /// are one switch with more symbols, so it asks whether to make that out of them. True = set at once.
   setAddress(v, address) {
@@ -822,7 +823,7 @@ class Editor {
         if (n === null) return reject(say("The highest speed is 1 to 500 km/h.", "Nejvyšší rychlost je 1 až 500 km/h.", "Die Höchstgeschwindigkeit ist 1 bis 500 km/h."));
         this.change(() => v.max_kmh = n);
       }, {inputMode:"numeric", id:"maxSpeed"});
-      if (!state.upkeep.scale) d.push(html("label", {}, say("Scale", "Měřítko", "Maßstab"), scaleChoice(() => setTimeout(() => this.showProperties(), 300))));
+      if (!scaleNow()) d.push(html("label", {}, say("Scale of the layout", "Měřítko kolejiště", "Maßstab der Anlage"), scaleChoice()));
       const note = this.limitNote();
       if (note) d.push(html("p", {id:"limitNote", textContent:note}));
     }
@@ -830,7 +831,7 @@ class Editor {
   }
   /// Which locomotives can not go by a limit in km/h
   limitNote() {
-    if (!state.upkeep.scale) return say("Without a scale, trains keep their station speed here.", "Bez měřítka tu vlaky jedou staniční rychlostí.", "Ohne Maßstab fahren Züge hier mit Bahnhofsgeschwindigkeit.");
+    if (!scaleNow()) return say("Without a scale, trains keep their station speed here.", "Bez měřítka tu vlaky jedou staniční rychlostí.", "Ohne Maßstab fahren Züge hier mit Bahnhofsgeschwindigkeit.");
     const coupled = new Set(this.p.locomotives.flatMap(l => (l.helpers || []).map(h => h.address))), all = this.p.locomotives.filter(l => !coupled.has(l.address) && !knowsSpeed(l.address));
     if (!all.length) return "";
     const names = all.slice(0, 5).map(l => l.name || l.address).join(", ") + (all.length > 5 ? say(` and ${all.length - 5} more`, ` a další (${all.length - 5})`, ` und ${all.length - 5} weitere`) : "");
@@ -876,7 +877,8 @@ class Editor {
   }
   showProperties() {
     const f = $("#properties"), v = this.selected, d = [];
-    f.hidden = this.table; setPressed(this.buttons.routes, this.table);
+    if (this.picking.take && (!v || this.sel.list !== "switches")) this.picking = false;
+    f.hidden = this.table; $("#plan").classList.toggle("picking", !!this.picking); setPressed(this.buttons.routes, this.table);
     f.onsubmit = e => e.preventDefault();
     const heading = t => d.push(html("h3", {textContent:t}));
     const input = (...a) => { const [l, e] = field(...a); d.push(l); return e; };
@@ -910,6 +912,7 @@ class Editor {
           system.value = this.p.signal_system || "czech";
           d.push(html("label", {}, say("Signalling system", "Návěstní soustava", "Signalsystem"), system));
         }
+        d.push(html("label", {title:say("For speeds in km/h and real lengths", "Pro rychlosti v km/h a skutečné délky", "Für Geschwindigkeiten in km/h und wirkliche Längen")}, say("Scale of the layout", "Měřítko kolejiště", "Maßstab der Anlage"), scaleChoice()));
         if (state.bridged) checkbox(say("Swap straight and diverging for all switches and signals", "Prohodit přímo a odbočku u všech výhybek a návěstidel", "Gerade und abzweigend für alle Weichen und Signale vertauschen"), this.p.swapped_outputs, x => this.p.swapped_outputs = x);
         d.push(html("button", {type:"button", className:"danger", textContent:say("Start with an empty plan", "Začít s prázdným plánem", "Mit leerem Gleisplan beginnen"),
           onclick:() => { this.change(p => { p.sections = []; p.switches = []; p.labels = []; p.signals = []; p.trains = []; for (const l of p.locomotives) if (l.drive) delete l.drive.stops; delete p.turntables; delete p.structures; delete p.arrows; delete p.distant_signals; delete p.rules; }); toast(say("The plan is empty. Get it back by the arrow Undo.", "Plán je prázdný. Vrátíte ho šipkou Zpět.", "Der Gleisplan ist leer. Zurück holen Sie ihn mit dem Pfeil Rückgängig.")); }}));
@@ -964,12 +967,18 @@ class Editor {
       heading(say("Signal", "Návěstidlo", "Signal"));
       input(say("Name", "Název", "Name"), v.name, t => this.change(() => v.name = t), {maxLength:60});
       checkbox(say("For trains going left", "Platí pro jízdu doleva", "Für Züge nach links"), v.left, x => v.left = x);
-      checkbox(say("Shunting signal", "Seřaďovací (posun)", "Rangiersignal"), v.shunting, x => {
-        v.shunting = x;
-        delete v.automatic;
+      // one of them, so it is one choice
+      const kind = html("select", {id:"signalKind", onchange:() => this.change(() => {
+        const shunting = kind.selectedIndex === 2;
+        if (kind.selectedIndex === 1) v.automatic = true; else delete v.automatic;
+        if (shunting === !!v.shunting) return;
+        v.shunting = shunting;
         const c = v.proceed.shunting || v.proceed.clear || Object.values(v.proceed)[0];
-        v.proceed = c ? {[x ? "shunting" : "clear"]:c} : {};
-      });
+        v.proceed = c ? {[shunting ? "shunting" : "clear"]:c} : {};
+      })}, ...[say("Main signal", "Hlavní návěstidlo", "Hauptsignal"), say("Automatic block signal", "Oddílové návěstidlo autobloku", "Selbstblocksignal"), say("Shunting signal", "Seřaďovací návěstidlo", "Rangiersignal")].map(textContent => html("option", {textContent})));
+      kind.selectedIndex = v.shunting ? 2 : v.automatic ? 1 : 0;
+      d.push(html("label", {}, say("Kind", "Druh", "Art"), kind));
+      if (v.automatic) d.push(html("p", {textContent:say("Clears by itself when the next section is free.", "Povolí jízdu samo, když je další úsek volný.", "Zeigt von selbst Fahrt, wenn der nächste Abschnitt frei ist.")}));
       const stations = this.stations();
       if (stations.length || v.station) {
         // without a choice it belongs to the tracks around it
@@ -979,13 +988,13 @@ class Editor {
         choice.selectedIndex = v.station == null ? 0 : [...choice.options].findIndex((o, i) => i && o.value === v.station);
         d.push(html("label", {}, say("Station that sets routes from it", "Stanice, která od něj staví cesty", "Bahnhof, der von ihm Fahrstraßen einstellt"), choice));
       }
-      if (!v.shunting) checkbox(say("Automatic block signal (clears by itself when the next section is free)", "Oddílové návěstidlo autobloku (povolí jízdu samo, když je další úsek volný)", "Selbstblocksignal (zeigt von selbst Fahrt, wenn der nächste Abschnitt frei ist)"), !!v.automatic, x => v.automatic = x);
       if (!v.shunting) checkbox(say("Has a distant signal (entry from a long line)", "Má předvěst (vjezd z dlouhé trati)", "Hat ein Vorsignal (Einfahrt von einer langen Strecke)"), v.distant, x => v.distant = x);
       if (!v.shunting) input(say("At stop, trains halt after (s)", "Na Stůj zastavit po (s)", "Bei Halt anhalten nach (s)"), v.stops_after ? v.stops_after.toLocaleString(LOCALE) : "", t => {
         const n = +t.trim().replace(",", ".");
         if (!(n >= 0 && n <= 60)) return reject(say("The time is 0 to 60 s.", "Čas je 0 až 60 s.", "Die Zeit ist 0 bis 60 s."));
         this.change(() => v.stops_after = Math.round(n * 10) / 10);
       }, {inputMode:"decimal", title:say("Counted from entering the section in front of the signal, for automatic trains", "Počítá se od vjezdu do úseku před návěstidlem, pro automatické vlaky", "Gezählt ab der Einfahrt in den Abschnitt vor dem Signal, für automatische Züge")});
+      if (!v.shunting && v.stops_after) d.push(html("p", {textContent:say("For locomotives that have no stopping time of their own for this track.", "Platí pro lokomotivy, které pro tuhle kolej nemají vlastní čas zastavení.", "Gilt für Loks, die für dieses Gleis keine eigene Anhaltezeit haben.")}));
       if (!v.shunting) checkbox(!signallingOf(this.p).repeats ? say("The next signal is nearer than the braking distance (the one before warns too)", "Další návěstidlo je blíž než na zábrzdnou vzdálenost (předvěstí ho i to předchozí)", "Das nächste Signal ist näher als der Bremsweg (auch das vorherige kündigt es an)")
         : say("The next signal is nearer than the braking distance (repeats the warning)", "Další návěstidlo je blíž než na zábrzdnou vzdálenost (opakuje předvěstění)", "Das nächste Signal ist näher als der Bremsweg (wiederholt die Vorankündigung)"), !!v.near, x => v.near = x);
       d.push(html("h4", {textContent:say("Commands for aspects", "Povely pro návěsti", "Befehle für Signalbegriffe")}), ...signalFields(this.p, v, freeSignal, f => this.change(f), reject),
@@ -1049,12 +1058,14 @@ class Editor {
         contact(say("Sensor of the straight position", "Snímač polohy přímo", "Melder der geraden Lage"), "straight");
         contact(say("Sensor of the diverging position", "Snímač polohy odbočkou", "Melder der abzweigenden Lage"), "diverging");
       }
-      if (!v.undriven) input(say("Do not move it when these sensors are occupied", "Nepřestavovat, když jsou obsazené snímače", "Nicht stellen, wenn diese Melder besetzt sind"), v.sensors.join(", "), t => {
-        const h = t.split(/[\s,;]+/).filter(Boolean).map(x => toNumber(x, 4096));
-        if (h.includes(null)) return reject(say("Enter numbers of sensors separated by commas.", "Zadejte čísla snímačů oddělená čárkou.", "Geben Sie die Meldernummern durch Kommas getrennt ein."));
-        this.change(() => v.sensors = h);
-      }, {title:say("Numbers separated by commas", "Čísla oddělená čárkou", "Nummern durch Kommas getrennt")});
-      if (!v.sensors.length) d.push(html("p", {className:"error", textContent:say("Without sensors the switch can be moved even under a train.", "Bez snímačů půjde výhybka přestavit i pod vlakem.", "Ohne Melder lässt sich die Weiche auch unter einem Zug stellen.")}));
+      if (!v.undriven) {
+        const add = s => this.change(() => { if (!v.sensors.includes(s)) v.sensors = [...v.sensors, s]; }), box = html("div", {className:"tracks"}, html("span", {textContent:say("Do not move it when these tracks are occupied", "Nepřestavovat, když jsou obsazené koleje", "Nicht stellen, wenn diese Gleise besetzt sind")}), ...trackRows(this.p, v.sensors, all => this.change(() => v.sensors = all)));
+        box.append(this.picking ? html("div", {className:"picker"}, html("p", {textContent:say("Click a track on the plan.", "Klikněte v plánku na kolej.", "Klicken Sie im Gleisplan auf ein Gleis.")}),
+          trackSelect(this.p, v.sensors, s => { this.picking = false; add(s); }), html("button", {type:"button", textContent:say("Cancel", "Zrušit", "Abbrechen"), onclick:() => this.stopPicking()}))
+          : html("button", {type:"button", onclick:() => { this.picking = {take:u => { if (!u.sensor) return toast(say("This track has no sensor.", "Tahle kolej nemá snímač.", "Dieses Gleis hat keinen Melder.")); this.picking = false; add(u.sensor); this.showProperties(); }}; this.showProperties(); }}, icon("plus"), say("Track", "Kolej", "Gleis")));
+        d.push(box);
+      }
+      if (!v.sensors.length) d.push(html("p", {className:"error", textContent:say("Without a track the switch can be moved even under a train.", "Bez koleje půjde výhybka přestavit i pod vlakem.", "Ohne Gleis lässt sich die Weiche auch unter einem Zug stellen.")}));
       d.push(html("button", {type:"button", textContent:say("Add a second symbol", "Přidat druhou značku", "Zweites Symbol hinzufügen"), title:say("For a crossover with one address", "Pro kolejovou spojku se společnou adresou", "Für eine Gleisverbindung mit einer Adresse"),
         onclick:() => { const i = this.sel.i; this.setTool("switch"); this.addTo = i; }}));
       deleteButton();
@@ -1079,7 +1090,7 @@ addEventListener("keydown", e => {
   if (m && k === "z") { e.preventDefault(); e.shiftKey ? editor.step(editor.redoStack, editor.undoStack) : editor.step(editor.undoStack, editor.redoStack); }
   else if (m && k === "y") { e.preventDefault(); editor.step(editor.redoStack, editor.undoStack); }
   else if (e.key === "Enter" && editor.drawing) editor.finish();
-  else if (e.key === "Escape") { if (editor.drawing) { editor.drawing = null; editor.drawCanvas(); refresh(); } else if (editor.picking) setPicking(false); else editor.setTool("select"); }
+  else if (e.key === "Escape") { if (editor.drawing) { editor.drawing = null; editor.drawCanvas(); refresh(); } else if (editor.picking) editor.stopPicking(); else editor.setTool("select"); }
   else if (e.key === "Delete" || e.key === "Backspace") editor.deleteSelected();
   else if (k === "r" && !m && !e.altKey) editor.turn();
 });

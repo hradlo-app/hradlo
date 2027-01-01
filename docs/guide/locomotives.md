@@ -120,7 +120,7 @@ Hradlo can measure the real speed of a locomotive:
 1. Click "…" in the row of the locomotive and then "Speed and stopping".
 2. Click "Measure the speed…".
 3. Click a destination on the plan. The way must include a line without switches.
-4. Measure the lengths of the sections with a tape and enter them. The result is only as accurate as
+4. Measure the lengths of the tracks with a tape and enter them. The result is only as accurate as
    these lengths.
 5. Select the highest speed and start the measurement. Stay near the locomotive.
 
@@ -129,8 +129,8 @@ safeguards apply, as for a normal train. If you click "End the measuring", the l
 its ride and stops. Results above the station speed can be a few percent too low, because the
 locomotive accelerates on the measured section.
 
-After the measurement, the throttle shows the speed of the real train in km/h. It uses the scale
-that you select there. Without a scale, it shows cm/s. If you change
+After the measurement, the throttle shows the speed of the real train in km/h. It uses the
+[scale of the layout](layout-plan.md#scale-of-the-layout). Without a scale, it shows cm/s. If you change
 the [speed in stations](#speeds-and-stopping-times), Hradlo calculates the new stopping times from
 the measured speeds.
 

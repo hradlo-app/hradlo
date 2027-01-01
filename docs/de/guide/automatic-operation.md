@@ -39,7 +39,7 @@ Sie können die Geschwindigkeit auch in einem einzelnen Abschnitt einstellen:
   eingetragen. Das ist die Geschwindigkeit des echten Zuges.
 - **Bahnhofsgeschwindigkeit des Zuges**: Der Zug beschleunigt hier nicht.
 
-Für eine Begrenzung in km/h muss Hradlo den Maßstab und die
+Für eine Begrenzung in km/h muss Hradlo den [Maßstab](layout-plan.md#maßstab-der-anlage) und die
 [gemessene Geschwindigkeit](locomotives.md#geschwindigkeit-messen) der Lok kennen. Sonst fährt der Zug hier mit
 Bahnhofsgeschwindigkeit. Langsamer fährt ein Zug nie, weil davon seine Anhaltezeiten abhängen. Für
 Züge, die Sie von Hand steuern, gilt die Einstellung nicht.
@@ -53,6 +53,10 @@ Einfahrsignal warten:
 Der Zug bremst dann erst in diesem Abschnitt ab. Zeigt das Signal Halt, hält der Zug nach dieser
 Zeit an. Die Zeit zählt ab der Einfahrt in den Abschnitt. Der Zug muss vor der Weiche anhalten,
 beobachten Sie deshalb die ersten Fahrten.
+
+Diese Zeit gilt für alle Loks. Eine schnellere oder langsamere Lok kann eine eigene haben. Fügen Sie in
+ihren [Anhaltezeiten](locomotives.md#geschwindigkeiten-und-anhaltezeiten) das Gleis vor dem Signal hinzu.
+Hradlo verwendet dann diese Zeit und nicht die des Signals.
 
 ## Funktionen
 

@@ -208,8 +208,8 @@ class JourneyForm {
     const way = this.answer ? this.answer.sections.slice(0, -1) : [], all = [...new Set(way)].filter(i => { const {sensor} = plan.sections[i]; return sensor !== null && sensor !== this.from && !plan.switches.some(v => v.sensors.includes(sensor)); });
     if (String(all) === this.lengthKey) return;
     this.lengthKey = String(all); this.inputs = all.map(i => [i, html("input", {type:"number", min:1, max:100000, value:plan.sections[i].length ?? "", ariaLabel:say(`Length in cm, ${plan.sections[i].name || i}`, `Délka v cm, ${plan.sections[i].name || i}`, `Länge in cm, ${plan.sections[i].name || i}`)})]);
-    this.lengths.replaceChildren(...(all.length ? [html("p", {textContent:say("Real lengths of the sections, best measured with a tape:", "Skutečné délky úseků, nejlépe změřené metrem:", "Echte Längen der Abschnitte, am besten mit dem Maßband gemessen:")}), ...this.inputs.map(([i, e]) => html("div", {className:"track"}, trackName(plan.sections[i].sensor), e, "cm"))]
-      : this.answer ? [html("p", {className:"error", textContent:say("There is no section to measure on this way, choose a more distant track.", "V téhle cestě není úsek, na kterém by se dalo měřit, vyberte vzdálenější kolej.", "Auf diesem Weg gibt es keinen Abschnitt zum Messen, wählen Sie ein weiter entferntes Gleis.")})] : []));
+    this.lengths.replaceChildren(...(all.length ? [html("p", {textContent:say("Real lengths of the tracks, best measured with a tape:", "Skutečné délky kolejí, nejlépe změřené metrem:", "Echte Längen der Abschnitte, am besten mit dem Maßband gemessen:")}), ...this.inputs.map(([i, e]) => html("div", {className:"track"}, trackName(plan.sections[i].sensor), e, "cm"))]
+      : this.answer ? [html("p", {className:"error", textContent:say("There is no track to measure on this way, choose a more distant one.", "V téhle cestě není kolej, na které by se dalo měřit, vyberte vzdálenější.", "Auf diesem Weg gibt es keinen Abschnitt zum Messen, wählen Sie ein weiter entferntes Gleis.")})] : []));
   }
   async startMeasuring() {
     const p = copy(plan);

@@ -93,7 +93,7 @@ const LISTS = {
   sensors:{
     empty:say("There are no sensors on the plan.", "Na plánku nejsou žádné snímače.", "Im Gleisplan sind keine Melder."),
     rows:() => [...new Set(plan.sections.map(u => u.sensor).filter(Boolean))].map(number => ({
-      number, name:plan.sections.filter(u => u.sensor === number).map(u => u.name || say("Section", "Úsek", "Abschnitt")).join(", "), buttons:[],
+      number, name:plan.sections.filter(u => u.sensor === number).map(u => u.name || say("Track", "Kolej", "Gleis")).join(", "), buttons:[],
       edit:() => editOnPlan("sections", plan.sections.findIndex(u => u.sensor === number)), mark:["section", plan.sections.findIndex(u => u.sensor === number)],
       look:() => {
         const delay = Math.max(...plan.sections.filter(u => u.sensor === number).map(u => u.free_delay || 0)).toLocaleString(LOCALE);
@@ -174,6 +174,17 @@ function refreshList(alive) {
   }
 }
 
+/// Tracks chosen in a form, known by their sensors, each with a cross. `set` gets the changed list.
+const trackRows = (p, sensors, set) => sensors.map(s => html("div", {className:"chosen-track"}, html("b", {textContent:p.sections.some(u => u.sensor === s) ? p.sections.find(u => u.sensor === s).name || namelessTrack(s) : missingTrack(s)}),
+  iconButton("close", say("Remove the track", "Odebrat kolej", "Gleis entfernen"), () => set(sensors.filter(x => x !== s)))));
+/// The other tracks of the plan
+function trackSelect(p, without, take) {
+  const all = [...new Map(p.sections.filter(u => u.sensor && !without.includes(u.sensor)).map(u => [u.sensor, u.name || namelessTrack(u.sensor)]))].sort((a, b) => a[1].localeCompare(b[1], LOCALE, {numeric:true}));
+  const list = html("select", {ariaLabel:say("Add a track", "Přidat kolej", "Gleis hinzufügen"), onchange:() => take(+list.value)},
+    html("option", {value:"", textContent:say("Add a track…", "Přidat kolej…", "Gleis hinzufügen…")}), ...all.map(([value, textContent]) => html("option", {value, textContent})));
+  return list;
+}
+
 /// Adds (address null) or edits a light or a changeover
 function editLight(address) {
   const v = plan.lights.find(l => l.address === address), o = $("#dialog");
@@ -188,7 +199,10 @@ function editLight(address) {
   kind.selectedIndex = c ? 1 : 0;
   const [firstLabel, first] = field(say("Name of the first state (straight)", "Název prvního stavu (přímo)", "Name der ersten Stellung (gerade)"), c ? c.on : "", null, {maxLength:60});
   const [secondLabel, second] = field(say("Name of the second state (diverging)", "Název druhého stavu (odbočkou)", "Name der zweiten Stellung (abzweigend)"), c ? c.off : "", null, {maxLength:60});
-  const [guardsLabel, guards] = field(say("Do not switch over when these sensors are occupied", "Nepřepínat, když jsou obsazené snímače", "Nicht umschalten, wenn diese Melder besetzt sind"), c ? c.sensors.join(", ") : "", null, {title:say("Numbers separated by commas", "Čísla oddělená čárkou", "Nummern durch Kommas getrennt")});
+  let guards = c ? c.sensors : [];
+  const guardsLabel = html("div", {className:"tracks"}), showGuards = () => guardsLabel.replaceChildren(html("span", {textContent:say("Do not switch over when these tracks are occupied", "Nepřepínat, když jsou obsazené koleje", "Nicht umschalten, wenn diese Gleise besetzt sind")}),
+    ...trackRows(plan, guards, s => { guards = s; showGuards(); }), trackSelect(plan, guards, s => { guards = [...guards, s]; showGuards(); }));
+  showGuards();
   const timedLabel = html("label", {className:"inline"}, timed, say("By model time", "Podle modelového času", "Nach Modellzeit"));
   const showTimes = () => {
     const two = kind.selectedIndex === 1;
@@ -206,9 +220,7 @@ function editLight(address) {
     e.preventDefault();
     const n = {address:+addr.value, name:name.value.trim(), inverted:inverted.checked};
     if (kind.selectedIndex === 1) {
-      const sensors = guards.value.split(/[\s,;]+/).filter(Boolean);
-      if (!sensors.every(s => /^\d+$/.test(s) && +s >= 1 && +s <= 4096)) { error.textContent = say("Enter numbers of sensors separated by commas.", "Zadejte čísla snímačů oddělená čárkou.", "Geben Sie die Meldernummern durch Kommas getrennt ein."); return; }
-      n.changeover = {on:first.value.trim(), off:second.value.trim(), sensors:sensors.map(Number)};
+      n.changeover = {on:first.value.trim(), off:second.value.trim(), sensors:guards};
     } else if (timed.checked) { n.on = clockMinute(on.value); n.off = clockMinute(off.value); }
     save(p => { const i = p.lights.findIndex(l => l.address === address); if (i < 0) p.lights.push(n); else p.lights[i] = n; });
   }}, html("h3", {textContent:v ? say(`Edit: ${v.name}`, `Upravit: ${v.name}`, `Bearbeiten: ${v.name}`) : say("New light or changeover", "Nové světlo nebo přepínač", "Neues Licht oder neuer Umschalter")}), html("label", {}, say("Kind", "Druh", "Art"), kind), nameLabel, addressLabel, firstLabel, secondLabel, guardsLabel,

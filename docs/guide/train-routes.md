@@ -200,7 +200,7 @@ On a long line, signals can divide the track into sections. Several trains can t
 the real railway, such signals work by themselves. To set up a signal like that:
 
 1. In the editor of the plan, select the signal at the end of the section.
-2. Tick "Automatic block signal".
+2. In "Kind", select "Automatic block signal".
 
 If the next section is free, the signal clears by itself, also without a train. If the section is
 occupied, the signal shows stop. The signal always warns about the next signal. The signal also shows

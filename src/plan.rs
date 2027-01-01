@@ -47,6 +47,10 @@ pub struct Plan {
     /// Which aspects the signals have.
     #[serde(default, skip_serializing_if = "Signalling::is_default")]
     pub signal_system: Signalling,
+    /// 120 = the model is 120 times smaller, 0 = the user does not want to say it. None = not chosen here,
+    /// older versions kept it in `Service::scale`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scale: Option<u16>,
     pub sections: Vec<Section>,
     pub switches: Vec<Switch>,
     pub labels: Vec<Label>,
@@ -571,6 +575,7 @@ impl Default for Plan {
             swapped_outputs: false,
             by_sections: true,
             signal_system: Signalling::default(),
+            scale: None,
             sections: vec![],
             switches: vec![],
             labels: vec![],
@@ -905,32 +910,33 @@ impl Plan {
             }
             if u.length.is_some_and(|cm| !(1..=100_000).contains(&cm)) {
                 return Err(tr!(
-                    "the length of section {} must be 1 to 100000 cm",
-                    "délka úseku {} musí být 1 až 100000 cm",
-                    "die Länge von Abschnitt {} muss 1 bis 100000 cm sein",
+                    "the length of track {} must be 1 to 100000 cm",
+                    "délka koleje {} musí být 1 až 100000 cm",
+                    "die Länge von Gleis {} muss 1 bis 100000 cm sein",
                     u.name
                 ));
             }
             if u.max_kmh.is_some_and(|v| !(1..=MAX_KMH).contains(&v)) {
                 return Err(tr!(
-                    "section {}: the highest speed must be 1 to {MAX_KMH} km/h",
-                    "úsek {}: nejvyšší rychlost musí být 1 až {MAX_KMH} km/h",
-                    "Abschnitt {}: Die Höchstgeschwindigkeit muss 1 bis {MAX_KMH} km/h sein",
+                    "track {}: the highest speed must be 1 to {MAX_KMH} km/h",
+                    "kolej {}: nejvyšší rychlost musí být 1 až {MAX_KMH} km/h",
+                    "Gleis {}: Die Höchstgeschwindigkeit muss 1 bis {MAX_KMH} km/h sein",
                     u.name
                 ));
             }
             if !(0.0..=MAX_FREE_DELAY).contains(&u.free_delay) {
                 return Err(tr!(
-                    "section {}: the delay of free must be 0 to {MAX_FREE_DELAY} s",
-                    "úsek {}: zpoždění uvolnění musí být 0 až {MAX_FREE_DELAY} s", "Abschnitt {}: Die Verzögerung der Freimeldung muss 0 bis {MAX_FREE_DELAY} s sein",
+                    "track {}: the delay of free must be 0 to {MAX_FREE_DELAY} s",
+                    "kolej {}: zpoždění uvolnění musí být 0 až {MAX_FREE_DELAY} s",
+                    "Gleis {}: Die Verzögerung der Freimeldung muss 0 bis {MAX_FREE_DELAY} s sein",
                     u.name
                 ));
             }
             if !valid_name(&u.name) {
                 return Err(tr!(
-                    "the name of section {} is too long",
-                    "příliš dlouhý název úseku {}",
-                    "der Name von Abschnitt {} ist zu lang",
+                    "the name of track {} is too long",
+                    "příliš dlouhý název koleje {}",
+                    "der Name von Gleis {} ist zu lang",
                     u.name
                 ));
             }
@@ -940,9 +946,9 @@ impl Plan {
                     .any(|c| c.len() < 2 || !c.iter().all(valid_point))
             {
                 return Err(tr!(
-                    "section {} has no track drawn",
-                    "úsek {} nemá nakreslenou kolej",
-                    "für Abschnitt {} ist kein Gleis gezeichnet",
+                    "track {} is not drawn",
+                    "kolej {} není nakreslená",
+                    "Gleis {} ist nicht gezeichnet",
                     u.name
                 ));
             }
@@ -1455,13 +1461,17 @@ impl Plan {
     pub fn section_name(&self, i: usize) -> String {
         let u = &self.sections[i];
         match (u.name.as_str(), u.sensor) {
-            ("", Some(s)) => tr!("section {s}", "úsek {s}", "Abschnitt {s}"),
-            ("", None) => tr!(
-                "a section without a name",
-                "úsek bez názvu",
-                "ein Abschnitt ohne Namen"
+            ("", Some(s)) => tr!(
+                "track without a name (sensor {s})",
+                "kolej bez názvu (snímač {s})",
+                "Gleis ohne Namen (Melder {s})"
             ),
-            (n, Some(s)) => tr!("{n} (section {s})", "{n} (úsek {s})", "{n} (Abschnitt {s})"),
+            ("", None) => tr!(
+                "a track without a name",
+                "kolej bez názvu",
+                "ein Gleis ohne Namen"
+            ),
+            (n, Some(s)) => tr!("{n} (sensor {s})", "{n} (snímač {s})", "{n} (Melder {s})"),
             (n, None) => n.into(),
         }
     }

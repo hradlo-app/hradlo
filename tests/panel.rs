@@ -652,7 +652,11 @@ fn pictures_and_service_of_locomotives() {
     refused(p.get_text("/picture/9"));
     p.ok("cleaned 9");
     p.ok("clean-after 5");
-    p.ok("scale 120");
+    // the scale belongs to the plan
+    let mut plan = hradlo::plan::load(&p.2).unwrap();
+    plan.scale = Some(120);
+    let o = post("/plan/1", &plan.json());
+    assert!(o.starts_with("HTTP/1.1 200"), "{o}");
     p.wait_for("\"cleanAfter\":5", 5, true);
     p.wait_for("\"scale\":120", 5, true);
     // ending what has already ended is no fault

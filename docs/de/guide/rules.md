@@ -9,13 +9,13 @@ auf der Registerkarte „Regeln“ auf „+“, um eine Regel anzulegen. Eine Re
 **Wann** bestimmt, was die Regel startet:
 
 - nur die Schaltfläche „Ausführen“ in der Liste
-- ein Zug fährt in einen Abschnitt ein oder verlässt ihn
+- ein Zug fährt in ein Gleis ein oder verlässt es
 - eine Weiche bewegt sich in die gewählte Stellung
 - eine [Modellzeit](automatic-operation.md#abfahrten-nach-der-uhr)
 
-Eine Regel für einen Abschnitt kann nur für einen Zug gelten. Hradlo erkennt nur die Züge, die es
-selbst fährt. Besetzt etwas anderes den Abschnitt, starten die Regeln für „beliebig“. Regeln für
-Abschnitte und Weichen können für einen Teil des Tages gelten, zum Beispiel von 18:00 bis 6:00.
+Eine Regel für ein Gleis kann nur für einen Zug gelten. Hradlo erkennt nur die Züge, die es
+selbst fährt. Besetzt etwas anderes das Gleis, starten die Regeln für „beliebig“. Regeln für
+Gleise und Weichen können für einen Teil des Tages gelten, zum Beispiel von 18:00 bis 6:00.
 
 **Dann** enthält die Schritte der Regel. Hradlo führt sie nacheinander aus:
 

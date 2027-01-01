@@ -41,7 +41,7 @@ You can also set the speed in one section:
   the speed of the real train.
 - **Station speed of the train**: The train does not accelerate here.
 
-For a limit in km/h, Hradlo must know the scale and the
+For a limit in km/h, Hradlo must know the [scale](layout-plan.md#scale-of-the-layout) and the
 [measured speed](locomotives.md#measuring-the-speed) of the locomotive. Without them, the train keeps its
 station speed in this section. A train never goes slower than its station speed, because its stopping
 times depend on it. The setting does not apply to trains that you drive by hand.
@@ -55,6 +55,10 @@ signal:
 The train then slows down only in this section. If the signal shows stop, the train halts after this
 time. The time starts when the train enters the section. The train must stop before the switch, so
 watch the first rides.
+
+This time applies to all locomotives. A faster or slower locomotive can have its own time. In its
+[stopping times](locomotives.md#speeds-and-stopping-times), add the track in front of the signal. Hradlo
+then uses this time and not the time of the signal.
 
 ## Functions
 

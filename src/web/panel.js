@@ -142,7 +142,7 @@ function sectionPath(p, u) {
   };
   return u.lines.map(c => polyline(c, .5, neighbor(c, 0, c[0]), neighbor(c, 1, c[c.length - 1]))).join("");
 }
-const sectionTitle = u => (u.name || say("Section", "Úsek", "Abschnitt")) + (u.sensor ? ` (${say("sensor", "snímač", "Melder")} ${u.sensor})` : say(" (no sensor)", " (bez snímače)", " (kein Melder)"));
+const sectionTitle = u => (u.name || say("Track", "Kolej", "Gleis")) + (u.sensor ? ` (${say("sensor", "snímač", "Melder")} ${u.sensor})` : say(" (no sensor)", " (bez snímače)", " (kein Melder)"));
 const onKey = f => e => { if (!editor && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); f(); } };
 
 /// Distance of a point from a section of the plan

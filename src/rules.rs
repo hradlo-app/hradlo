@@ -137,9 +137,9 @@ impl Rule {
                 if plan.section_with(sensor).is_none() =>
             {
                 return Some(tr!(
-                    "no section has the sensor {sensor}",
-                    "snímač {sensor} nemá žádný úsek",
-                    "kein Abschnitt hat den Melder {sensor}"
+                    "no track has the sensor {sensor}",
+                    "snímač {sensor} nemá žádná kolej",
+                    "kein Gleis hat den Melder {sensor}"
                 ));
             }
             Cause::Switch { address, .. } if !switch(address) => return Some(missing_switch()),

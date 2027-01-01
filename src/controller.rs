@@ -2652,7 +2652,7 @@ mod tests {
         let shunt = format!("shunt {signal} {to}");
         z.sensor(32, true);
         let e = z.command(&shunt).unwrap_err();
-        assert!(e.contains("section 32") && !e.starts_with("CONFIRM"), "{e}");
+        assert!(e.contains("sensor 32") && !e.starts_with("CONFIRM"), "{e}");
         z.sensor(32, false);
         z.run(5.0);
         z.command(&shunt).unwrap();

@@ -109,24 +109,32 @@ function modelSpeed(address, percent) {
   const a = all[i - 1], b = all[i];
   return a[1] + (b[1] - a[1]) * (percent - a[0]) / (b[0] - a[0]);
 }
+/// The scale belongs to the plan; until it has one, that from an older version counts. 0 = not known
+const scaleNow = () => (editor ? editor.p : plan).scale ?? state.upkeep.scale;
 /// In km/h of the real train when the scale is known
-const speedText = cm => cm === null ? "" : state.upkeep.scale ? `${Math.round(cm * state.upkeep.scale * .036)} km/h` : `${(Math.round(cm * 10) / 10).toLocaleString(LOCALE)} cm/s`;
+const speedText = cm => cm === null ? "" : scaleNow() ? `${Math.round(cm * scaleNow() * .036)} km/h` : `${(Math.round(cm * 10) / 10).toLocaleString(LOCALE)} cm/s`;
 const realSpeed = (address, step) => state ? speedText(modelSpeed(address, step / 1.26)) : "";
 
 /// Has Hradlo everything to find out the real speed of the locomotive?
-const knowsSpeed = address => state.upkeep.scale > 0 && ((recordOf(address) || {}).speeds || []).length > 0;
+const knowsSpeed = address => scaleNow() > 0 && ((recordOf(address) || {}).speeds || []).length > 0;
 /// Percentage of full speed of an automatic train on the line in the section, as `line_speed` in automation.rs
 function sectionSpeed(u, address, train) {
   if (u.slow) return train.station_speed;
   if (!u.max_kmh) return train.line_speed;
-  if (knowsSpeed(address)) for (let p = train.line_speed; p >= train.station_speed; p--) if (modelSpeed(address, p) * state.upkeep.scale * .036 < u.max_kmh + .5) return p;
+  if (knowsSpeed(address)) for (let p = train.line_speed; p >= train.station_speed; p--) if (modelSpeed(address, p) * scaleNow() * .036 < u.max_kmh + .5) return p;
   return train.station_speed;
 }
 
 const SCALES = [[45, "0"], [87, "H0"], [120, "TT"], [160, "N"], [220, "Z"]];
 function scaleChoice(onChange) {
-  const now = state.upkeep.scale, all = SCALES.some(s => s[0] === now) || !now ? SCALES : [...SCALES, [now, ""]];
-  return html("select", {onchange:async e => { if (await command(`scale ${e.target.value}`)) onChange(); }}, html("option", {value:0, textContent:say("not set", "nezadané", "nicht eingestellt"), selected:!now}),
+  const now = scaleNow(), all = SCALES.some(s => s[0] === now) || !now ? SCALES : [...SCALES, [now, ""]];
+  return html("select", {onchange:async e => {
+    const scale = +e.target.value;
+    if (editor) return editor.change(p => p.scale = scale);
+    const error = await savePlan({...copy(plan), scale});
+    if (error) toast(say("Not saved: ", "Neuloženo: ", "Nicht gespeichert: ") + error);
+    onChange();
+  }}, html("option", {value:0, textContent:say("not set", "nezadané", "nicht eingestellt"), selected:!now}),
     ...all.map(([n, name]) => html("option", {value:n, textContent:name ? `${name} (1:${n})` : `1:${n}`, selected:n === now})));
 }
 
@@ -145,7 +153,7 @@ function openSpeeds(address) {
 }
 function refreshSpeeds() {
   if (!speedView) return;
-  const v = speedView, a = v.address, {measuring, scale} = state.upkeep, r = recordOf(a), now = measuring.now, stop = measuring.stops[a];
+  const v = speedView, a = v.address, {measuring} = state.upkeep, scale = scaleNow(), r = recordOf(a), now = measuring.now, stop = measuring.stops[a];
   const key = JSON.stringify([r && [r.speeds, r.braking], now, stop, scale, v.times, v.error, version]);
   if (key === v.key) return;
   v.key = key;

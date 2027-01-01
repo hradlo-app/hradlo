@@ -15,9 +15,11 @@ const trainNumber = address => (plan.locomotives.find(l => l.address === address
 const trainLabel = address => trainNumber(address) || locoName(address);
 const coupledNames = address => helpersOf(address).map(locoName);
 const sectionWith = sensor => plan.sections.findIndex(u => u.sensor === sensor);
+const namelessTrack = sensor => say(`track without a name (sensor ${sensor})`, `kolej bez názvu (snímač ${sensor})`, `Gleis ohne Namen (Melder ${sensor})`);
+const missingTrack = sensor => say(`sensor ${sensor} (missing in the plan)`, `snímač ${sensor} (chybí v plánu)`, `Melder ${sensor} (fehlt im Gleisplan)`);
 const trackName = sensor => {
   const u = plan.sections[sectionWith(sensor)];
-  return u ? u.name || say(`section ${sensor}`, `úsek ${sensor}`, `Abschnitt ${sensor}`) : say(`section ${sensor} (missing in the plan)`, `úsek ${sensor} (chybí v plánu)`, `Abschnitt ${sensor} (fehlt im Gleisplan)`);
+  return u ? u.name || namelessTrack(sensor) : missingTrack(sensor);
 };
 let timetable = null;                                // open editor of a timetable
 /// Where a locomotive is when automatic operation does not follow it: its sensor and whether that is sure

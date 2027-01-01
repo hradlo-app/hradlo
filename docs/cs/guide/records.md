@@ -29,11 +29,11 @@ centrály ve vaší síti. Hradlo soubor nikam neposílá.
 Hradlo počítá, co se na kolejišti děje. Uvidíte to, když kliknete na tři tečky („Více“) a potom na
 „Statistiky“. Okno má tři záložky:
 
-- **Přehled**: Délka kolejí, nejdelší úsek, stanice a vzdálenost, kterou ujely vlaky.
-- **Úseky**: Kolikrát přijel vlak, jak dlouho byl úsek obsazený a krátké výpadky kontaktu.
+- **Přehled**: Délka kolejí, nejdelší kolej, stanice a vzdálenost, kterou ujely vlaky.
+- **Koleje**: Kolikrát přijel vlak, jak dlouho byla kolej obsazená a krátké výpadky kontaktu.
 - **Výhybky**: Kolikrát se každá výhybka přestavila.
 
-Tabulku seřadíte kliknutím na záhlaví sloupce. Mnoho výpadků v jednom úseku ukazuje, kde vyčistit
+Tabulku seřadíte kliknutím na záhlaví sloupce. Mnoho výpadků na jedné koleji ukazuje, kde vyčistit
 koleje.
 
 Když vyberete měřítko, přehled ukáže i délky ve skutečnosti. Hradlo zná jen délky, které zadáte v

@@ -89,7 +89,8 @@ kolej, která nemá číslo snímače.
 Pod číslem Hradlo ukáže, jestli je obsazená, nebo volná.
 
 Výhybka převezme snímač koleje, na které leží, i když jeho číslo zadáte později. Když je tento snímač
-obsazený, Hradlo se před přestavením výhybky zeptá. Snímače můžete změnit ve formuláři výhybky.
+obsazený, Hradlo se před přestavením výhybky zeptá. Koleje můžete změnit ve formuláři výhybky:
+křížkem kolej odeberete, tlačítkem „Kolej“ se znaménkem plus a kliknutím v plánku ji přidáte.
 
 ## Kontrola plánu
 
@@ -108,9 +109,19 @@ Výhybka nesmí mít snímač úseku, na kterém před ní čekají vlaky. Hradl
 vlaku zasahuje do předchozího úseku. Takový vlak by čekal navždy. Kontrola proto takovou výhybku
 ukáže. Opravte ji jedním z těchto způsobů:
 
-- Když výhybka patří k dalšímu úseku, zadejte u ní jeho snímač.
+- Když výhybka patří k dalšímu úseku, vyberte u ní jeho kolej.
 - Když snímač odpovídá kolejišti, nastavte u návěstidla „Na Stůj zastavit po“. Zadejte tolik sekund,
   aby vlak vjel do úseku celý a zastavil před výhybkou.
+
+## Měřítko kolejiště
+
+Měřítko Hradlo používá pro rychlosti v km/h a pro skutečné délky ve „Statistiky“. Takhle ho nastavíte:
+
+1. V úpravě plánu klikněte na prázdné místo plánku.
+2. Vyberte „Měřítko kolejiště“.
+3. Klikněte na „Uložit plán“.
+
+Vybrat ho můžete i ve „Statistiky“ a po měření rychlosti. Je to pořád stejná hodnota.
 
 ## Zpětná vazba výhybek
 
@@ -178,9 +189,9 @@ Přepínač má dva stavy, například napájení koleje z jedné nebo druhé st
 1. Na záložce „Osvětlení“ klikněte na „+“.
 2. Vyberte „Přepínač se dvěma stavy“.
 3. Zadejte adresu a název každého stavu.
-4. Do pole „Nepřepínat, když jsou obsazené snímače“ zadejte snímače.
+4. V „Nepřepínat, když jsou obsazené koleje“ přidejte koleje.
 
-Když je některý z těchto úseků obsazený nebo přes něj vede cesta, Hradlo nepřepne. Na rozdíl od výhybky
+Když je některá z těchto kolejí obsazená nebo přes ni vede cesta, Hradlo nepřepne. Na rozdíl od výhybky
 tento povel nejde ani potvrdit.
 
 ## Nástupiště, mosty a přejezdy

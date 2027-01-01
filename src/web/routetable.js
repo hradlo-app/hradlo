@@ -24,9 +24,9 @@ function tableRoutes() {
   return [...all.values()].sort((a, b) => a.r.signal - b.r.signal || a.r.target - b.r.target);
 }
 const isAllowed = e => e.decided ?? !approvedOnly();
-const sensorName = sensor => (editor.p.sections.find(u => u.sensor === sensor) || {}).name || say(`section ${sensor}`, `úsek ${sensor}`, `Abschnitt ${sensor}`);
+const sensorName = sensor => { const u = editor.p.sections.find(u => u.sensor === sensor); return u ? u.name || namelessTrack(sensor) : missingTrack(sensor); };
 const switchTitle = address => { const v = editor.p.switches.find(v => v.address === address); return v ? switchName(v) : say(`switch ${address} (missing in the plan)`, `výhybka ${address} (chybí v plánu)`, `Weiche ${address} (fehlt im Gleisplan)`); };
-const conditionText = c => c === "consent" ? say("consent given before", "souhlas udělený předem", "Erlaubnis vorher erteilt") : c.switch ? `${switchTitle(c.switch[0])} ${positionLabel(c.switch[1])}` : c.free ? say(`${sensorName(c.free)} free`, `${sensorName(c.free)} volný`, `${sensorName(c.free)} frei`) : say(`${sensorName(c.occupied)} occupied`, `${sensorName(c.occupied)} obsazený`, `${sensorName(c.occupied)} besetzt`);
+const conditionText = c => c === "consent" ? say("consent given before", "souhlas udělený předem", "Erlaubnis vorher erteilt") : c.switch ? `${switchTitle(c.switch[0])} ${positionLabel(c.switch[1])}` : c.free ? say(`${sensorName(c.free)} free`, `${sensorName(c.free)} volná`, `${sensorName(c.free)} frei`) : say(`${sensorName(c.occupied)} occupied`, `${sensorName(c.occupied)} obsazená`, `${sensorName(c.occupied)} besetzt`);
 const routePlace = (place, fallback) => place.signal ?? place.track ?? (place.sensor ? sensorName(place.sensor) : fallback.name || say("without a name", "bez názvu", "ohne Namen"));
 const startName = e => { const n = editor.p.signals[e.r.signal] || {}; return e.key.from.signal ? n.name : `${routePlace(e.key.from, n)} ${SIDES[e.key.left ? 0 : 1][1]}`; };
 const targetOf = e => routePlace(e.key.to, editor.p.sections[e.r.target] || {});

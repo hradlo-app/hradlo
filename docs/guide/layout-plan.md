@@ -90,8 +90,8 @@ The editor does not show which tracks are occupied. To see if a sensor number is
 track. Below the number, Hradlo shows if the track is occupied or free.
 
 A switch takes the sensor of the track under it, also when you enter the number later. If this sensor
-is occupied, Hradlo asks you before it moves the switch. You can change the sensors in the form of the
-switch.
+is occupied, Hradlo asks you before it moves the switch. You can change the tracks in the form of the
+switch: remove one with the cross, or click "Track" with the plus and then a track on the plan.
 
 ## Check of the plan
 
@@ -110,9 +110,19 @@ A switch must not have the sensor of the section where trains wait in front of i
 move the switch while the end of the train reaches into the section before. Such a train would wait
 forever. Thus, the check shows this switch. Correct it in one of these ways:
 
-- If the switch belongs to the next section, enter the sensor of that section for the switch.
+- If the switch belongs to the next section, select the track of that section for the switch.
 - If the sensor agrees with the layout, set "At stop, trains halt after" for the signal. Enter so many
   seconds that the full train is in the section and stops before the switch.
+
+## Scale of the layout
+
+Hradlo uses the scale for speeds in km/h and for the real lengths in "Statistics". To set it:
+
+1. In the editor, click an empty place on the plan.
+2. Select the "Scale of the layout".
+3. Click "Save plan".
+
+You can also select the scale in "Statistics" and after you measure a speed. It is always the same value.
 
 ## Feedback of switches
 
@@ -181,9 +191,9 @@ one:
 1. Click "+" on the tab "Lights".
 2. Select "Changeover with two states".
 3. Enter the address and a name for each state.
-4. Enter the sensors in "Do not switch over when these sensors are occupied".
+4. Add the tracks in "Do not switch over when these tracks are occupied".
 
-If one of these sections is occupied, or a route is set over it, Hradlo does not switch over. You cannot confirm this command as for a
+If one of these tracks is occupied, or a route is set over it, Hradlo does not switch over. You cannot confirm this command as for a
 switch.
 
 ## Platforms, bridges and level crossings
