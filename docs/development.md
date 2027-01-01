@@ -63,6 +63,9 @@ If a sensor changes 10 times or more in one minute, Hradlo reports that it flick
 | `src/controller/interlocking.rs` | setting, locking and releasing train routes |
 | `src/controller/aspects.rs` | what signals show, also those put together from several addresses |
 | `src/controller/blocks.rs` | signals of an automatic block, which clear by themselves, and the consent of a line with both directions |
+| `src/controller/marks.rs`, `src/web/marks.js` | notes and closures of tracks and switches |
+| `src/controller/waiting.rs` | queue of routes set by hand that could not be set at once |
+| `src/controller/trials.rs` | only tests: what a dispatcher tries first on a new layout |
 | `src/controller/delivery.rs` | messages that the command station refused or did not confirm: sending them again |
 | `src/controller/feedback.rs` | contacts of switches: waiting for the position, the second command, faults |
 | `src/controller/automation.rs` | automatic operation: drives trains by their timetables |
@@ -114,7 +117,7 @@ If a sensor changes 10 times or more in one minute, Hradlo reports that it flick
 | `src/web/intro.js` | the logo after the start of the program |
 | `src/web/sounds.js` | sounds of the panel |
 | `src/turntables.rs`, `src/controller/turntables.rs`, `src/web/turntables.js` | turntables and traversers: in the plan, moving the bridge, on the panel and in the editor |
-| `src/web/arrows.js` | arrows beside a line with the direction of the set route |
+| `src/web/arrows.js` | arrows beside a line with the direction of the set route or of the consent |
 | `src/controller/whereabouts.rs` | where locomotives driven by hand are, only for their names on the plan |
 | `src/controller/drivers.rs` | which open page drives a train by hand, and stopping the train when that page does not respond |
 | `src/controller/peers.rs` | search for another Hradlo at the same command station; the second one only shows how to open the panel of the first one |

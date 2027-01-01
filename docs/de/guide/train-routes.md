@@ -15,6 +15,27 @@ frei, weil Züge für kurze Momente den Kontakt verlieren.
 Ist das Zielgleis besetzt, fragt Hradlo zuerst nach. Dann stellt es die Fahrstraße ein, das Signal
 bleibt aber auf Halt. Sobald das Gleis frei ist, geht das Signal von selbst auf Fahrt.
 
+Mit dem Ersatzsignal lassen Sie einen Zug auf das besetzte Gleis. Das Signal braucht dafür einen Befehl.
+
+1. Klicken Sie auf das Signal am Anfang der eingestellten Fahrstraße.
+2. Klicken Sie auf „Ersatzsignal“.
+3. Bestätigen Sie den Befehl.
+
+Der Zug fährt dann auf Sicht. Einen Zug, den Sie von Hand steuern, hält Hradlo vor den stehenden
+Fahrzeugen nicht an.
+
+Solange eine Fahrstraße eingestellt ist, sind nur die Gleise auf dem Weg des Zuges rot. Ohne Fahrstraße
+ist der ganze besetzte Abschnitt rot.
+
+### Wartende Fahrstraßen
+
+Kann Hradlo eine Fahrstraße nicht sofort einstellen, nennt es den Grund. Mit „Warten lassen“ kommt sie in
+die Warteschlange. Hradlo stellt sie ein, sobald es möglich ist. Eine Leiste über dem Gleisplan zeigt die
+wartenden Fahrstraßen und ihre Gründe. Mit dem Kreuz daneben entfernen Sie eine Fahrstraße.
+
+Wartende Fahrstraßen haben keinen Vorrang vor automatischen Zügen. „Alle Züge anhalten“ leert die
+Warteschlange. Hradlo leert sie auch, wenn die Gleisspannung ausgeht oder die Verbindung abbricht.
+
 ## Die Tabelle der Fahrstraßen
 
 Hradlo findet alle möglichen Fahrstraßen im Gleisplan, Sie müssen sie nicht eingeben. In der Tabelle
@@ -42,6 +63,45 @@ das Ziel und wählen Sie die Bedingung unter „Bedingung hinzufügen…“:
 - **Freier Abschnitt**: Die Fahrstraße lässt sich nur einstellen, wenn dieser Abschnitt frei ist. Bis sie
   aufgelöst ist, führt keine andere dorthin. Wird er vor der Abfahrt besetzt, geht das Signal auf Halt.
 - **Besetzter Abschnitt**: Die Fahrstraße lässt sich nur einstellen, wenn dort ein Zug steht.
+- **Erlaubnis vorher erteilt**: Die Fahrstraße lässt sich nur einstellen, wenn die Strecke schon für ihre
+  Richtung offen ist. Ohne diese Bedingung wechselt die Fahrstraße die Richtung selbst. Lesen Sie dazu
+  [Erlaubnis der Strecke](#erlaubnis-der-strecke).
+
+## Hinweise und Sperrungen
+
+An ein Gleis oder eine Weiche können Sie einen Hinweis hängen:
+
+1. Klicken Sie im Gleisplan mit der rechten Maustaste auf das Gleis oder die Weiche.
+2. Geben Sie einen Text ein.
+3. Haken Sie „Gleis sperren, keine Fahrstraße kann dorthin führen“ an, um das Gleis zu sperren.
+4. Klicken Sie auf „Speichern“.
+
+Wählen Sie das Gleis zuerst aus, können Sie auch in der Leiste auf „Hinweis…“ klicken.
+
+Ein gelbes Schild im Gleisplan zeigt einen Hinweis, ein gelbes Kreuz eine Sperrung. Führt eine Fahrstraße
+über ein Gleis mit Hinweis, zeigt Hradlo ihn und fragt zuerst nach. Auf ein gesperrtes Gleis führt keine
+Fahrstraße, auch nicht für automatische Züge. Ein Zug, der dort steht, kann abfahren.
+
+Eine gesperrte Weiche bleibt in ihrer Stellung, niemand kann sie stellen. Hradlo stellt dann nur
+Fahrstraßen ein, die diese Stellung brauchen. Hinweise und Sperrungen bleiben nach dem Schließen des
+Programms erhalten. Zum Entfernen öffnen Sie sie wieder und klicken Sie auf „Entfernen“.
+
+## Erlaubnis der Strecke
+
+Eine eingleisige Strecke kann eine Erlaubnis haben. Sie ist dann nur für eine Richtung offen. Ein Zug
+kann einen Bahnhof nur in dieser Richtung verlassen.
+
+1. Klicken Sie beim Bearbeiten auf „+ Pfeil“. Klicken Sie dann auf die Strecke beim Einfahrsignal.
+2. Wählen Sie den Pfeil aus und haken Sie „Die Strecke hat eine Erlaubnis“ an.
+
+Stellen Sie eine Fahrstraße für die Gegenrichtung ein, wechselt Hradlo die Richtung. Die ganze Strecke
+muss dafür frei sein. Ohne Fahrstraße wechseln Sie die Richtung mit einem Klick auf den Pfeil.
+
+Bei freier Strecke ist der Pfeil grau. Ist dort eine Fahrstraße oder ein Zug, ist er blau. Neben dem
+Pfeil sehen Sie den automatischen Zug auf der Strecke. Hat er eine Abfahrt nach der Uhr, steht dort auch
+die Zeit. Fährt der Zug zu spät ab, ist die geplante Zeit grau und die tatsächliche gelb.
+
+Eine Strecke mit [Selbstblock](#selbstblock) für beide Richtungen hat ihre Erlaubnis auch ohne Pfeil.
 
 ## Rangieren
 
@@ -110,7 +170,7 @@ Fahrstraße ein, geht das Signal auf Halt.
 Klicken Sie auf ein Signal, um seinen Begriff und seine Lampen zu sehen. Ohne Fahrstraße können Sie
 einen Begriff auch von Hand einstellen, zum Beispiel um das echte Signal zu prüfen. Die Liste zeigt
 alle Begriffe. Einen Begriff ohne Befehl können Sie nicht wählen. Diese Begriffe können Sie
-nur von Hand einstellen, keine Fahrstraße verwendet sie:
+nur von Hand einstellen, Hradlo wählt sie nie von selbst:
 
 - Ersatzsignal
 - Fahrt auf Sicht

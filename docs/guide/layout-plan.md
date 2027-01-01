@@ -48,6 +48,10 @@ To draw a crossover between two parallel tracks:
 For a scissors crossing, add two more switches in the opposite direction. The list of switches shows
 such switches as one, with one icon. If each switch has its own command, keep the different addresses.
 
+Some switches have no drive, and a train coming from behind moves their blades. Select such a switch and tick
+"Without a drive, a train coming from behind moves it". Hradlo then sends no commands to it. It sets a
+route over this switch only from behind, never against the blades.
+
 Tracks can cross. The editor refuses these things and tells you the reason:
 
 - a track across a switch
@@ -166,6 +170,19 @@ stays in this state until its next time.
 
 ![The tab Lights](../images/en/lights.webp)
 
+### Changeovers
+
+A changeover has two states, for example the power supply of a track from one of two sides. To add
+one:
+
+1. Click "+" on the tab "Lights".
+2. Select "Changeover with two states".
+3. Enter the address and a name for each state.
+4. Enter the sensors in "Do not switch over when these sensors are occupied".
+
+If one of these sections is occupied, or a route is set over it, Hradlo does not switch over. You cannot confirm this command as for a
+switch.
+
 ## Platforms, bridges and level crossings
 
 Platforms, bridges and footbridges are only a drawing. They have no effect on trains. To add one:
@@ -182,8 +199,8 @@ if they are closed. The look "Relay desk (ČSD)" does not show level crossings o
 
 An arrow beside a line shows the direction of the train route that is set there. It shows the full
 line between the nearest switches. Thus you also see a train that comes from the other station.
-Without a train route, the arrow points to both sides. If the line has an automatic block for both
-directions, a gray arrow shows the open direction. Trains do not obey the arrow. To add one:
+Without a train route, the arrow points to both sides. If the line has a
+[consent](train-routes.md#consent-of-a-line), a gray arrow shows the open direction. To add one:
 
 1. In the editor, click "+ Arrow". Then click the line near the entry signal.
 2. To move the arrow to the other side of the track, press the key `R`.

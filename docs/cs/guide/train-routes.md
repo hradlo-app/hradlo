@@ -14,6 +14,26 @@ Hradlo přestaví výhybky, zamkne cestu a povolí jízdu na návěstidle. Za vl
 Když je cílová kolej obsazená, Hradlo se nejdřív zeptá. Cestu pak postaví, ale návěstidlo zůstane na
 stůj. Až se kolej uvolní, návěstidlo samo povolí jízdu.
 
+Na obsazenou kolej pustíte vlak přivolávací návěstí. Návěstidlo pro ni musí mít povel.
+
+1. Klikněte na návěstidlo na začátku postavené cesty.
+2. Klikněte na „Přivolávací návěst“.
+3. Povel potvrďte.
+
+Vlak pak jede podle rozhledu. Vlak, který řídíte ručně, Hradlo před stojícími vozidly nezastaví.
+
+Dokud je cesta postavená, jsou červené jen koleje, po kterých vlak jede. Bez cesty je červený celý
+obsazený úsek.
+
+### Čekající cesty
+
+Když Hradlo nemůže cestu postavit hned, napíše důvod. Tlačítkem „Zařadit do fronty“ ji necháte
+čekat. Hradlo ji postaví, jakmile to půjde. Čekající cesty a jejich důvody ukazuje pruh nad plánkem.
+Cestu z fronty odeberete křížkem vedle ní.
+
+Čekající cesty nemají přednost před automatickými vlaky. „Stop všech vlaků“ frontu vyprázdní. Hradlo
+ji vyprázdní i při vypnutí napájení nebo ztrátě spojení.
+
 ## Tabulka jízdních cest
 
 Všechny možné cesty najde Hradlo v plánu, nemusíte je zadávat. V tabulce je vidíte a můžete zakázat
@@ -40,6 +60,44 @@ v „Přidat podmínku…“:
 - **Volný úsek**: cesta jde postavit, jen když je tenhle úsek volný. Dokud se cesta neuvolní, žádná
   jiná tam nevede. Když se úsek obsadí dřív, než vlak vyjede, návěstidlo se vrátí na stůj.
 - **Obsazený úsek**: cesta jde postavit, jen když v tomhle úseku stojí vlak.
+- **Souhlas udělený předem**: cesta jde postavit, jen když je trať už otevřená pro její směr. Bez
+  téhle podmínky cesta trať otočí sama. Popisuje to [Traťový souhlas](#traťový-souhlas).
+
+## Štítky a výluky
+
+Ke koleji nebo k výhybce můžete připnout štítek:
+
+1. Klikněte na kolej nebo výhybku v plánku pravým tlačítkem.
+2. Napište text.
+3. Kolej vyloučíte zaškrtnutím „Výluka, nepovede sem žádná jízdní cesta“.
+4. Klikněte na „Uložit“.
+
+Když kolej nejdřív vyberete, můžete kliknout i na „Štítek…“ v liště.
+
+Štítek ukazuje v plánku žlutá visačka, výluku žlutý kříž. Když cesta vede přes kolej se štítkem, Hradlo
+štítek ukáže a nejdřív se zeptá. Na vyloučenou kolej žádná cesta nevede, ani automatickým vlakům. Vlak,
+který tam stojí, může odjet.
+
+Uzavřená výhybka zůstane ve své poloze a nikdo ji nepřestaví. Hradlo pak staví jen cesty, které tuto
+polohu potřebují. Štítky a výluky zůstanou i po zavření programu. Odstraníte je tak, že je znovu
+otevřete a kliknete na „Odstranit“.
+
+## Traťový souhlas
+
+Jednokolejná trať může mít traťový souhlas. Je pak otevřená jen pro jeden směr. Vlak může ze stanice
+odjet jen tímto směrem.
+
+1. V úpravě plánu klikněte na „+ Šipka“. Potom klikněte na trať u vjezdového návěstidla.
+2. Vyberte šipku a zaškrtněte „Trať má traťový souhlas“.
+
+Když postavíte cestu pro opačný směr, Hradlo trať otočí. Celá trať přitom musí být volná. Bez cesty
+trať otočíte kliknutím na šipku.
+
+Když je trať volná, je šipka šedá. Když je na trati cesta nebo vlak, je modrá. Vedle šipky uvidíte
+automatický vlak, který na trati jede. Má-li odjezd podle hodin, je tam i jeho čas. Když vlak odjede
+pozdě, plánovaný čas je šedý a skutečný žlutý.
+
+Trať s [automatickým blokem](#automatický-blok) pro oba směry má souhlas i bez šipky.
 
 ## Posun
 
@@ -99,7 +157,7 @@ Když vlak vjede do cesty, návěstidlo se vrátí na stůj.
 
 Návěst a žárovky návěstidla uvidíte po kliknutí na návěstidlo. Bez postavené cesty můžete návěst
 nastavit i ručně, například na zkoušku skutečného návěstidla. Seznam ukazuje všechny návěsti. Návěst
-bez povelu nemůžete vybrat. Tyto návěsti nastavíte jen ručně, žádná cesta je nepoužívá:
+bez povelu nemůžete vybrat. Tyto návěsti nastavíte jen ručně, Hradlo je samo nikdy nezvolí:
 
 - přivolávací návěst
 - jízda podle rozhledových poměrů

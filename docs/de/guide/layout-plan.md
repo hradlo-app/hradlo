@@ -50,6 +50,10 @@ Für eine doppelte Gleisverbindung fügen Sie zwei weitere Weichen in der andere
 Liste der Weichen zeigt solche Weichen als eine, mit einem Symbol. Hat jede Weiche ihren eigenen
 Befehl, lassen Sie die Adressen verschieden.
 
+Manche Weichen haben keinen Antrieb, ein Zug von hinten stellt ihre Zungen um. Wählen Sie eine solche Weiche
+aus und haken Sie „Ohne Antrieb, ein Zug von hinten stellt sie um“ an. Hradlo sendet ihr dann keine Befehle.
+Eine Fahrstraße über sie stellt es nur von hinten ein, nie gegen die Spitze.
+
 Gleise dürfen sich kreuzen. Diese Dinge lehnt Hradlo beim Bearbeiten ab und nennt den Grund:
 
 - ein Gleis quer über eine Weiche
@@ -173,6 +177,19 @@ von Hand, bleibt es bis zu seiner nächsten Zeit in diesem Zustand.
 
 ![Die Registerkarte Lichter](../../images/de/lights.webp)
 
+### Umschalter
+
+Ein Umschalter hat zwei Stellungen, zum Beispiel für die Speisung eines Gleises von zwei Seiten. So fügen
+Sie ihn hinzu:
+
+1. Klicken Sie auf der Registerkarte „Lichter“ auf „+“.
+2. Wählen Sie „Umschalter mit zwei Stellungen“.
+3. Geben Sie die Adresse und einen Namen für jede Stellung ein.
+4. Geben Sie die Melder in „Nicht umschalten, wenn diese Melder besetzt sind“ ein.
+
+Ist einer dieser Abschnitte besetzt oder führt eine Fahrstraße darüber, schaltet Hradlo nicht um. Anders
+als bei einer Weiche lässt sich dieser Befehl auch nicht bestätigen.
+
 ## Bahnsteige, Brücken und Bahnübergänge
 
 Bahnsteige, Brücken und Stege sind nur eine Zeichnung. Auf die Züge haben sie keinen Einfluss. So
@@ -191,8 +208,8 @@ Bahnübergänge auf dem Stellpult nicht.
 
 Ein Pfeil neben der Strecke zeigt die Richtung der Fahrstraße, die dort eingestellt ist. Er gilt für
 die ganze Strecke zwischen den nächsten Weichen. So sehen Sie auch einen Zug, der im anderen Bahnhof
-abfährt. Ohne Fahrstraße zeigt der Pfeil auf beide Seiten. Hat die Strecke Selbstblock für beide
-Richtungen, zeigt ein grauer Pfeil die offene Richtung. Züge richten sich nicht nach ihm. So fügen Sie
+abfährt. Ohne Fahrstraße zeigt der Pfeil auf beide Seiten. Hat die Strecke eine
+[Erlaubnis](train-routes.md#erlaubnis-der-strecke), zeigt ein grauer Pfeil die offene Richtung. So fügen Sie
 ihn hinzu:
 
 1. Klicken Sie beim Bearbeiten auf „+ Pfeil“. Klicken Sie dann auf die Strecke beim

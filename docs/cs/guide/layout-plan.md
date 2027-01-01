@@ -47,6 +47,10 @@ Takhle nakreslíte spojku mezi dvěma rovnoběžnými kolejemi:
 Pro křižovatkovou spojku přidejte další dvě výhybky v opačném směru. Seznam výhybek takové výhybky
 ukazuje jako jednu, s jednou ikonou. Když má každá výhybka svůj povel, nechte jim různé adresy.
 
+Některé výhybky nemají přestavník a jazyky jim přehodí vlak jedoucí po hrotu. Takovou výhybku vyberte a
+zaškrtněte „Bez přestavníku, přehodí ji vlak jedoucí po hrotu“. Hradlo jí pak neposílá povely. Cestu přes
+ni postaví jen po hrotu, proti hrotu nikdy.
+
 Koleje se můžou křížit. Tyto věci úprava plánu odmítne a napíše důvod:
 
 - kolej napříč přes výhybku
@@ -164,6 +168,18 @@ zůstane tak do svého dalšího času.
 
 ![Záložka Osvětlení](../../images/cs/lights.webp)
 
+### Přepínače
+
+Přepínač má dva stavy, například napájení koleje z jedné nebo druhé strany. Takhle ho přidáte:
+
+1. Na záložce „Osvětlení“ klikněte na „+“.
+2. Vyberte „Přepínač se dvěma stavy“.
+3. Zadejte adresu a název každého stavu.
+4. Do pole „Nepřepínat, když jsou obsazené snímače“ zadejte snímače.
+
+Když je některý z těchto úseků obsazený nebo přes něj vede cesta, Hradlo nepřepne. Na rozdíl od výhybky
+tento povel nejde ani potvrdit.
+
 ## Nástupiště, mosty a přejezdy
 
 Nástupiště, mosty a lávky jsou jen kresba. Na jízdu vlaků nemají vliv. Takhle je přidáte:
@@ -180,8 +196,8 @@ Vzhled „Reléový pult (ČSD)“ přejezdy na panelu neukazuje.
 
 Šipka vedle trati ukazuje směr jízdní cesty, která je tam postavená. Platí pro celou trať mezi
 nejbližšími výhybkami. Uvidíte tak i vlak, který vyjíždí z druhé stanice. Bez jízdní cesty ukazuje
-šipka na obě strany. Když má trať autoblok pro oba směry, ukazuje šedá šipka otevřený směr. Vlaky se
-podle ní neřídí. Takhle ji přidáte:
+šipka na obě strany. Když má trať [souhlas](train-routes.md#traťový-souhlas), ukazuje šedá šipka
+otevřený směr. Takhle ji přidáte:
 
 1. V úpravě plánu klikněte na „+ Šipka“. Potom klikněte na trať u vjezdového návěstidla.
 2. Na druhou stranu koleje šipku přesunete klávesou `R`.

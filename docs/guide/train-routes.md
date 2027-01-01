@@ -15,6 +15,28 @@ contact for short moments.
 If the destination track is occupied, Hradlo asks you first. Then it sets the route, but the signal
 stays at stop. When the track is free, the signal clears automatically.
 
+To let a train onto the occupied track, use the call-on aspect (přivolávací návěst). The signal must have
+a command for it.
+
+1. Click the signal at the start of the set route.
+2. Click "Call-on aspect".
+3. Confirm the command.
+
+The driver then goes on sight. Hradlo does not stop a train that you drive by hand in front of the
+vehicles on the track.
+
+While a route is set, the red color shows only the tracks on the way of the train. Without a route,
+the full occupied section is red.
+
+### Routes that wait
+
+If Hradlo cannot set a route now, it tells you the reason. Click "Wait for it" to put the route into
+the queue. Hradlo sets it as soon as it is possible. A bar above the plan shows the waiting routes and the
+reason for each of them. To remove a route from the queue, click the cross next to it.
+
+The waiting routes get no priority over automatic trains. "Stop all trains" removes all of them from the
+queue. Hradlo also does this when the track power goes off or the connection is lost.
+
 ## The table of train routes
 
 Hradlo finds all possible routes in the plan. You do not have to enter them. In the table you see all
@@ -41,6 +63,45 @@ the condition in "Add a condition…":
 - **Free section**: the route can be set only when this section is free. No other route can go there
   until the route is released. If the section becomes occupied before the train goes, the signal goes to stop.
 - **Occupied section**: the route can be set only when a train is in this section.
+- **Consent given before**: the route can be set only when the line is already open for its direction.
+  Without this condition, the route turns the line by itself. Refer to
+  [Consent of a line](#consent-of-a-line).
+
+## Notes and closures
+
+You can attach a note to a track or to a switch:
+
+1. Right-click the track or the switch on the plan.
+2. Enter a text.
+3. To close the track, tick "Close the track, no train route can lead there".
+4. Click "Save".
+
+If you select the track first, you can also click "Note…" in the bar.
+
+A yellow tag on the plan shows a note, and a yellow cross shows a closure. If a route leads over a track
+with a note, Hradlo shows you the note and asks you first. No route leads to a closed track, also not for
+automatic trains. A train that stands there can leave.
+
+If you close a switch, it stays in its position and nobody can move it. Hradlo then sets only routes that
+need this position. Notes and closures stay after you close the program. To remove one, open
+it again and click "Remove".
+
+## Consent of a line
+
+A line with one track can have a consent. The line is then open for one direction only. A train can
+leave a station only in this direction.
+
+1. In the editor of the plan, click "+ Arrow". Then click the line near the entry signal.
+2. Select the arrow and tick "The line has a consent".
+
+When you set a route for the other direction, Hradlo turns the line. The full line must be free for
+that. To turn the line without a route, click the arrow.
+
+The arrow is gray when the line is free, and blue when a route or a train is there. Next to the arrow you see the automatic
+train on the line. If the train has a departure by the clock, you also see its time. When the train leaves
+late, the planned time is gray and the real time is yellow.
+
+A line with an [automatic block](#automatic-block) for both directions has its consent without an arrow.
 
 ## Shunting
 
@@ -105,7 +166,7 @@ tracks) show "shunting permitted". When the train enters the route, the signal g
 
 To see the aspect of a signal and its lamps, click the signal. If there is no route, you can also
 set an aspect by hand, for example to test the real signal. The list shows all aspects. You cannot
-select an aspect that has no command. Hradlo never uses these aspects for a route, you can set them only
+select an aspect that has no command. Hradlo never selects these aspects by itself, you can set them only
 by hand:
 
 - call-on (přivolávací návěst)
