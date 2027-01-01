@@ -96,7 +96,7 @@ function html(tag, attrs, ...children) {
   return e;
 }
 /// Thin marks on buttons, drawn like those of the zoom: characters for them look different in every system
-const ICONS = {window:"M14 5h5v5M19 5l-8 8M18 14v5H5V6h5", plus:"M12 5v14M5 12h14", close:"M6 6l12 12M18 6L6 18", up:"M6 15l6-6 6 6", back:"M15 6l-6 6 6 6", done:"M5 12.5l4.5 4.5L19 7.5", area:"M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5", dots:"M5 12h.01M12 12h.01M19 12h.01", tag:"M4 6.5h10l6 5.5-6 5.5H4z", way:"M5 4v16l15-8z", undo:"M8.5 5L4 9.5l4.5 4.5M4 9.5h10.5a5 5 0 0 1 0 10H9"};
+const ICONS = {window:"M14 5h5v5M19 5l-8 8M18 14v5H5V6h5", plus:"M12 5v14M5 12h14", close:"M6 6l12 12M18 6L6 18", up:"M6 15l6-6 6 6", down:"M6 9l6 6 6-6", back:"M15 6l-6 6 6 6", done:"M5 12.5l4.5 4.5L19 7.5", area:"M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5", dots:"M5 12h.01M12 12h.01M19 12h.01", tag:"M4 6.5h10l6 5.5-6 5.5H4z", way:"M5 4v16l15-8z", undo:"M8.5 5L4 9.5l4.5 4.5M4 9.5h10.5a5 5 0 0 1 0 10H9"};
 function icon(name, more = "") {
   const e = svg("svg", {viewBox:"0 0 24 24", class:`icon ${more}`.trim(), "aria-hidden":true});
   svg("path", {d:ICONS[name]}, e);

@@ -24,16 +24,8 @@ function tableRoutes() {
   return [...all.values()].sort((a, b) => a.r.signal - b.r.signal || a.r.target - b.r.target);
 }
 const isAllowed = e => e.decided ?? !approvedOnly();
-/// Kinds of conditions as in route_table.rs: what is stored for the chosen switch or section, and its text
-const conditionKinds = () => [
-  ["straight", say("Switch straight", "Výhybka přímo", "Weiche gerade"), editor.p.switches.filter(v => !v.undriven).map(v => v.address), a => ({switch:[a, true]})],
-  ["diverging", say("Switch diverging", "Výhybka odbočkou", "Weiche abzweigend"), editor.p.switches.filter(v => !v.undriven).map(v => v.address), a => ({switch:[a, false]})],
-  ["free", say("Free section", "Volný úsek", "Freier Abschnitt"), tableSensors(), s => ({free:s})],
-  ["occupied", say("Occupied section", "Obsazený úsek", "Besetzter Abschnitt"), tableSensors(), s => ({occupied:s})],
-  ["consent", say("Line", "Trať", "Strecke"), (editor.p.arrows || []).some(a => a.consent) || state && state.lines.length ? [0] : [], () => "consent"]];
-const tableSensors = () => [...new Set(editor.p.sections.map(u => u.sensor).filter(Boolean))];
 const sensorName = sensor => (editor.p.sections.find(u => u.sensor === sensor) || {}).name || say(`section ${sensor}`, `úsek ${sensor}`, `Abschnitt ${sensor}`);
-const switchTitle = address => { const v = editor.p.switches.find(v => v.address === address); return v ? switchName(v) : `${address}`; };
+const switchTitle = address => { const v = editor.p.switches.find(v => v.address === address); return v ? switchName(v) : say(`switch ${address} (missing in the plan)`, `výhybka ${address} (chybí v plánu)`, `Weiche ${address} (fehlt im Gleisplan)`); };
 const conditionText = c => c === "consent" ? say("consent given before", "souhlas udělený předem", "Erlaubnis vorher erteilt") : c.switch ? `${switchTitle(c.switch[0])} ${positionLabel(c.switch[1])}` : c.free ? say(`${sensorName(c.free)} free`, `${sensorName(c.free)} volný`, `${sensorName(c.free)} frei`) : say(`${sensorName(c.occupied)} occupied`, `${sensorName(c.occupied)} obsazený`, `${sensorName(c.occupied)} besetzt`);
 const routePlace = (place, fallback) => place.signal ?? place.track ?? (place.sensor ? sensorName(place.sensor) : fallback.name || say("without a name", "bez názvu", "ohne Namen"));
 const startName = e => { const n = editor.p.signals[e.r.signal] || {}; return e.key.from.signal ? n.name : `${routePlace(e.key.from, n)} ${SIDES[e.key.left ? 0 : 1][1]}`; };
@@ -47,11 +39,20 @@ function previewRoute() {
   if (!e) return;
   const g = svg("g", {class:"routepreview", "pointer-events":"none"}, canvas);
   for (const p of e.r.parts) svg("path", {d:linesPath(p.lines)}, g);
+  for (const c of e.conditions) {
+    if (c.switch) for (const m of editor.p.switches.filter(v => v.address === c.switch[0]).flatMap(v => v.symbols)) {
+      svg("circle", {cx:m.x, cy:m.y, r:15}, g);
+      svg("path", {d:switchShapes(editor.p, m)[c.switch[1] ? "straight" : "branch"][0]}, g);
+    }
+    for (const u of editor.p.sections.filter(u => u.sensor && u.sensor === (c.free || c.occupied))) svg("path", {d:sectionPath(editor.p, u), class:"needed"}, g);
+  }
   nameLayer.before(g);
 }
 function showInTable(e) {
+  if (shownRoute !== e.id) editor.picking = false;
   shownRoute = e.id;
   renderRouteTable();
+  document.querySelector("#routeTable li.shown")?.scrollIntoView({block:"nearest"});
   const last = e.r.parts[e.r.parts.length - 1].lines;
   showPlace(last[last.length - 1][0]);
 }
@@ -69,16 +70,64 @@ function decide({choices = new Map(), conditions = new Map(), approved = approve
 }
 const chooseRoutes = (list, allowed) => decide({choices:new Map(list.map(e => [e.id, allowed]))});
 const setConditions = (e, list) => decide({conditions:new Map([[e.id, list]])});
-/// Conditions of the shown route and a list from which another one is added
+const sameThing = (a, b) => a === b || !!a.switch && !!b.switch && a.switch[0] === b.switch[0] || !a.switch && !b.switch && a !== "consent" && b !== "consent" && (a.free || a.occupied) === (b.free || b.occupied);
+/// Puts the condition in the place of the one about the same switch or track, or behind the others
+const putCondition = (e, c) => setConditions(e, e.conditions.some(x => sameThing(x, c)) ? e.conditions.map(x => sameThing(x, c) ? c : x) : [...e.conditions, c]);
+const shownEntry = () => tableRoutes().find(e => e.id === shownRoute);
+const sensorAt = i => (editor.p.sections[i] || {}).sensor;
+/// Does the route begin or end on the track? There a train may only be asked for, its way has to be free anyway.
+const isEndOf = (e, sensor) => [e.r.start, e.r.target].some(i => sensorAt(i) === sensor);
+/// Adds the condition about a switch or a track that the user has chosen on the plan or in the list
+function pickCondition(list, i) {
+  const e = shownEntry(), x = editor.p[list][i];
+  if (!e || !x) return;
+  const wrong = list === "switches"
+    ? x.undriven ? say("This switch has no drive.", "Tahle výhybka nemá přestavník.", "Diese Weiche hat keinen Antrieb.")
+      : e.key.switches.some(([a]) => a === x.address) && say("The route leads over this switch, Hradlo sets it without a condition.", "Přes tuhle výhybku cesta vede, Hradlo ji přestaví i bez podmínky.", "Über diese Weiche führt die Fahrstraße, Hradlo stellt sie auch ohne Bedingung.")
+    : !x.sensor ? say("This track has no sensor.", "Tahle kolej nemá snímač.", "Dieses Gleis hat keinen Melder.")
+      : !isEndOf(e, x.sensor) && e.r.parts.some(p => sensorAt(p.section) === x.sensor) && say("The route leads over this track, it has to be free without a condition.", "Přes tuhle kolej cesta vede, musí být volná i bez podmínky.", "Über dieses Gleis führt die Fahrstraße, es muss auch ohne Bedingung frei sein.");
+  if (wrong) return toast(wrong);
+  const c = list === "switches" ? {switch:[x.address, true]} : isEndOf(e, x.sensor) ? {occupied:x.sensor} : {free:x.sensor};
+  editor.picking = false;
+  // what is there already stays as it is
+  if (e.conditions.some(o => sameThing(o, c))) renderRouteTable(); else putCondition(e, c);
+}
+function setPicking(on) {
+  editor.picking = on;
+  renderRouteTable();
+}
+/// One condition: the switch or the track, two states to choose from and what the chosen one means
+function conditionRow(e, c) {
+  const choice = (label, on, now) => html("button", {type:"button", textContent:label, ariaPressed:`${now}`, onclick:() => { if (!now) putCondition(e, on); }});
+  const sensor = c.free || c.occupied, v = c.switch && editor.p.switches.find(v => v.address === c.switch[0]);
+  const choices = c.switch ? [choice(say("Straight", "Přímo", "Gerade"), {switch:[c.switch[0], true]}, c.switch[1]), choice(say("Diverging", "Odbočkou", "Abzweigend"), {switch:[c.switch[0], false]}, !c.switch[1])]
+    : isEndOf(e, sensor) && c.occupied ? [] : [choice(say("Free", "Volná", "Frei"), {free:sensor}, !!c.free), choice(say("Occupied", "Obsazená", "Besetzt"), {occupied:sensor}, !!c.occupied)];
+  return html("div", {className:"condition"},
+    html("div", {}, ...(v ? [switchPicture(v, c.switch[1])] : []), html("b", {textContent:capital(c.switch ? switchTitle(c.switch[0]) : sensorName(sensor))}), iconButton("close", say("Remove the condition", "Odebrat podmínku", "Bedingung entfernen"), () => setConditions(e, e.conditions.filter(x => x !== c)))),
+    ...(choices.length ? [html("div", {className:"either", role:"group"}, ...choices)] : []),
+    html("small", {textContent:c.switch ? say("Hradlo sets it and locks it with the route.", "Hradlo ji přestaví a zamkne s cestou.", "Hradlo stellt sie und verschließt sie mit der Fahrstraße.")
+      : c.free ? say("It has to be free, and no other route can lead there.", "Musí být volná a nepovede sem žádná jiná cesta.", "Es muss frei sein, und keine andere Fahrstraße führt dorthin.")
+      : say("A train has to stand there when the route is set.", "Při stavění cesty tu musí stát vlak.", "Beim Einstellen muss dort ein Zug stehen.")}));
+}
+/// What is below the chosen route: an approval, when it waits for it, and its conditions
 function conditionForm(e, isNew) {
-  const list = e.conditions, name = say("Add a condition…", "Přidat podmínku…", "Bedingung hinzufügen…");
-  const add = html("select", {ariaLabel:name, onchange:() => {
-    const [kind, n] = add.value.split(" "), c = conditionKinds().find(k => k[0] === kind)[3](+n), same = x => c.switch ? x.switch && x.switch[0] === c.switch[0] : JSON.stringify(x) === JSON.stringify(c);
-    // one switch can not have two positions
-    setConditions(e, [...list.filter(x => !same(x)), c]);
-  }}, html("option", {value:"", textContent:name}), ...conditionKinds().filter(k => k[2].length).map(([kind, title, all]) => html("optgroup", {label:title}, ...all.map(n => html("option", {value:`${kind} ${n}`, textContent:kind === "consent" ? conditionText("consent") : kind === "free" || kind === "occupied" ? sensorName(n) : switchTitle(n)})))));
-  add.dataset.focus = "condition";
-  return html("div", {className:"conditions"}, ...(isNew ? [html("button", {type:"button", textContent:say("Do not use it", "Nepoužívat", "Nicht verwenden"), onclick:() => chooseRoutes([e], false)})] : []), ...list.map((c, i) => html("div", {}, html("span", {textContent:conditionText(c)}), iconButton("close", say("Remove the condition", "Odebrat podmínku", "Bedingung entfernen"), () => setConditions(e, list.filter((_, k) => k !== i))))), add);
+  const consent = e.conditions.includes("consent"), things = e.conditions.filter(c => c !== "consent"), lines = (editor.p.arrows || []).some(a => a.consent) || state && state.lines.length;
+  const byName = (a, b) => a[1].localeCompare(b[1], LOCALE, {numeric:true});
+  const list = html("select", {ariaLabel:say("Switch or track", "Výhybka nebo kolej", "Weiche oder Gleis"), onchange:() => pickCondition(...list.value.split(" "))},
+    html("option", {value:"", textContent:say("Choose from the list…", "Vybrat ze seznamu…", "Aus der Liste wählen…")}),
+    ...[[say("Switches", "Výhybky", "Weichen"), "switches", editor.p.switches.map((v, i) => [i, switchName(v), !v.undriven && !e.key.switches.some(([a]) => a === v.address)])],
+      [say("Tracks", "Koleje", "Gleise"), "sections", editor.p.sections.map((u, i) => [i, u.sensor && sensorName(u.sensor), u.sensor && editor.p.sections.findIndex(o => o.sensor === u.sensor) === i && (isEndOf(e, u.sensor) || !e.r.parts.some(p => sensorAt(p.section) === u.sensor))])]]
+      .map(([label, kind, all]) => [label, kind, all.filter(x => x[2]).sort(byName)]).filter(([, , all]) => all.length)
+      .map(([label, kind, all]) => html("optgroup", {label}, ...all.map(([i, name]) => html("option", {value:`${kind} ${i}`, textContent:name})))));
+  const add = html("button", {type:"button", onclick:() => setPicking(true)}, icon("plus"), say("Switch or track", "Výhybka nebo kolej", "Weiche oder Gleis"));
+  add.dataset.focus = "add";
+  return html("div", {className:"conditions"},
+    ...(isNew ? [html("div", {className:"either"}, html("button", {type:"button", textContent:say("Approve", "Schválit", "Freigeben"), onclick:() => chooseRoutes([e], true)}), html("button", {type:"button", textContent:say("Do not use it", "Nepoužívat", "Nicht verwenden"), onclick:() => chooseRoutes([e], false)}))] : []),
+    html("h4", {textContent:say("Conditions", "Podmínky", "Bedingungen")}),
+    ...(things.length || consent ? [] : [html("p", {textContent:say("None, the route needs only its own tracks and switches.", "Žádné, cestě stačí její koleje a výhybky.", "Keine, die Fahrstraße braucht nur ihre eigenen Gleise und Weichen.")})]),
+    ...things.map(c => conditionRow(e, c)),
+    ...(lines || consent ? [html("label", {className:"check"}, html("input", {type:"checkbox", checked:consent, onchange:() => setConditions(e, consent ? things : [...things, "consent"])}), html("span", {textContent:say("The line must have the consent before", "Trať musí mít souhlas už předem", "Die Strecke muss die Erlaubnis vorher haben")}))] : []),
+    ...(editor.picking ? [html("div", {className:"picker"}, html("p", {textContent:say("Click a switch or a track on the plan.", "Klikněte v plánku na výhybku nebo kolej.", "Klicken Sie im Gleisplan auf eine Weiche oder ein Gleis.")}), list, html("button", {type:"button", textContent:say("Cancel", "Zrušit", "Abbrechen"), onclick:() => setPicking(false)}))] : [add]));
 }
 /// Asks for the routes of the plan as it is drawn now
 async function findTableRoutes(drawn) {
@@ -94,6 +143,7 @@ async function findTableRoutes(drawn) {
 function renderRouteTable() {
   const box = $("#routeTable"), open = !!editor && editor.table;
   box.hidden = !open;
+  $("#plan").classList.toggle("picking", open && editor.picking);
   if (!open) { box.replaceChildren(); routeData = shownRoute = null; routeFilter = ""; return; }
   const drawn = withoutDecisions(editor.p), exact = !!routeData && routeData.of === JSON.stringify(editor.p);
   if (!exact) findTableRoutes(drawn);
@@ -116,9 +166,9 @@ function renderRouteTable() {
     const notes = [e.key.early ? say("shunting just behind the switch, only \"Send…\" uses it", "posun těsně za výhybku, používá ho jen „Poslat…“", "Rangieren bis knapp hinter die Weiche, nur für „Senden…“") : e.key.shunting ? say("shunting", "posun", "Rangieren") : "", switchesOf(e)].filter(Boolean).join(" · ");
     const unused = e.unused && e.decided, more = e.id === shownRoute ? "" : e.conditions.map(conditionText).join(", ");
     const isNew = approvedOnly() && e.decided === undefined;
-    const show = html("button", {type:"button", className:"plain", title:say("Show on the plan", "Ukázat na plánku", "Im Gleisplan zeigen"), onclick:() => showInTable(e)},
+    const show = html("button", {type:"button", className:"plain", title:say("Show on the plan, with its conditions", "Ukázat na plánku i s podmínkami", "Im Gleisplan mit den Bedingungen zeigen"), ariaExpanded:`${e.id === shownRoute}`, onclick:() => { if (e.id !== shownRoute) return showInTable(e); shownRoute = null; editor.picking = false; renderRouteTable(); }},
       html("span", {textContent:targetOf(e)}), ...(isNew ? [html("em", {textContent:say("not approved yet", "ještě neschválená", "noch nicht freigegeben")})] : []), ...(unused && exact ? [html("em", {textContent:say("not used, a condition can not be met", "nepoužívá se, podmínku nejde splnit", "nicht verwendet, eine Bedingung ist nicht erfüllbar")})] : []),
-      ...(notes ? [html("small", {textContent:notes})] : []), ...(more ? [html("small", {textContent:say(`Conditions: ${more}`, `Podmínky: ${more}`, `Bedingungen: ${more}`)})] : []));
+      ...(notes ? [html("small", {textContent:notes})] : []), ...(more ? [html("small", {textContent:say(`Conditions: ${more}`, `Podmínky: ${more}`, `Bedingungen: ${more}`)})] : []), icon(e.id === shownRoute ? "up" : "down"));
     show.dataset.focus = `s${e.id}`;
     const li = html("li", {className:e.id === shownRoute ? "shown" : ""}, c, show, ...(e.id === shownRoute ? [conditionForm(e, isNew)] : []));
     li.dataset.route = e.id;

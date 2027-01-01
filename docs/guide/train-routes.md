@@ -57,17 +57,24 @@ of the plan then waits for your approval. "Check of the plan" tells you about it
 
 ### Conditions of a route
 
-A route can need more than its own tracks and switches. Click the destination in the table and select
-the condition in "Add a condition…":
+A route can need more than its own tracks and switches. To add a condition:
 
-- **Switch straight** or **Switch diverging**: Hradlo moves this switch too, and locks it with the
+1. Click the destination of the route in the table. The route and its conditions show on the plan.
+2. Click "Switch or track" with the plus.
+3. Click a switch or a track on the plan, or select it from the list.
+4. Select the state that the route needs.
+
+To remove a condition, click the cross next to it. The states are:
+
+- **Straight** or **Diverging** for a switch: Hradlo moves this switch too, and locks it with the
   route. Use it for a switch beside the route, from which a different train could come from the side.
-- **Free section**: the route can be set only when this section is free. No other route can go there
-  until the route is released. If the section becomes occupied before the train goes, the signal goes to stop.
-- **Occupied section**: the route can be set only when a train is in this section.
-- **Consent given before**: the route can be set only when the line is already open for its direction.
-  Without this condition, the route turns the line by itself. Refer to
-  [Consent of a line](#consent-of-a-line).
+- **Free** for a track: the route can be set only when this track is free. No other route can go there
+  until the route is released. If the track becomes occupied before the train goes, the signal goes to stop.
+- **Occupied** for a track: the route can be set only when a train is there.
+
+If the plan has a line with a consent, you can also tick "The line must have the consent before". The
+route can then be set only when the line is already open for its direction. Without this condition, the
+route turns the line by itself. Refer to [Consent of a line](#consent-of-a-line).
 
 ## Notes and closures
 

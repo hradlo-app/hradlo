@@ -53,16 +53,24 @@ změně plánu, pak čeká na vaše schválení. Upozorní na ni „Kontrola pl�
 
 ### Podmínky cesty
 
-Cesta může potřebovat víc než své koleje a výhybky. Klikněte v tabulce na cíl a vyberte podmínku
-v „Přidat podmínku…“:
+Cesta může potřebovat víc než své koleje a výhybky. Podmínku přidáte takhle:
 
-- **Výhybka přímo** nebo **Výhybka odbočkou**: Hradlo přestaví i tuhle výhybku a zamkne ji s cestou.
+1. Klikněte v tabulce na cíl cesty. Cesta i její podmínky se ukážou v plánku.
+2. Klikněte na „Výhybka nebo kolej“ se znaménkem plus.
+3. Klikněte v plánku na výhybku nebo kolej, nebo ji vyberte ze seznamu.
+4. Vyberte stav, který cesta potřebuje.
+
+Podmínku odeberete křížkem vedle ní. Stavy jsou tyhle:
+
+- **Přímo** nebo **Odbočkou** u výhybky: Hradlo přestaví i tuhle výhybku a zamkne ji s cestou.
   Hodí se pro odvratnou výhybku vedle cesty, přes kterou by mohl z boku přijet jiný vlak.
-- **Volný úsek**: cesta jde postavit, jen když je tenhle úsek volný. Dokud se cesta neuvolní, žádná
-  jiná tam nevede. Když se úsek obsadí dřív, než vlak vyjede, návěstidlo se vrátí na stůj.
-- **Obsazený úsek**: cesta jde postavit, jen když v tomhle úseku stojí vlak.
-- **Souhlas udělený předem**: cesta jde postavit, jen když je trať už otevřená pro její směr. Bez
-  téhle podmínky cesta trať otočí sama. Popisuje to [Traťový souhlas](#traťový-souhlas).
+- **Volná** u koleje: cesta jde postavit, jen když je tahle kolej volná. Dokud se cesta neuvolní, žádná
+  jiná tam nevede. Když se kolej obsadí dřív, než vlak vyjede, návěstidlo se vrátí na stůj.
+- **Obsazená** u koleje: cesta jde postavit, jen když na téhle koleji stojí vlak.
+
+Když je v plánu trať se souhlasem, můžete zaškrtnout i „Trať musí mít souhlas už předem“. Cesta pak jde
+postavit, jen když je trať už otevřená pro její směr. Bez téhle podmínky cesta trať otočí sama. Popisuje
+to [Traťový souhlas](#traťový-souhlas).
 
 ## Štítky a výluky
 

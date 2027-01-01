@@ -56,17 +56,25 @@ Fahrstraße, die nach einer Änderung des Gleisplans dazukommt, wartet dann auf 
 
 ### Bedingungen einer Fahrstraße
 
-Eine Fahrstraße kann mehr brauchen als ihre eigenen Gleise und Weichen. Klicken Sie in der Tabelle auf
-das Ziel und wählen Sie die Bedingung unter „Bedingung hinzufügen…“:
+Eine Fahrstraße kann mehr brauchen als ihre eigenen Gleise und Weichen. So fügen Sie eine Bedingung hinzu:
 
-- **Weiche gerade** oder **Weiche abzweigend**: Hradlo stellt auch diese Weiche und verschließt sie mit
+1. Klicken Sie in der Tabelle auf das Ziel. Der Gleisplan zeigt die Fahrstraße und ihre Bedingungen.
+2. Klicken Sie auf „Weiche oder Gleis“ mit dem Pluszeichen.
+3. Klicken Sie im Gleisplan auf eine Weiche oder ein Gleis, oder wählen Sie aus der Liste.
+4. Wählen Sie den Zustand, den die Fahrstraße braucht.
+
+Mit dem Kreuz daneben entfernen Sie eine Bedingung. Die Zustände sind:
+
+- **Gerade** oder **Abzweigend** bei einer Weiche: Hradlo stellt auch diese Weiche und verschließt sie mit
   der Fahrstraße. Das eignet sich für eine Schutzweiche, über die ein anderer Zug von der Seite käme.
-- **Freier Abschnitt**: Die Fahrstraße lässt sich nur einstellen, wenn dieser Abschnitt frei ist. Bis sie
-  aufgelöst ist, führt keine andere dorthin. Wird er vor der Abfahrt besetzt, geht das Signal auf Halt.
-- **Besetzter Abschnitt**: Die Fahrstraße lässt sich nur einstellen, wenn dort ein Zug steht.
-- **Erlaubnis vorher erteilt**: Die Fahrstraße lässt sich nur einstellen, wenn die Strecke schon für ihre
-  Richtung offen ist. Ohne diese Bedingung wechselt die Fahrstraße die Richtung selbst. Lesen Sie dazu
-  [Erlaubnis der Strecke](#erlaubnis-der-strecke).
+- **Frei** bei einem Gleis: Die Fahrstraße lässt sich nur einstellen, wenn dieses Gleis frei ist. Bis sie
+  aufgelöst ist, führt keine andere dorthin. Wird es vor der Abfahrt besetzt, geht das Signal auf Halt.
+- **Besetzt** bei einem Gleis: Die Fahrstraße lässt sich nur einstellen, wenn dort ein Zug steht.
+
+Hat der Gleisplan eine Strecke mit Erlaubnis, können Sie auch „Die Strecke muss die Erlaubnis vorher
+haben“ anhaken. Die Fahrstraße lässt sich dann nur einstellen, wenn die Strecke schon für ihre Richtung
+offen ist. Ohne diese Bedingung wechselt die Fahrstraße die Richtung selbst. Lesen Sie dazu
+[Erlaubnis der Strecke](#erlaubnis-der-strecke).
 
 ## Hinweise und Sperrungen
 

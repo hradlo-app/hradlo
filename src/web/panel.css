@@ -334,9 +334,19 @@ body.legended:not(.editing) .workspace{grid-template-columns:minmax(0,1fr) 250px
 #routeTable .choices{display:grid;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line)}#routeTable p{margin:0;color:var(--muted)}#routeTable .empty{padding:10px 12px}#routeTable .count{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
 #routeTable .check{display:flex;align-items:center;gap:8px;min-height:24px}#routeTable input[type=checkbox]{flex:none;margin:0}
 #routeTable h3{margin:0;padding:8px 12px 2px;font-size:13px;font-weight:600;color:var(--heading)}#routeTable ul{margin:0;padding:0 0 4px;list-style:none}
-#routeTable li{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;padding-left:28px}#routeTable .conditions{flex-basis:100%;padding:0 12px 8px 21px}#routeTable .conditions div{display:flex;align-items:center;justify-content:space-between;gap:8px}#routeTable .conditions select{width:100%}#routeTable li.shown{background:var(--row)}
+#routeTable li{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;padding-left:28px}#routeTable li.shown{background:var(--row)}
 #routeTable li>button{flex:1;display:flex;flex-wrap:wrap;gap:0 8px;min-width:0;padding:4px 12px 4px 0;border:0;background:none;text-align:left}#routeTable li>button:hover{color:var(--pointed)}#routeTable li small{flex-basis:100%;color:var(--muted)}#routeTable li em{font-style:normal;color:var(--caution)}
+#routeTable li>button{position:relative;justify-content:flex-start;padding-right:32px}#routeTable li>button .icon{position:absolute;right:10px;top:6px;color:var(--muted)}
+/* what is below a chosen route: its conditions */
+#routeTable .conditions{flex-basis:100%;display:grid;gap:8px;padding:4px 12px 12px 0}#routeTable .conditions>button{justify-self:start;display:flex;align-items:center;gap:6px}
+#routeTable h4{margin:0;font-size:12px;font-weight:600;color:var(--heading)}#routeTable .condition{display:grid;gap:4px;padding:6px 0;border-top:1px solid var(--line)}
+#routeTable .condition>div:first-child{display:flex;align-items:center;gap:8px;min-height:24px}#routeTable .condition b{flex:1;min-width:0;font-weight:600}#routeTable .condition small{color:var(--muted)}
+#routeTable .either{display:grid;grid-template-columns:1fr 1fr}#routeTable .either button:first-child{border-radius:var(--round) 0 0 var(--round)}#routeTable .either button:last-child{margin-left:-1px;border-radius:0 var(--round) var(--round) 0}
+#routeTable .either [aria-pressed=true]{background:var(--chosen);border-color:var(--edge2);color:#fff}
+#routeTable .picker{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}#routeTable .picker p{grid-column:1/-1;color:var(--text)}#routeTable .picker select{min-width:0}
+.picking svg{cursor:crosshair}.picking :is(.block,.switch){cursor:pointer}.picking .block:hover .hit{stroke:var(--glow)}.picking .switch:hover .touch{fill:var(--glow)}
 .routepreview path{fill:none;stroke:var(--select);stroke-width:5;stroke-linejoin:round}
+.routepreview circle{fill:none;stroke:var(--select);stroke-width:2}.routepreview .needed{stroke-width:3;stroke-dasharray:3 5}
 .sample{display:block;background:var(--plan);border-radius:3px;pointer-events:none}
 #panels #showLegend{margin-left:auto}#panels #showLegend[aria-expanded=true]{color:var(--text)}
 .workspace{--usual:290px}.editing .workspace{grid-template-columns:minmax(0,1fr) min(var(--form,var(--usual)),60%)}

@@ -207,6 +207,8 @@ class Editor {
     this.undoStack = []; this.redoStack = [];
     this.tool = "select"; this.sel = this.group = null; this.drawing = null; this.learning = null;
     this.mistakes = []; this.checked = null; this.at = null; this.table = false;
+    /// A switch or a track is being chosen on the plan for a condition of a route, see routetable.js
+    this.picking = false;
     this.view = bounds(this.p, 90);
     document.body.classList.add("editing");
     $("#tools").hidden = $("#properties").hidden = false;
@@ -291,7 +293,7 @@ class Editor {
   }
   setTool(n) {
     this.finish();
-    this.tool = n; this.addTo = this.at = this.group = null; this.table = false;
+    this.tool = n; this.addTo = this.at = this.group = null; this.table = this.picking = false;
     if (n !== "select") this.sel = null;
     this.render();
   }
@@ -519,6 +521,11 @@ class Editor {
     if (!this.isSecond(e)) toastBox.hidden = true;
     // what is written in the form counts, although the form is about to disappear
     this.takeField();
+    if (this.picking) {
+      const g = e.target.closest("[data-list=switches],[data-list=sections]");
+      if (g) pickCondition(g.dataset.list, +g.dataset.i);
+      return;
+    }
     if (this.tool === "area" || this.tool === "select" && e.shiftKey) return this.downInGroup(e);
     const b = this.point(e, this.tool === "track" && !e.altKey);
     if (this.tool === "track") {
@@ -1048,7 +1055,7 @@ addEventListener("keydown", e => {
   if (m && k === "z") { e.preventDefault(); e.shiftKey ? editor.step(editor.redoStack, editor.undoStack) : editor.step(editor.undoStack, editor.redoStack); }
   else if (m && k === "y") { e.preventDefault(); editor.step(editor.redoStack, editor.undoStack); }
   else if (e.key === "Enter" && editor.drawing) editor.finish();
-  else if (e.key === "Escape") { if (editor.drawing) { editor.drawing = null; editor.drawCanvas(); refresh(); } else editor.setTool("select"); }
+  else if (e.key === "Escape") { if (editor.drawing) { editor.drawing = null; editor.drawCanvas(); refresh(); } else if (editor.picking) setPicking(false); else editor.setTool("select"); }
   else if (e.key === "Delete" || e.key === "Backspace") editor.deleteSelected();
   else if (k === "r" && !m && !e.altKey) editor.turn();
 });
