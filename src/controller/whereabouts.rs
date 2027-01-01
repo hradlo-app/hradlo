@@ -13,6 +13,7 @@ use super::positions::Facing;
 use super::{json_list, Controller};
 use crate::lang::pick;
 use crate::plan::Plan;
+use crate::simulator::World;
 use crate::tr;
 
 /// A shorter "free" may be only a bad contact.
@@ -270,8 +271,36 @@ impl Controller {
 
     // ------------------------------------------------------------ what the user says
 
-    /// The user says where a locomotive stands; 0 = it is not on the layout.
-    pub(super) fn put_at(&mut self, now: Instant, a: u16, sensor: u16) -> Result<(), String> {
+    /// The user says where a locomotive stands, see `put_at`. In the simulator it is really taken off
+    /// the layout or put on the track. None = it is another command.
+    pub fn put_simulated(&mut self, world: &mut World, text: &str) -> Option<Result<(), String>> {
+        let words: Vec<&str> = text.split_whitespace().collect();
+        let ["stands", a, sensor] = words[..] else {
+            return None;
+        };
+        let (a, sensor) = (a.parse().ok()?, sensor.parse().ok()?);
+        Some(self.put_in(world, a, sensor))
+    }
+
+    fn put_in(&mut self, world: &mut World, a: u16, sensor: u16) -> Result<(), String> {
+        self.may_control()?;
+        self.can_put(a, sensor)?;
+        if self.moves(a) {
+            return Err(tr!(
+                "{} is moving, stop it first",
+                "{} jede, nejdřív vlak zastavte",
+                "{} fährt, halten Sie den Zug zuerst an",
+                self.train_name(a)
+            ));
+        }
+        world.put(a, sensor)?;
+        self.know(a, sensor);
+        let places = world.places().into_iter();
+        self.trains_placed(places.filter(|p| p.0 == a).collect());
+        Ok(())
+    }
+
+    fn can_put(&self, a: u16, sensor: u16) -> Result<(), String> {
         self.can_drive(a)?;
         let name = self.train_name(a);
         if !self.plan.locomotives.iter().any(|l| l.address == a) {
@@ -288,19 +317,19 @@ impl Controller {
                 "den Standort von {name} merkt sich der Automatikbetrieb"
             ));
         }
-        if sensor == 0 {
-            self.whereabouts
-                .known
-                .insert(a, Known::new([], Trust::Told));
-            return Ok(());
-        }
-        if !has_sensor(&self.plan, sensor) {
+        if sensor != 0 && !has_sensor(&self.plan, sensor) {
             return Err(tr!(
                 "sensor {sensor} is not in the plan",
                 "snímač {sensor} není v plánu",
                 "Melder {sensor} ist nicht im Gleisplan"
             ));
         }
+        Ok(())
+    }
+
+    /// The user says where a locomotive stands; 0 = it is not on the layout.
+    pub(super) fn put_at(&mut self, now: Instant, a: u16, sensor: u16) -> Result<(), String> {
+        self.can_put(a, sensor)?;
         let seen = self.state.sensors.get(&sensor).and_then(|s| s.occupied);
         if seen == Some(false) && self.detection_valid(now) {
             return Err(pick(
@@ -310,11 +339,21 @@ impl Controller {
             )
             .into());
         }
-        // two may stand on one track, but the user knows better than a guess
+        self.know(a, sensor);
+        Ok(())
+    }
+
+    fn know(&mut self, a: u16, sensor: u16) {
         let known = &mut self.whereabouts.known;
+        if sensor == 0 {
+            known.insert(a, Known::new([], Trust::Told));
+            // it may come back turned round
+            self.memory.facing.remove(&a);
+            return;
+        }
+        // two may stand on one track, but the user knows better than a guess
         known.retain(|_, k| !k.is_in(sensor) || k.trust == Trust::Told && !k.lost);
         known.insert(a, Known::new([sensor], Trust::Told));
-        Ok(())
     }
 
     /// The simulator has put its trains there: address, sensor and whether the front points left.
@@ -592,6 +631,58 @@ mod tests {
         z.run(6.0);
         // the other one is not there any more
         assert_eq!(z.shown(), "[3,1,false]");
+    }
+
+    /// A locomotive taken off the simulated layout leaves its track free, until it is put back.
+    #[test]
+    fn taken_off_the_simulated_layout() {
+        let mut z = Bench::new();
+        let stands = |z: &mut Bench, a: u16, sensor: u16| {
+            let text = format!("stands {a} {sensor}");
+            let result = z.r.put_simulated(&mut z.s, &text).unwrap();
+            z.run(1.0);
+            result
+        };
+        let occupied = |z: &Bench, sensor: u16| z.r.state.sensors[&sensor].occupied;
+        assert!(z.r.put_simulated(&mut z.s, "power 1").is_none());
+        let home = z.s.places().iter().find(|p| p.0 == 11).unwrap().1;
+        let other = z.s.places().iter().find(|p| p.0 != 11).unwrap().1;
+        assert_eq!(occupied(&z, home), Some(true));
+
+        z.drive(11, 30);
+        let e = stands(&mut z, 11, 0).unwrap_err();
+        assert!(e.contains("stop it first"), "{e}");
+        z.command("speed 11 0").unwrap();
+        z.run(5.0);
+        stands(&mut z, 11, 0).unwrap();
+        assert!(z.s.sensors_under(11).is_empty());
+        assert_eq!(occupied(&z, home), Some(false));
+        assert!(!z.shown().contains("[11,"), "{}", z.shown());
+        // neither a change of the plan nor a new start brings it back
+        let plan = z.r.plan.clone();
+        z.s.set_plan(&plan);
+        let text = z.s.store();
+        z.s.restore(&text).unwrap();
+        z.run(1.0);
+        assert!(z.s.sensors_under(11).is_empty());
+        assert_eq!(occupied(&z, home), Some(false));
+
+        let e = stands(&mut z, 11, other).unwrap_err();
+        assert!(e.contains("stands on this track"), "{e}");
+        stands(&mut z, 11, 29).unwrap();
+        assert_eq!(z.s.sensors_under(11), [29]);
+        assert_eq!(occupied(&z, 29), Some(true));
+        assert!(z.shown().contains("[11,29,true]"), "{}", z.shown());
+        // it can be moved to another track too
+        stands(&mut z, 11, home).unwrap();
+        assert_eq!(
+            (occupied(&z, 29), occupied(&z, home)),
+            (Some(false), Some(true))
+        );
+
+        stands(&mut z, 11, 0).unwrap();
+        z.s.place_home();
+        assert_eq!(z.s.sensors_under(11), [home]);
     }
 
     /// The name of a train stays when the user takes it over.

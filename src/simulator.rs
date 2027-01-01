@@ -191,6 +191,8 @@ pub struct World {
     speeds: BTreeMap<u16, f64>,
     stock: Vec<Stock>,
     pub trains: Vec<Train>,
+    /// Locomotives that the user has taken off the layout. They do not come back by themselves.
+    away: BTreeSet<u16>,
     /// Real positions, LT -> straight; signals as in the message.
     pub switches: BTreeMap<u16, bool>,
     pub power: bool,
@@ -238,6 +240,8 @@ fn sensor_message(block: u16, occupied: bool) -> Vec<u8> {
 #[derive(Serialize, Deserialize)]
 struct Stored {
     trains: Vec<StoredTrain>,
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    away: BTreeSet<u16>,
     switches: BTreeMap<u16, bool>,
     decoders: BTreeMap<u16, Cvs>,
 }
@@ -292,6 +296,7 @@ impl World {
             speeds: BTreeMap::new(),
             stock: vec![],
             trains: vec![],
+            away: BTreeSet::new(),
             switches: BTreeMap::new(),
             power: true,
             slots: BTreeMap::new(),
@@ -505,7 +510,7 @@ impl World {
     /// After an accident the next start begins with trains at home.
     pub fn store(&mut self) -> String {
         if self.trains.iter().any(|v| v.crashed) {
-            self.place_home();
+            self.send_home();
         }
         for v in &mut self.trains {
             v.speed = 0.0;
@@ -520,6 +525,7 @@ impl World {
         });
         let stored = Stored {
             trains: trains.collect(),
+            away: self.away.clone(),
             switches: self.switches.clone(),
             decoders: self.decoders.clone(),
         };
@@ -575,14 +581,21 @@ impl World {
         }
         trains.retain(|v| self.plan.leader_of(v.address).is_none());
         self.trains = trains;
+        self.away = stored.away;
         self.fill();
         self.blades.clear();
         self.reported = self.active();
         Ok(())
     }
 
-    /// Puts all trains on their home tracks and stops the locomotives in slots.
+    /// Puts all trains on their home tracks, also those taken off the layout, and stops the
+    /// locomotives in slots.
     pub fn place_home(&mut self) {
+        self.away.clear();
+        self.send_home();
+    }
+
+    fn send_home(&mut self) {
         self.trains.clear();
         self.fill();
         self.slots.values_mut().for_each(|s| s.speed = 0);
@@ -600,7 +613,8 @@ impl World {
         for i in 0..self.stock.len() {
             let address = decoder_address(&self.decoders[&self.stock[i].decoder]);
             let coupled = self.plan.leader_of(address).is_some();
-            if coupled || self.trains.iter().any(|v| v.address == address) {
+            let away = self.away.contains(&address);
+            if coupled || away || self.trains.iter().any(|v| v.address == address) {
                 continue;
             }
             let free = |s: &usize| self.train_in(*s).is_none();
@@ -671,11 +685,52 @@ impl World {
             return;
         }
         if let Some(new) = self.standing(i, section) {
+            self.away.remove(&address);
             match there {
                 Some(t) => self.trains[t] = new,
                 None => self.trains.push(new),
             }
         }
+    }
+
+    /// The user takes a standing locomotive off the layout (sensor 0), or puts it on a track.
+    pub fn put(&mut self, address: u16, sensor: u16) -> Result<(), String> {
+        let Some(i) = self.locomotive(address) else {
+            return Ok(());
+        };
+        let own = self.trains.iter().position(|v| v.address == address);
+        if sensor == 0 {
+            own.map(|t| self.trains.remove(t));
+            // the free track is not for another one that had no room until now
+            let here = |a: &u16| self.trains.iter().any(|v| v.address == *a);
+            let all = self.stock.iter();
+            let all = all.map(|s| decoder_address(&self.decoders[&s.decoder]));
+            self.away = all.filter(|a| !here(a)).collect();
+            return Ok(());
+        }
+        let Some(section) = self.plan.section_with(sensor) else {
+            return Ok(());
+        };
+        let covers = |v: &Train| v.way.iter().any(|s| self.tracks.section_at(s.0) == section);
+        if own.is_some_and(|t| covers(&self.trains[t])) {
+            return Ok(());
+        }
+        if let Some(other) = self.trains.iter().find(|v| covers(v)) {
+            let all = &self.plan.locomotives;
+            let name = all.iter().find(|l| l.address == other.address);
+            let name = name.map_or(other.address.to_string(), |l| l.name.clone());
+            return Err(tr!(
+                "{name} stands on this track in the simulator",
+                "na téhle koleji stojí v simulátoru {name}",
+                "auf diesem Gleis steht im Simulator {name}"
+            ));
+        }
+        if let Some(new) = self.standing(i, section) {
+            own.map(|t| self.trains.remove(t));
+            self.away.remove(&address);
+            self.trains.push(new);
+        }
+        Ok(())
     }
 
     /// The locomotive whose decoder has the address now.

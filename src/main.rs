@@ -765,7 +765,13 @@ fn panel(
                         })
                     }
                     Request::Command(p) => {
-                        let result = controller.command_from(now, s.page.as_deref(), &p);
+                        let put = match v.simulator {
+                            true => controller.put_simulated(&mut world.lock().unwrap(), &p),
+                            false => None,
+                        };
+                        let result = put.unwrap_or_else(|| {
+                            controller.command_from(now, s.page.as_deref(), &p)
+                        });
                         // the simulator has more locomotives than home tracks
                         let words: Vec<&str> = p.split_whitespace().collect();
                         if let (true, Ok(()), ["train", a, "1"]) =

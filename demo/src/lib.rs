@@ -162,6 +162,9 @@ impl Demo {
             self.controller.notify(told);
             return Ok(());
         }
+        if let Some(result) = self.controller.put_simulated(&mut self.world, text) {
+            return result;
+        }
         self.controller.command(self.now, text)?;
         // the simulator has more locomotives than home tracks
         if let ["train", a, "1"] = text.split_whitespace().collect::<Vec<_>>()[..] {
