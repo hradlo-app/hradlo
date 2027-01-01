@@ -17,6 +17,8 @@ const PASSES: usize = 5;
 const ENOUGH_PASSES: usize = 2;
 /// And so many sections, before they say something about another one.
 const ENOUGH_SECTIONS: usize = 2;
+/// One centimetre in a second in km/h.
+const KMH: f64 = 0.036;
 /// Characters of an entry about maintenance.
 const MAX_WORK: usize = 200;
 
@@ -147,6 +149,20 @@ impl Record {
                 a.1 + (b.1 - a.1) * share
             }
         })
+    }
+
+    /// The highest percentage from `least` to `most` at which the real train would not go faster
+    /// than this. An unknown speed or scale means the lowest one.
+    pub fn percent_within(&self, kmh: u16, scale: u16, least: u8, most: u8) -> u8 {
+        // half a km/h is not seen on the throttle
+        let limit = f64::from(kmh) + 0.5;
+        let known = scale > 0 && !self.speeds.is_empty();
+        let keeps = |p: &u8| {
+            let speed = self.speed(*p).map(|cm| cm * f64::from(scale) * KMH);
+            speed.is_some_and(|v| v < limit)
+        };
+        let mut all = (least..=most).rev().filter(|_| known);
+        all.find(keeps).unwrap_or(least)
     }
 
     pub fn note_pass(&mut self, sensor: u16, percent: u8, seconds: f64) {
@@ -297,6 +313,22 @@ mod tests {
         // 39 cm with braking, at 5 cm/s only 1 cm of it is braking
         assert!((r.time_at(2.0, 40, 20) - 7.6).abs() < 1e-9);
         assert_eq!(r.time_at(0.1, 20, 90), 0.0);
+    }
+
+    #[test]
+    fn percentage_for_a_limit() {
+        let mut r = Record::default();
+        // nobody knows how fast it is
+        assert_eq!(r.percent_within(50, 120, 30, 70), 30);
+        r.measured(20, 5.0);
+        r.measured(60, 25.0);
+        // 15 cm/s is 64.8 km/h in 1:120
+        for (kmh, percent) in [(65, 40), (64, 39), (300, 70), (10, 30)] {
+            assert_eq!(r.percent_within(kmh, 120, 30, 70), percent, "{kmh}");
+        }
+        assert_eq!(r.percent_within(50, 0, 30, 70), 30);
+        // the line speed may be lower than the one in stations
+        assert_eq!(r.percent_within(300, 120, 50, 40), 50);
     }
 
     #[test]

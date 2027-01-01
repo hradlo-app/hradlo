@@ -2344,11 +2344,18 @@ impl Controller {
         })
     }
 
-    /// Line speed of the train, unless the section has a lower limit.
+    /// Line speed of the train, unless the section has a lower limit. A locomotive whose speed
+    /// has not been measured keeps its station speed there.
     fn line_speed(&self, run: &Run, section: usize) -> u8 {
         let t = &run.train;
-        let limit = self.plan.sections[section].max_speed;
-        limit.map_or(t.line_speed, |m| t.line_speed.min(m.max(t.station_speed)))
+        let Some(kmh) = self.plan.sections[section].max_kmh else {
+            return t.line_speed;
+        };
+        let service = self.service();
+        let record = service.locomotives.get(&run.address);
+        record.map_or(t.station_speed, |r| {
+            r.percent_within(kmh, service.scale, t.station_speed, t.line_speed)
+        })
     }
 
     /// Is the train on the way out of the station where it stood, with only the open line
@@ -3815,10 +3822,18 @@ mod tests {
         let mut plan = z.r.plan.clone();
         let t = plan.trains.iter_mut().find(|t| t.address == 5).unwrap();
         (t.station_speed, t.line_speed) = (30, 70);
+        // one percent is one km/h
+        let mut service = crate::service::Service {
+            scale: 100,
+            ..Default::default()
+        };
+        let record = service.locomotives.entry(5).or_default();
+        record.measured(50, 50.0 / 3.6);
+        z.r.set_service(service);
         // behind the station, then a limit lower than the station speed, then none
         for (sensor, speed) in [(2, 60), (32, 50), (30, 5)] {
             let s = plan.sections.iter_mut().find(|s| s.sensor == Some(sensor));
-            s.unwrap().max_speed = Some(speed);
+            s.unwrap().max_kmh = Some(speed);
         }
         z.r.set_plan(plan);
         z.command("train 5 1").unwrap();

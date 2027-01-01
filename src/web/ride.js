@@ -78,7 +78,7 @@ function legs(moves, section) {
     for (const part of leg.list.flatMap(r => r.parts)) {
       const from = path.length;
       part.lines.forEach(l => path.add(l));
-      if (!plan.sections[part.section].slow && !part.switches.length) fast.push([from, path.length]);
+      if (!plan.sections[part.section].slow && !part.switches.length) fast.push([from, path.length, part.section]);
     }
     const last = arrival(leg).length;
     if (fast.length && fast[fast.length - 1][1] === path.length) fast.pop();
@@ -107,7 +107,7 @@ function moveRide(now) {
   r.last = now;
   if (r.wait > 0) r.wait -= dt;
   else {
-    const fast = leg.fast.some(([a, b]) => r.at >= a && r.at < b), percent = fast ? r.train.line_speed : r.train.station_speed;
+    const fast = leg.fast.find(([a, b]) => r.at >= a && r.at < b), percent = fast ? sectionSpeed(plan.sections[fast[2]], r.train.address, r.train) : r.train.station_speed;
     const left = leg.end - r.at, limit = Math.min(FULL * percent / 100, Math.sqrt(2 * PUSH * Math.max(left, 0)) + 8);
     r.speed = Math.min(limit, r.speed + PUSH * dt);
     r.at += r.speed * dt;

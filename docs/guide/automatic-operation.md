@@ -29,16 +29,22 @@ The plan shows the names of the trains.
 
 In sections with switches, a train keeps its station speed. When it leaves a station, it accelerates
 5 seconds after it reaches the last of these sections. In the section before the next station, it
-slows down. In a section that you marked as slow, it does not accelerate.
+slows down.
 
-You can also limit the speed in one section:
+You can also set the speed in one section:
 
 1. In the editor of the plan, select the track.
-2. Fill in "Highest speed of automatic trains (%)", for example 50.
+2. Select the "Speed of automatic trains".
 
-The limit is a percentage of the full speed, the same as the line speed of a locomotive. A train
-never goes slower than its station speed, because its stopping times depend on it. The limit does
-not apply to trains that you drive by hand.
+- **Line speed of the train**: The train accelerates here. This is the usual setting.
+- **Line speed with a limit**: The train does not go faster than the speed in "At most (km/h)". This is
+  the speed of the real train.
+- **Station speed of the train**: The train does not accelerate here.
+
+For a limit in km/h, Hradlo must know the scale and the
+[measured speed](locomotives.md#measuring-the-speed) of the locomotive. Without them, the train keeps its
+station speed in this section. A train never goes slower than its station speed, because its stopping
+times depend on it. The setting does not apply to trains that you drive by hand.
 
 If the section with the first switches of a station is long, a train can wait in it for the entry
 signal:

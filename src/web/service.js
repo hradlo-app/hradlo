@@ -113,6 +113,16 @@ function modelSpeed(address, percent) {
 const speedText = cm => cm === null ? "" : state.upkeep.scale ? `${Math.round(cm * state.upkeep.scale * .036)} km/h` : `${(Math.round(cm * 10) / 10).toLocaleString(LOCALE)} cm/s`;
 const realSpeed = (address, step) => state ? speedText(modelSpeed(address, step / 1.26)) : "";
 
+/// Has Hradlo everything to find out the real speed of the locomotive?
+const knowsSpeed = address => state.upkeep.scale > 0 && ((recordOf(address) || {}).speeds || []).length > 0;
+/// Percentage of full speed of an automatic train on the line in the section, as `line_speed` in automation.rs
+function sectionSpeed(u, address, train) {
+  if (u.slow) return train.station_speed;
+  if (!u.max_kmh) return train.line_speed;
+  if (knowsSpeed(address)) for (let p = train.line_speed; p >= train.station_speed; p--) if (modelSpeed(address, p) * state.upkeep.scale * .036 < u.max_kmh + .5) return p;
+  return train.station_speed;
+}
+
 const SCALES = [[45, "0"], [87, "H0"], [120, "TT"], [160, "N"], [220, "Z"]];
 function scaleChoice(onChange) {
   const now = state.upkeep.scale, all = SCALES.some(s => s[0] === now) || !now ? SCALES : [...SCALES, [now, ""]];

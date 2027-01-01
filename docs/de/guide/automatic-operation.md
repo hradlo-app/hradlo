@@ -27,16 +27,22 @@ starten. Der Zug stellt seine Fahrstraßen selbst ein und wiederholt seinen Fahr
 
 In Abschnitten mit Weichen hält ein Zug seine Bahnhofsgeschwindigkeit. Bei der Ausfahrt beschleunigt
 er 5 Sekunden nach dem Erreichen des letzten dieser Abschnitte. Im Abschnitt vor dem nächsten
-Bahnhof bremst er ab. In einem Abschnitt, den Sie als langsam markiert haben, beschleunigt er nicht.
+Bahnhof bremst er ab.
 
-Sie können die Geschwindigkeit auch in einem einzelnen Abschnitt begrenzen:
+Sie können die Geschwindigkeit auch in einem einzelnen Abschnitt einstellen:
 
 1. Wählen Sie im Editor das Gleis.
-2. Geben Sie „Höchstgeschwindigkeit automatischer Züge (%)“ ein, zum Beispiel 50.
+2. Wählen Sie die „Geschwindigkeit automatischer Züge“.
 
-Die Grenze ist ein Prozentsatz der vollen Geschwindigkeit, wie die Streckengeschwindigkeit einer
-Lok. Ein Zug fährt nie langsamer als mit seiner Bahnhofsgeschwindigkeit, weil davon seine
-Anhaltezeiten abhängen. Für Züge, die Sie von Hand steuern, gilt die Grenze nicht.
+- **Streckengeschwindigkeit des Zuges**: Der Zug beschleunigt hier. Das ist die übliche Einstellung.
+- **Streckengeschwindigkeit mit Begrenzung**: Der Zug fährt nicht schneller als unter „Höchstens (km/h)“
+  eingetragen. Das ist die Geschwindigkeit des echten Zuges.
+- **Bahnhofsgeschwindigkeit des Zuges**: Der Zug beschleunigt hier nicht.
+
+Für eine Begrenzung in km/h muss Hradlo den Maßstab und die
+[gemessene Geschwindigkeit](locomotives.md#geschwindigkeit-messen) der Lok kennen. Sonst fährt der Zug hier mit
+Bahnhofsgeschwindigkeit. Langsamer fährt ein Zug nie, weil davon seine Anhaltezeiten abhängen. Für
+Züge, die Sie von Hand steuern, gilt die Einstellung nicht.
 
 Ist der Abschnitt mit den ersten Weichen eines Bahnhofs lang, kann ein Zug darin auf das
 Einfahrsignal warten:

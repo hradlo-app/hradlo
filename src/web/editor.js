@@ -807,6 +807,35 @@ class Editor {
     refresh();
   }
   get findsSensor() { return !!this.learning && this.learning.what === "sensors"; }
+  /// How fast automatic trains go through the section: one choice instead of a limit beside a mark of a slow section
+  speedFields(v, d, input, toNumber, reject) {
+    const kind = v.slow ? 2 : v.max_kmh ? 1 : 0;
+    const choice = html("select", {id:"sectionSpeed", onchange:() => this.change(() => {
+      v.slow = choice.selectedIndex === 2;
+      if (choice.selectedIndex === 1) v.max_kmh = 50; else delete v.max_kmh;
+    })}, ...[say("Line speed of the train", "Traťová rychlost vlaku", "Streckengeschwindigkeit des Zuges"), say("Line speed with a limit", "Traťová s omezením", "Streckengeschwindigkeit mit Begrenzung"), say("Station speed of the train", "Staniční rychlost vlaku", "Bahnhofsgeschwindigkeit des Zuges")].map(textContent => html("option", {textContent})));
+    choice.selectedIndex = kind;
+    d.push(html("label", {}, say("Speed of automatic trains", "Rychlost automatických vlaků", "Geschwindigkeit automatischer Züge"), choice));
+    if (kind === 1) {
+      input(say("At most (km/h)", "Nejvýše (km/h)", "Höchstens (km/h)"), v.max_kmh, t => {
+        const n = toNumber(t, 500);
+        if (n === null) return reject(say("The highest speed is 1 to 500 km/h.", "Nejvyšší rychlost je 1 až 500 km/h.", "Die Höchstgeschwindigkeit ist 1 bis 500 km/h."));
+        this.change(() => v.max_kmh = n);
+      }, {inputMode:"numeric", id:"maxSpeed"});
+      if (!state.upkeep.scale) d.push(html("label", {}, say("Scale", "Měřítko", "Maßstab"), scaleChoice(() => setTimeout(() => this.showProperties(), 300))));
+      const note = this.limitNote();
+      if (note) d.push(html("p", {id:"limitNote", textContent:note}));
+    }
+    if (kind < 2 && v.sensor && this.p.switches.some(s => s.sensors.includes(v.sensor))) d.push(html("p", {textContent:say("Over switches trains always keep their station speed.", "Přes výhybky jedou vlaky vždy staniční rychlostí.", "Über Weichen fahren Züge immer mit Bahnhofsgeschwindigkeit.")}));
+  }
+  /// Which locomotives can not go by a limit in km/h
+  limitNote() {
+    if (!state.upkeep.scale) return say("Without a scale, trains keep their station speed here.", "Bez měřítka tu vlaky jedou staniční rychlostí.", "Ohne Maßstab fahren Züge hier mit Bahnhofsgeschwindigkeit.");
+    const coupled = new Set(this.p.locomotives.flatMap(l => (l.helpers || []).map(h => h.address))), all = this.p.locomotives.filter(l => !coupled.has(l.address) && !knowsSpeed(l.address));
+    if (!all.length) return "";
+    const names = all.slice(0, 5).map(l => l.name || l.address).join(", ") + (all.length > 5 ? say(` and ${all.length - 5} more`, ` a další (${all.length - 5})`, ` und ${all.length - 5} weitere`) : "");
+    return say(`Without a measured speed, at station speed here: ${names}.`, `Bez změřené rychlosti, pojedou tu staniční: ${names}.`, `Ohne gemessene Geschwindigkeit, hier mit Bahnhofsgeschwindigkeit: ${names}.`);
+  }
   /// What the sensor of the selected track says now; on the plan a selected track has another color
   sensorState() {
     const [o, flickers] = state.sensors[this.selected.sensor] || [null];
@@ -923,18 +952,13 @@ class Editor {
         if (t && n === null) return reject(say("A length is 1 to 100000 cm.", "Délka je 1 až 100000 cm.", "Eine Länge ist 1 bis 100000 cm."));
         this.change(() => v.length = n);
       }, {inputMode:"numeric"});
-      input(say("Highest speed of automatic trains (%)", "Nejvyšší rychlost automatických vlaků (%)", "Höchstgeschwindigkeit automatischer Züge (%)"), v.max_speed, t => {
-        const n = toNumber(t, 100);
-        if (t && n === null) return reject(say("The highest speed is 1 to 100 %.", "Nejvyšší rychlost je 1 až 100 %.", "Die Höchstgeschwindigkeit ist 1 bis 100 %."));
-        this.change(() => { if (n) v.max_speed = n; else delete v.max_speed; });
-      }, {inputMode:"numeric", id:"maxSpeed", title:say("Empty = no limit. A train never goes slower than its speed in stations, its stopping times rely on it.", "Prázdné = bez omezení. Vlak nikdy nejede pomaleji než svou rychlostí ve stanicích, závisí na ní časy zastavení.", "Leer = keine Begrenzung. Ein Zug fährt nie langsamer als mit seiner Geschwindigkeit in Bahnhöfen, davon hängen die Anhaltezeiten ab.")});
+      this.speedFields(v, d, input, toNumber, reject);
       if (v.sensor) input(say("Believe free after (s)", "Uvolnění brát po (s)", "Freimeldung verzögern um (s)"), v.free_delay ? v.free_delay.toLocaleString(LOCALE) : "", t => {
         const n = +t.trim().replace(",", ".");
         if (!(n >= 0 && n <= 60)) return reject(say("A delay is 0 to 60 s.", "Zpoždění je 0 až 60 s.", "Eine Verzögerung ist 0 bis 60 s."));
         this.change(() => v.free_delay = Math.round(n * 10) / 10);
       }, {inputMode:"decimal", title:say("Hides short losses of contact", "Skryje krátké výpadky kontaktu", "Überbrückt kurze Kontaktverluste")});
       checkbox(say("Dead end (a buffer stop at its end)", "Kusá kolej (na konci zarážedlo)", "Stumpfgleis (am Ende ein Prellbock)"), v.dead_end, x => v.dead_end = x);
-      checkbox(say("Slow section (automatic trains do not speed up here)", "Pomalý úsek (automatické vlaky tu nezrychlí)", "Langsamer Abschnitt (automatische Züge beschleunigen hier nicht)"), v.slow, x => v.slow = x);
       deleteButton();
     } else if (this.sel.list === "signals") {
       heading(say("Signal", "Návěstidlo", "Signal"));

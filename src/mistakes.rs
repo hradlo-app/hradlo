@@ -273,7 +273,7 @@ mod tests {
             lines: vec![line.to_vec()],
             dead_end: false,
             slow: false,
-            max_speed: None,
+            max_kmh: None,
             length: None,
             free_delay: 0.0,
             station: String::new(),

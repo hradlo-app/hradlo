@@ -103,10 +103,11 @@ pub struct Section {
     /// Automatic trains keep to their station speed here.
     #[serde(default)]
     pub slow: bool,
-    /// Percent of full speed that automatic trains do not exceed here. They never go slower than
-    /// their station speed, because their stopping times rely on it.
+    /// Speed of the real train in km/h that automatic trains do not exceed here. They never go
+    /// slower than their station speed, because their stopping times rely on it. `slow` is
+    /// the stronger one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub max_speed: Option<u8>,
+    pub max_kmh: Option<u16>,
     /// Real length in centimeters, for the simulator; None = it estimates it.
     #[serde(default)]
     pub length: Option<u32>,
@@ -120,6 +121,8 @@ pub struct Section {
     pub station: String,
 }
 
+/// Highest speed that may be set for a section, in km/h.
+const MAX_KMH: u16 = 500;
 const MAX_FREE_DELAY: f64 = 60.0;
 const MAX_STOPS_AFTER: f64 = 60.0;
 
@@ -908,11 +911,11 @@ impl Plan {
                     u.name
                 ));
             }
-            if u.max_speed.is_some_and(|p| !(1..=100).contains(&p)) {
+            if u.max_kmh.is_some_and(|v| !(1..=MAX_KMH).contains(&v)) {
                 return Err(tr!(
-                    "section {}: the highest speed must be 1 to 100 %",
-                    "úsek {}: nejvyšší rychlost musí být 1 až 100 %",
-                    "Abschnitt {}: Die Höchstgeschwindigkeit muss 1 bis 100 % sein",
+                    "section {}: the highest speed must be 1 to {MAX_KMH} km/h",
+                    "úsek {}: nejvyšší rychlost musí být 1 až {MAX_KMH} km/h",
+                    "Abschnitt {}: Die Höchstgeschwindigkeit muss 1 bis {MAX_KMH} km/h sein",
                     u.name
                 ));
             }

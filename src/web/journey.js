@@ -89,7 +89,7 @@ class JourneyForm {
     this.result.className = problem ? waiting ? "" : "error" : answer.ready ? "" : "error";
     this.goButton.disabled = !answer || !answer.ready;
     this.showPoints(); this.showShunting(); this.showLengths();
-    showRide(answer && answer.round, {...this.speeds, stops:answer ? answer.waits.map(wait => ({wait})) : []}, sectionWith(this.from));
+    showRide(answer && answer.round, {...this.speeds, address:this.address, stops:answer ? answer.waits.map(wait => ({wait})) : []}, sectionWith(this.from));
     refresh();
   }
   /// Points of the way; those where the train has to turn are added by the program
