@@ -797,8 +797,19 @@ class Editor {
   learn(what, done) {
     this.learning = {what, before:JSON.stringify(state[what]), done};
     this.showProperties();
+    refresh();
+  }
+  get findsSensor() { return !!this.learning && this.learning.what === "sensors"; }
+  /// What the sensor of the selected track says now; on the plan a selected track has another color
+  sensorState() {
+    const [o, flickers] = state.sensors[this.selected.sensor] || [null];
+    return o === null ? say("The sensor has not reported yet.", "Snímač se ještě neohlásil.", "Der Melder hat sich noch nicht gemeldet.")
+      : flickers ? say("The sensor loses contact.", "Snímač ztrácí kontakt.", "Der Melder verliert den Kontakt.")
+      : o ? say("The track is occupied now.", "Kolej je teď obsazená.", "Das Gleis ist jetzt besetzt.") : say("The track is free now.", "Kolej je teď volná.", "Das Gleis ist jetzt frei.");
   }
   onState() {
+    const shown = $("#sensorState");
+    if (shown && this.sel && this.sel.list === "sections" && this.selected.sensor) text(shown, this.sensorState());
     if (!this.learning) return;
     const before = JSON.parse(this.learning.before), now = state[this.learning.what];
     const h = v => Array.isArray(v) ? v[0] : v;
@@ -815,7 +826,7 @@ class Editor {
   }
   learnButton(label, hint, what, f) {
     if (this.learning) return html("div", {}, html("p", {textContent:hint}),
-      html("button", {type:"button", textContent:say("Stop waiting", "Přestat čekat", "Nicht mehr warten"), onclick:() => { this.learning = null; this.showProperties(); }}));
+      html("button", {type:"button", textContent:say("Stop waiting", "Přestat čekat", "Nicht mehr warten"), onclick:() => { this.learning = null; this.showProperties(); refresh(); }}));
     return html("button", {type:"button", textContent:label, onclick:() => this.learn(what, f)});
   }
 
@@ -894,6 +905,7 @@ class Editor {
         e.preventDefault(); this.takeField();
         if (this.selected && this.selected.sensor !== null) this.nextMistake();
       }});
+      if (v.sensor) d.push(html("p", {id:"sensorState", textContent:this.sensorState()}));
       if (state.bridged) d.push(html("p", {textContent:say(`For this command station it is: ${state.sensorNumbers}.`, `U této centrály je to ${state.sensorNumbers}.`, `Bei dieser Zentrale ist das: ${state.sensorNumbers}.`)}));
       d.push(this.learnButton(say("Find the sensor by a train", "Zjistit snímač vlakem", "Melder mit einem Zug finden"), say("Drive a train into this section, the number is then filled in…", "Vjeďte vlakem do tohoto úseku, číslo se potom doplní…", "Fahren Sie mit einem Zug in diesen Abschnitt, die Nummer wird dann eingetragen…"), "sensors",
         a => { this.change(() => v.sensor = a); toast(say(`Sensor ${a} set.`, `Snímač ${a} nastaven.`, `Melder ${a} eingetragen.`)); }));

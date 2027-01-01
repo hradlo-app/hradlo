@@ -427,8 +427,9 @@ function showQueue(alive) {
   }));
 }
 /// A timetable holds for every ride, so what stands or rides on the layout now would only be
-/// confused with its way. A journey starts at once and needs to show it.
-const hidesTraffic = () => timetable instanceof Timetable;
+/// confused with its way, and in the editor with what is selected and with the chosen route. There it is
+/// shown only while a sensor is being found by a train. A journey starts at once and needs to show it.
+const hidesTraffic = () => timetable instanceof Timetable || !!editor && !editor.findsSensor;
 /// Numbers of the pieces into which sections with the same sensor fall on the plan: parts of a divided
 /// track belong together, a copy of the line at the other edge does not
 let pieceOf = [];

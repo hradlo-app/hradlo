@@ -74,7 +74,7 @@ function refreshTables(alive) {
   tableViews.forEach(({t, g, title, bridge}, i) => {
     // an unsaved table has no state yet
     const same = plan.turntables && plan.turntables[i] && plan.turntables[i].name === t.name, b = alive && same ? state.turntables[i] : null, k = b && t.tracks[b[0]];
-    const [o, flickers] = alive && state.sensors[t.sensor] || [];
+    const [o, flickers] = alive && !hidesTraffic() && state.sensors[t.sensor] || [];
     const look = "turntable" + (!k ? " unknown" : b[2] ? " moving" : "") + (flickers ? " flicker" : o ? " occupied" : "") + (editor && editor.isSelected(g) ? " selected" : "");
     if (g.getAttribute("class") !== look) g.setAttribute("class", look);
     const angle = k && !isTraverser(t) ? Math.atan2(k.y - t.y, k.x - t.x) * 180 / Math.PI + (b[1] ? 180 : 0) : 0;

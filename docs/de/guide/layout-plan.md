@@ -89,6 +89,9 @@ Gegenrichtung. Ein Gleis dreht sich um 90 Grad.
 Sie können zuerst den Gleisplan zeichnen und die Meldernummern später eintragen. Beim Bearbeiten hebt
 Hradlo jedes Gleis ohne Meldernummer hervor.
 
+Beim Bearbeiten zeigt der Gleisplan nicht, welche Gleise besetzt sind. Um eine Meldernummer zu prüfen,
+wählen Sie das Gleis aus. Unter der Nummer zeigt Hradlo, ob es besetzt oder frei ist.
+
 Eine Weiche übernimmt den Melder des Gleises, auf dem sie liegt, auch wenn Sie seine Nummer später
 eintragen. Ist dieser Melder besetzt, fragt Hradlo vor dem Stellen der Weiche nach. Sie können die
 Melder im Formular der Weiche ändern.

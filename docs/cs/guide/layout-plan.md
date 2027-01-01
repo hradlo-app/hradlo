@@ -85,6 +85,9 @@ Kolej se otočí o 90 stupňů.
 Plán můžete nejdřív nakreslit a čísla snímačů zadat později. V úpravě plánu Hradlo zvýrazní každou
 kolej, která nemá číslo snímače.
 
+Úprava plánu neukazuje, které koleje jsou obsazené. Když chcete ověřit číslo snímače, vyberte kolej.
+Pod číslem Hradlo ukáže, jestli je obsazená, nebo volná.
+
 Výhybka převezme snímač koleje, na které leží, i když jeho číslo zadáte později. Když je tento snímač
 obsazený, Hradlo se před přestavením výhybky zeptá. Snímače můžete změnit ve formuláři výhybky.
 

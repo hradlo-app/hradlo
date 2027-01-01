@@ -86,6 +86,9 @@ direction. A track turns by 90 degrees.
 You can draw the plan first and enter the numbers of the sensors later. In the editor, Hradlo
 highlights each track that has no sensor number.
 
+The editor does not show which tracks are occupied. To see if a sensor number is correct, select the
+track. Below the number, Hradlo shows if the track is occupied or free.
+
 A switch takes the sensor of the track under it, also when you enter the number later. If this sensor
 is occupied, Hradlo asks you before it moves the switch. You can change the sensors in the form of the
 switch.
