@@ -3049,6 +3049,31 @@ mod tests {
         traffic_on(&Plan::test(), seed, restarts, by_clock, over);
     }
 
+    /// Lines open only for one direction must not stop trains that the guard lets go.
+    #[test]
+    fn traffic_with_consents() {
+        let run = |seed| {
+            let mut plan = Plan::test();
+            for (x, y) in [
+                (700.0, 454.0),
+                (700.0, 494.0),
+                (1455.0, 494.0),
+                (215.0, 454.0),
+            ] {
+                plan.arrows.push(crate::plan::Arrow {
+                    x,
+                    y,
+                    consent: true,
+                    ..Default::default()
+                });
+            }
+            assert!(Bench::on(plan.clone(), None).r.lines.len() >= 2);
+            traffic_on(&plan, seed, seed % 2 == 0, false, None);
+        };
+        let runs = [51, 52, 53, 54].map(|seed| std::thread::spawn(move || run(seed)));
+        runs.into_iter().for_each(|r| r.join().unwrap());
+    }
+
     /// Every sensor has a delay, longer than the time a route waits for too.
     #[test]
     fn traffic_with_delayed_sensors() {

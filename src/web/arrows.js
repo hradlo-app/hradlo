@@ -1,6 +1,6 @@
 "use strict";
 // Arrows beside a line: the direction in which a train is going to ride there, or for which the line
-// is open. They follow the set routes and the consent and never decide about anything.
+// is open. They follow the set routes and the consent; a click on one turns a line that has a consent.
 
 const ARROW = {idle:"M-13 0L-5 -6V-2H5V-6L13 0L5 6V2H-5V6Z", set:"M-13 -2.5H2V-7L13 0L2 7V2.5H-13Z"};
 const BESIDE = 15;                                   // how far from its track an arrow is drawn
@@ -53,6 +53,7 @@ function leadsOver({way, pos}, lines) {
   return best;
 }
 
+const consents = i => !editor && !!state && !!state.arrows[i];
 function drawArrows(p, s) {
   arrowKey = null;
   arrowViews = (p.arrows || []).map((a, i) => {
@@ -62,29 +63,30 @@ function drawArrows(p, s) {
     // above a horizontal track, on the right of a vertical one
     g.setAttribute("transform", `translate(${(line ? line.at[0] : a.x) + dy * side} ${(line ? line.at[1] : a.y) - dx * side}) rotate(${Math.atan2(dy, dx) * 180 / Math.PI})`);
     svg("rect", {class:"touch", x:-16, y:-9, width:32, height:18}, g);
+    g.onclick = () => { if (consents(i) && !timetable) command(`turn-line ${i}`); };
     return {line, g, title, shape:svg("path", {}, g)};
   });
 }
 /// `held` = parts of routes that are still locked, in the direction of the ride
 function refreshArrows(held) {
   if (!arrowViews.length) return;
-  // without a route a line with signals for both directions has the one of its consent
-  const consent = new Set((state && state.lines || []).flat());
-  const open = consent.size ? routes.filter(r => !r.shunting && consent.has(r.signal)).flatMap(r => r.parts) : [];
-  const states = arrowViews.map(({line}) => {
+  const states = arrowViews.map(({line}, i) => {
     let best = [0, Infinity, false, true];
-    const take = (parts, set) => { for (const p of parts) { const [way, gap] = leadsOver(line, p.lines); if (way && gap < best[1]) best = [way, gap, p.phase === "broken", set]; } };
-    if (line) { take(held, true); if (!best[0]) take(open, false); }
+    const consent = !editor && state && state.arrows[i];
+    if (!line) return best;
+    for (const p of held) { const [way, gap] = leadsOver(line, p.lines); if (way && gap < best[1]) best = [way, gap, p.phase === "broken", true]; }
+    // without a route it has the direction of the consent, blue when a train is there
+    if (!best[0] && consent) { const [a, b] = line.along; best = [Math.sign((b[0] - a[0]) * consent[0] + (b[1] - a[1]) * consent[1]), 0, false, consent[2]]; }
     return best;
   });
-  const chosen = arrowViews.map(({g}) => !!editor && editor.isSelected(g)), key = JSON.stringify([states.map(([way, , broken, set]) => [way, broken, set]), chosen]);
+  const chosen = arrowViews.map(({g}) => !!editor && editor.isSelected(g)), key = JSON.stringify([states.map(([way, , broken, set]) => [way, broken, set]), chosen, !editor && state ? Object.keys(state.arrows) : []]);
   if (key === arrowKey) return;
   arrowKey = key;
   arrowViews.forEach(({g, title, shape}, i) => {
     const [way, , broken, set] = states[i];
     shape.setAttribute("d", way ? ARROW.set : ARROW.idle);
     shape.setAttribute("transform", way < 0 ? "rotate(180)" : "");
-    g.setAttribute("class", `arrow${way && set ? " set" : ""}${broken ? " broken" : ""}${chosen[i] ? " selected" : ""}`);
-    text(title, way && !set ? say("The line is open for this direction", "Trať má souhlas pro tento směr", "Die Strecke hat die Erlaubnis für diese Richtung") : way ? say("A train route is set over the line in this direction", "Na trati je postavená jízdní cesta tímto směrem", "Auf der Strecke ist eine Fahrstraße in diese Richtung eingestellt") : say("No train route is set over the line", "Na trati není postavená žádná jízdní cesta", "Auf der Strecke ist keine Fahrstraße eingestellt"));
+    g.setAttribute("class", `arrow${way && set ? " set" : ""}${broken ? " broken" : ""}${chosen[i] ? " selected" : ""}${consents(i) ? " turns" : ""}`);
+    text(title, consents(i) ? say("The line is open for this direction. A click turns it", "Trať má souhlas pro tento směr. Kliknutí ho otočí", "Die Strecke hat die Erlaubnis für diese Richtung. Ein Klick wechselt sie") : way && !set ? say("The line is open for this direction", "Trať má souhlas pro tento směr", "Die Strecke hat die Erlaubnis für diese Richtung") : way ? say("A train route is set over the line in this direction", "Na trati je postavená jízdní cesta tímto směrem", "Auf der Strecke ist eine Fahrstraße in diese Richtung eingestellt") : say("No train route is set over the line", "Na trati není postavená žádná jízdní cesta", "Auf der Strecke ist keine Fahrstraße eingestellt"));
   });
 }

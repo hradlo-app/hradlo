@@ -84,6 +84,9 @@ pub struct Route {
     /// crossings of its first part too.
     #[serde(skip)]
     pub kept_free: Vec<usize>,
+    /// The line has to be open for its direction before, the route does not turn it.
+    #[serde(skip)]
+    pub needs_consent: bool,
     pub parts: Vec<Part>,
 }
 
@@ -151,6 +154,21 @@ impl Part {
 
     /// Direction of the ride at the place of the track nearest to the point. The track may
     /// turn back farther on, so its ends say nothing about it.
+    /// Does the train go over the piece of a track from its beginning, or the other way? None =
+    /// not over it.
+    pub fn direction_on(&self, piece: &Piece) -> Option<bool> {
+        let (a, b) = (piece.from, piece.to);
+        let middle = |a, b| along(a, b, 0.5);
+        let mut all = self.lines.iter().flat_map(|l| l.windows(2));
+        let over = all.find(|w| {
+            distance(w[0], w[1]) > 1e-6
+                && (project(middle(w[0], w[1]), a, b).0 < 1.0
+                    || project(middle(a, b), w[0], w[1]).0 < 1.0)
+        })?;
+        let way = dot(sub(over[1], over[0]), sub(b, a));
+        (way.abs() > 1e-6).then_some(way > 0.0)
+    }
+
     fn way_at(&self, p: Point) -> Point {
         let pieces = self.lines.iter().flat_map(|l| l.windows(2));
         pieces
@@ -233,6 +251,28 @@ impl Route {
     pub fn earlier_pass(&self, part: usize) -> Option<usize> {
         let mut before = usize::from(self.approach)..part;
         before.find(|&k| self.parts[k].section == self.parts[part].section)
+    }
+}
+
+/// A straight piece of a line, in one of its directions.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Piece {
+    pub section: usize,
+    pub from: Point,
+    pub to: Point,
+}
+
+impl Piece {
+    pub fn distance(&self, p: Point) -> f64 {
+        project(p, self.from, self.to).0
+    }
+
+    pub fn turned(&self) -> Self {
+        Piece {
+            section: self.section,
+            from: self.to,
+            to: self.from,
+        }
     }
 }
 
@@ -1132,6 +1172,57 @@ impl Tracks {
         Some((n, t, forward(&self.edges[n])))
     }
 
+    /// The line at the point up to the nearest switches, in one of its directions. Sections with
+    /// switches belong to the stations and not to the line, unless the point lies in one.
+    pub fn line_at(&self, plan: &Plan, p: Point) -> Vec<Piece> {
+        let near = self.edges.iter().enumerate().map(|(i, e)| {
+            let gap = project(p, e.from, e.to).0;
+            (gap, i)
+        });
+        let near = near.filter(|x| x.0 <= REACH);
+        let Some((_, start)) = near.min_by(|a, b| a.0.total_cmp(&b.0)) else {
+            return vec![];
+        };
+        let mut used = BTreeSet::from([start]);
+        let mut onward = |mut step: Step| {
+            let mut way = vec![];
+            loop {
+                let node = &self.nodes[self.edges[step.0].nodes[usize::from(step.1)]];
+                match self.next(step)[..] {
+                    [(next, _)] if node.switch.is_none() && used.insert(next.0) => {
+                        way.push(next);
+                        step = next;
+                    }
+                    _ => return way,
+                }
+            }
+        };
+        let after = onward((start, true));
+        let before = onward((start, false));
+        let before = before.into_iter().rev().map(|(e, f)| (e, !f));
+        let own = self.edges[start].section;
+        let in_station = |s: usize| {
+            let mut all = plan.switches.iter().flat_map(|v| &v.sensors);
+            s != own
+                && plan.sections[s]
+                    .sensor
+                    .is_some_and(|n| all.any(|&x| x == n))
+        };
+        before
+            .chain([(start, true)])
+            .chain(after)
+            .filter(|s| !in_station(self.edges[s.0].section))
+            .map(|s| {
+                let [from, to] = self.ends(s);
+                Piece {
+                    section: self.section(self.edges[s.0].section).unwrap_or_default(),
+                    from,
+                    to,
+                }
+            })
+            .collect()
+    }
+
     /// A distant signal belongs to the first main signal ahead. Behind a switch where the train
     /// may go two ways nobody would know which one it is.
     fn place_distant_signals(&mut self, plan: &Plan) {
@@ -1832,6 +1923,7 @@ impl Tracks {
             flank: vec![],
             occupied: vec![],
             kept_free: vec![],
+            needs_consent: false,
             parts,
         });
     }

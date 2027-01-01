@@ -860,8 +860,10 @@ class Editor {
       }
     } else if (this.sel.list === "arrows") {
       heading(say("Direction of the ride", "Směr jízdy na trati", "Fahrtrichtung"));
-      d.push(html("p", {textContent:say("Shows the direction of the train route that is set over the line, between the nearest switches. Trains do not go by it. The look of a relay desk shows it only here.", "Ukazuje směr jízdní cesty postavené na trati mezi nejbližšími výhybkami. Vlaky se podle ní neřídí. Vzhled reléového pultu ji ukazuje jen tady.", "Zeigt die Richtung der Fahrstraße, die auf der Strecke zwischen den nächsten Weichen eingestellt ist. Züge richten sich nicht danach. Das Aussehen Relaisstellpult zeigt ihn nur hier.")}));
+      d.push(html("p", {textContent:say("Shows the direction of the train route that is set over the line, between the nearest switches. The look of a relay desk shows it only here.", "Ukazuje směr jízdní cesty postavené na trati mezi nejbližšími výhybkami. Vzhled reléového pultu ji ukazuje jen tady.", "Zeigt die Richtung der Fahrstraße, die auf der Strecke zwischen den nächsten Weichen eingestellt ist. Das Aussehen Relaisstellpult zeigt ihn nur hier.")}));
       checkbox(say("On the other side of the track", "Na druhé straně koleje", "Auf der anderen Seite des Gleises"), !!v.other_side, x => v.other_side = x);
+      checkbox(say("The line has a consent", "Trať má traťový souhlas", "Die Strecke hat eine Erlaubnis"), !!v.consent, x => v.consent = x);
+      if (v.consent) d.push(html("p", {textContent:say("The line is open only for one direction. It turns by itself with a route when all of it is free, or by a click on the arrow.", "Trať je otevřená jen pro jeden směr. Otočí se sama s jízdní cestou, když je celá volná, nebo kliknutím na šipku.", "Die Strecke ist nur für eine Richtung offen. Sie wechselt von selbst mit einer Fahrstraße, wenn sie ganz frei ist, oder mit einem Klick auf den Pfeil.")}));
       deleteButton();
     } else if (this.sel.list === "structures") {
       heading(v.road ? say("Level crossing", "Přejezd", "Bahnübergang") : say("Platform or bridge", "Nástupiště nebo most", "Bahnsteig oder Brücke"));

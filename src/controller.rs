@@ -97,7 +97,9 @@ struct Queued {
 pub fn may_start(command: &str) -> bool {
     match command.split_whitespace().collect::<Vec<_>>()[..] {
         ["speed" | "train" | "power" | "accept-from", .., value] => value != "0",
-        ["resume" | "consent" | "dispatch" | "route" | "shunt" | "mark" | "queue", ..] => true,
+        ["resume" | "consent" | "dispatch" | "route" | "shunt" | "mark" | "queue" | "turn-line", ..] => {
+            true
+        }
         _ => false,
     }
 }
@@ -1140,6 +1142,9 @@ impl Controller {
                 let to = ((*signal).into(), (*section).into());
                 self.queue_route(to.0, to.1, *shunting == 1, !force.is_empty())?;
             }
+            ("turn-line", [arrow, force @ ..]) if force.len() < 2 => {
+                self.turn_by_hand(now, (*arrow).into(), !force.is_empty())?;
+            }
             ("unqueue", [id]) => self.leave_queue(*id),
             ("cancel", [id, force @ ..]) if force.len() < 2 => {
                 self.cancel_route(now, *id, !force.is_empty())?;
@@ -1515,7 +1520,7 @@ impl Controller {
         format!(
             "{{\"language\":\"{}\",\"control\":\"{}\",\"version\":{},\"connected\":{},\"error\":{},\"address\":{},\"station\":{},\"system\":{},\"sensorNumbers\":{},\"bridged\":{},\"simulator\":{},\
              \"power\":{},\"unresponsive\":{},\"received\":{},\"invalid\":{},\"disconnects\":{},\"stops\":{},\
-             \"sensors\":{{{blocks}}},\"switches\":{{{switches}}},\"lastSwitches\":{{{last_switches}}},\"contacts\":{{{contacts}}},\"aspects\":{{{aspects}}},\"distant\":{{{distant}}},\"blocks\":{{{blocks_shown}}},\"lines\":[{lines_shown}],\"stations\":[{}],\"routes\":[{}],\"throttles\":[{throttles}],\"foreign\":[{}],\
+             \"sensors\":{{{blocks}}},\"switches\":{{{switches}}},\"lastSwitches\":{{{last_switches}}},\"contacts\":{{{contacts}}},\"aspects\":{{{aspects}}},\"distant\":{{{distant}}},\"blocks\":{{{blocks_shown}}},\"lines\":[{lines_shown}],\"arrows\":{{{}}},\"stations\":[{}],\"routes\":[{}],\"throttles\":[{throttles}],\"foreign\":[{}],\
              \"automation\":{},\"upkeep\":{},\"positions\":{},\"detectors\":{},\"clock\":{},\"programming\":{},\"rules\":[{}],\"turntables\":[{}],\"whereabouts\":[{}],\"wagons\":{{{}}},\"marks\":[{}],\"queue\":[{}],\"notices\":[{notices}]}}",
             crate::lang::get().id(),
             self.control_json(),
@@ -1534,6 +1539,7 @@ impl Controller {
             s.invalid,
             s.disconnects,
             self.stops,
+            self.arrows_json(),
             self.stations_json(),
             self.locks_json(),
             json_list(self.foreign.iter().map(u16::to_string)),

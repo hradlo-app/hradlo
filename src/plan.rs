@@ -330,8 +330,8 @@ pub struct Structure {
     pub road: bool,
 }
 
-/// An arrow beside a line with the direction of the set route, see `web/arrows.js`. Only for
-/// looking, it decides about nothing.
+/// An arrow beside a line with the direction of the set route, see `web/arrows.js`. It decides
+/// about nothing, unless the line has a consent.
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
 pub struct Arrow {
     /// The place on the track.
@@ -340,6 +340,10 @@ pub struct Arrow {
     /// Under a horizontal track instead of above it, on the left of a vertical one.
     #[serde(default, skip_serializing_if = "is_false")]
     pub other_side: bool,
+    /// The line between the nearest switches is open only for one direction at a time, see
+    /// `controller/blocks.rs`.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub consent: bool,
 }
 
 /// Lights of the layout, such as street lamps, on an output of an accessory module.

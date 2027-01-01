@@ -93,6 +93,8 @@ pub enum Condition {
     Free(u16),
     /// A train has to stand in the section when the route is being set.
     Occupied(u16),
+    /// The line has the consent for its direction already, the route does not turn it by itself.
+    Consent,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -130,6 +132,7 @@ impl RouteTable {
             let passes = |s: usize| r.start == s || r.parts.iter().any(|p| p.section == s);
             let section = |sensor: u16| plan.section_with(sensor).and_then(|s| tracks.section(s));
             match *c {
+                Condition::Consent => r.needs_consent = true,
                 Condition::Switch(address, position) => {
                     let mut own = plan.switches.iter().filter(|v| !v.undriven);
                     let known = own.any(|v| v.address == address);

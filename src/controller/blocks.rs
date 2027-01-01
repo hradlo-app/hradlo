@@ -4,18 +4,57 @@
 //!
 //! With such signals for both directions a line is open only for one of them, by the consent of
 //! the station at its other end. It turns by itself with a route, when the whole line is free.
+//! A line without such signals has the same consent when the user turns it on at its arrow.
 
 use super::*;
-use crate::routes::Route;
+use crate::routes::{Piece, Route};
 
-/// A line with an automatic block for both directions.
+/// A line that is open only for one direction at a time.
 pub(super) struct Line {
-    /// Signals of each direction, in the order of the ride.
+    /// Signals of an automatic block of each direction, in the order of the ride.
     signals: [Vec<usize>; 2],
+    /// Its track in the first direction.
+    pieces: Vec<Piece>,
     /// All sections in front of and behind these signals.
     sections: BTreeSet<usize>,
     /// Which of the two directions has the consent.
     open: usize,
+}
+
+impl Line {
+    /// Another drawing of the same line. In the section that both have, the directions are those
+    /// in which the tracks are drawn.
+    fn join(&mut self, pieces: Vec<Piece>) {
+        let way = |p: &Piece| [p.to[0] - p.from[0], p.to[1] - p.from[1]];
+        let common = pieces.iter().find_map(|p| {
+            let own = self.pieces.iter().find(|o| o.section == p.section)?;
+            let (a, b) = (way(own), way(p));
+            Some(a[0] * b[0] + a[1] * b[1])
+        });
+        let turned = common.is_some_and(|c| c < 0.0);
+        for p in pieces {
+            let p = if turned { p.turned() } else { p };
+            self.sections.insert(p.section);
+            if !self.pieces.contains(&p) && !self.pieces.contains(&p.turned()) {
+                self.pieces.push(p);
+            }
+        }
+    }
+
+    /// In which of its directions the route leads over the line, without the section where the
+    /// train already stands.
+    fn side(&self, r: &Route) -> Option<usize> {
+        let own = |i: &usize| *i == r.signal || Some(*i) == r.end_signal;
+        if !self.signals[0].is_empty() {
+            return self.signals.iter().position(|all| all.iter().any(own));
+        }
+        let parts = r.parts.iter().skip(r.approach.into());
+        let mut over = parts.flat_map(|p| {
+            let pieces = self.pieces.iter().filter(|x| x.section == p.section);
+            pieces.filter_map(|x| p.direction_on(x))
+        });
+        over.next().map(|forward| usize::from(!forward))
+    }
 }
 
 impl Controller {
@@ -46,25 +85,60 @@ impl Controller {
                 let (one, other) = (sections(a), sections(b));
                 if !one.is_disjoint(&other) {
                     let signals = [a.clone(), b.clone()];
-                    let before = self.lines.iter().find(|l| l.signals == signals);
+                    let parts = a.iter().flat_map(|i| &ways[i].parts);
+                    let pieces = parts.flat_map(|p| {
+                        let all = p.lines.iter().flat_map(|l| l.windows(2));
+                        all.map(|w| Piece {
+                            section: p.section,
+                            from: w[0],
+                            to: w[1],
+                        })
+                    });
                     lines.push(Line {
-                        open: before.map_or(0, |l| l.open),
+                        open: 0,
+                        pieces: pieces.collect(),
                         sections: &one | &other,
                         signals,
                     });
                 }
             }
         }
+        for a in self.plan.arrows.iter().filter(|a| a.consent) {
+            let pieces = self.tracks.line_at(&self.plan, [a.x, a.y]);
+            let sections: BTreeSet<usize> = pieces.iter().map(|p| p.section).collect();
+            if sections.is_empty() {
+                continue;
+            }
+            // one line may have an arrow at each end, or may be drawn in two places
+            let Some(l) = lines
+                .iter_mut()
+                .find(|l| !l.sections.is_disjoint(&sections))
+            else {
+                lines.push(Line {
+                    open: 0,
+                    signals: [vec![], vec![]],
+                    pieces,
+                    sections,
+                });
+                continue;
+            };
+            let by_signals = !l.signals[0].is_empty();
+            if by_signals || pieces.iter().all(|p| l.pieces.contains(p)) {
+                continue;
+            }
+            l.join(pieces);
+        }
+        for l in &mut lines {
+            let same = |b: &&Line| b.signals == l.signals && b.pieces == l.pieces;
+            l.open = self.lines.iter().find(same).map_or(0, |b| b.open);
+        }
         self.lines = lines;
     }
 
     /// The line on which the route leads, and in which direction.
     fn on_line(&self, r: &Route) -> Option<(usize, usize)> {
-        let own = |i: &usize| *i == r.signal || Some(*i) == r.end_signal;
-        self.lines.iter().enumerate().find_map(|(k, l)| {
-            let side = l.signals.iter().position(|all| all.iter().any(own))?;
-            Some((k, side))
-        })
+        let mut all = self.lines.iter().enumerate();
+        all.find_map(|(k, l)| Some((k, l.side(r)?)))
     }
 
     /// Is something on the line except the train that wants to turn it? `known` = trains of the
@@ -100,7 +174,22 @@ impl Controller {
         r: &Route,
         train: Option<u16>,
     ) -> Option<String> {
-        let (line, side) = self.on_line(r)?;
+        let Some((line, side)) = self.on_line(r) else {
+            return r.needs_consent.then(|| {
+                tr!(
+                    "its condition is a consent of the line, but it does not lead to any line that has one",
+                    "má podmínku souhlasu, ale nevede na žádnou trať se souhlasem",
+                    "ihre Bedingung ist eine Erlaubnis, aber sie führt auf keine Strecke mit Erlaubnis"
+                )
+            });
+        };
+        if r.needs_consent && self.lines[line].open != side {
+            return Some(tr!(
+                "the line is open for the other direction, turn it by a click on its arrow first",
+                "trať má souhlas pro opačný směr, nejdřív ji otočte kliknutím na její šipku",
+                "die Strecke hat die Erlaubnis für die Gegenrichtung, wechseln Sie sie zuerst mit einem Klick auf ihren Pfeil"
+            ));
+        }
         let closed = self.lines[line].open != side
             && self.line_busy(now, line, Some(r.start), train, train.is_some());
         closed.then(line_closed)
@@ -255,6 +344,72 @@ impl Controller {
         }
     }
 
+    /// The line at the arrow and its piece there.
+    fn line_of_arrow(&self, arrow: usize) -> Option<(usize, &Piece)> {
+        let a = self.plan.arrows.get(arrow)?;
+        let all = self.lines.iter().enumerate();
+        let all = all.flat_map(|(k, l)| l.pieces.iter().map(move |p| (k, p)));
+        let near = all.map(|(k, p)| (p.distance([a.x, a.y]), k, p));
+        let near = near.filter(|x| x.0 < 12.0);
+        let (_, k, p) = near.min_by(|a, b| a.0.total_cmp(&b.0))?;
+        Some((k, p))
+    }
+
+    /// The user turns the line at the arrow to the other direction.
+    pub(super) fn turn_by_hand(
+        &mut self,
+        now: Instant,
+        arrow: usize,
+        force: bool,
+    ) -> Result<(), String> {
+        let Some((line, _)) = self.line_of_arrow(arrow) else {
+            return Err(tr!(
+                "the line has no consent, turn it on at its arrow in the editor",
+                "trať nemá souhlas, zapněte ho u její šipky v editoru",
+                "die Strecke hat keine Erlaubnis, schalten Sie sie am Pfeil im Editor ein"
+            ));
+        };
+        let sections = &self.lines[line].sections;
+        let taken = |&s: &usize| {
+            self.locks_over(s).next().is_some() || self.owned_by_other(s, None).is_some()
+        };
+        if sections.iter().any(taken) {
+            return Err(pick(
+                "a train route leads over the line, or a train of the automatic operation is there",
+                "po trati vede jízdní cesta, nebo je na ní vlak automatického provozu",
+                "über die Strecke führt eine Fahrstraße, oder ein Zug des Automatikbetriebs ist dort",
+            )
+            .into());
+        }
+        if !force && self.line_busy(now, line, None, None, false) {
+            return Err(tr!(
+                "CONFIRM: the line is not free. Trains could meet on it after the direction is changed",
+                "CONFIRM: trať není volná. Po otočení směru by se na ní mohly potkat vlaky",
+                "CONFIRM: Die Strecke ist nicht frei. Nach dem Richtungswechsel könnten sich dort Züge begegnen"
+            ));
+        }
+        let l = &mut self.lines[line];
+        l.open = 1 - l.open;
+        Ok(())
+    }
+
+    /// For each arrow at a line with a consent the direction for which it is open, and whether
+    /// a route or a train is there.
+    pub(super) fn arrows_json(&self) -> String {
+        json_list((0..self.plan.arrows.len()).filter_map(|i| {
+            let (k, p) = self.line_of_arrow(i)?;
+            let l = &self.lines[k];
+            let used = |&s: &usize| self.occupied(s) || self.locks_over(s).next().is_some();
+            let (a, b) = if l.open == 0 {
+                (p.from, p.to)
+            } else {
+                (p.to, p.from)
+            };
+            let (x, y) = (b[0] - a[0], b[1] - a[1]);
+            Some(format!("\"{i}\":[{x},{y},{}]", l.sections.iter().any(used)))
+        }))
+    }
+
     /// For each line the signals of the direction for which it is open.
     pub(super) fn lines_json(&self) -> String {
         let open = self.lines.iter().map(|l| &l.signals[l.open]);
@@ -289,6 +444,8 @@ fn line_closed() -> String {
 pub(super) mod tests {
     use super::*;
     use crate::controller::tests::{emptied, Bench};
+    use crate::plan::Arrow;
+    use crate::route_table::{Condition, Decision, RouteKey};
     use crate::signals::Command;
 
     const LINES: [u16; 5] = [29, 31, 32, 24, 28];
@@ -523,5 +680,94 @@ pub(super) mod tests {
         z.command(&format!("route {back} {to}")).unwrap();
         z.run(2.0);
         assert_ne!(z.aspect("Back 31"), "stop");
+    }
+
+    /// An arrow with a consent on the line of the test plan. The routes that lead there in both
+    /// directions: signal and target.
+    fn with_arrow(change: impl FnOnce(&mut Plan, [RouteKey; 2])) -> (Bench, [(usize, usize); 2]) {
+        let mut plan = Plan::test();
+        plan.arrows.push(Arrow {
+            x: 700.0,
+            y: 454.0,
+            consent: true,
+            ..Arrow::default()
+        });
+        let z = Bench::on(plan.clone(), None);
+        let line = &z.r.lines[0];
+        let routes = [0, 1].map(|side| {
+            let mut all = z.r.tracks.routes.iter();
+            let r = all.find(|r| !r.shunting && line.side(r) == Some(side));
+            r.unwrap().clone()
+        });
+        let keys = [0, 1].map(|k| RouteKey::new(&plan, &z.r.tracks, &routes[k]));
+        change(&mut plan, keys);
+        let mut z = emptied(Bench::on(plan, None));
+        z.settle();
+        (z, [0, 1].map(|k| (routes[k].signal, routes[k].target)))
+    }
+
+    fn towards(z: &Bench) -> f64 {
+        z.state()["arrows"]["0"][0].as_f64().unwrap()
+    }
+
+    #[test]
+    fn consent_without_an_automatic_block() {
+        let (mut z, [there, back]) = with_arrow(|_, _| {});
+        let route = |(signal, to): (usize, usize)| format!("route {signal} {to}");
+        assert_eq!(z.r.lines.len(), 1);
+        let first = towards(&z);
+        z.command(&route(there)).unwrap();
+        z.run(3.0);
+        assert_eq!(towards(&z), first);
+        assert_eq!(z.state()["arrows"]["0"][2], true);
+        let e = z.command(&route(back)).unwrap_err();
+        assert!(!e.starts_with("CONFIRM"), "{e}");
+        assert!(z.command("turn-line 0 1").is_err(), "a route is there");
+        z.r.drop_routes(z.t);
+        z.run(1.0);
+        // a free line turns by itself
+        z.command(&route(back)).unwrap();
+        z.run(1.0);
+        assert!(towards(&z) * first < 0.0);
+        z.r.drop_routes(z.t);
+        z.run(1.0);
+
+        // a train driven by hand on the line: a departure against it must not turn the consent
+        let sections = &z.r.lines[0].sections;
+        let on_line = sections.iter().find_map(|&s| z.r.sensor(s)).unwrap();
+        z.sensor(on_line, true);
+        for force in ["", " 1"] {
+            let e = z.command(&(route(there) + force)).unwrap_err();
+            assert!(!e.starts_with("CONFIRM"), "{e}");
+        }
+        assert!(towards(&z) * first < 0.0);
+        let e = z.command("turn-line 0").unwrap_err();
+        assert!(e.starts_with("CONFIRM"), "{e}");
+        z.sensor(on_line, false);
+        z.run(5.0);
+        z.command("turn-line 0").unwrap();
+        assert_eq!(towards(&z), first);
+        assert!(z.command("turn-line 1").is_err());
+    }
+
+    /// The consent may be a condition of a route, which then does not turn the line.
+    #[test]
+    fn a_route_that_needs_the_consent() {
+        let (mut z, [_, back]) = with_arrow(|plan, [_, back]| {
+            plan.route_table.decisions.push(Decision {
+                route: back,
+                allowed: true,
+                conditions: vec![Condition::Consent],
+            });
+        });
+        let route = format!("route {} {}", back.0, back.1);
+        let first = towards(&z);
+        let e = z.command(&route).unwrap_err();
+        assert!(e.contains("turn it by a click"), "{e}");
+        assert_eq!(towards(&z), first);
+        z.command("turn-line 0").unwrap();
+        z.command(&route).unwrap();
+        let stored = Plan::from_json(&z.r.plan.json()).unwrap();
+        assert_eq!(stored.route_table, z.r.plan.route_table);
     }
 }

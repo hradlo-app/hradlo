@@ -29,9 +29,10 @@ const conditionKinds = () => [
   ["straight", say("Switch straight", "Výhybka přímo", "Weiche gerade"), plan.switches.filter(v => !v.undriven).map(v => v.address), a => ({switch:[a, true]})],
   ["diverging", say("Switch diverging", "Výhybka odbočkou", "Weiche abzweigend"), plan.switches.filter(v => !v.undriven).map(v => v.address), a => ({switch:[a, false]})],
   ["free", say("Free section", "Volný úsek", "Freier Abschnitt"), countedSections().map(s => s.sensor), s => ({free:s})],
-  ["occupied", say("Occupied section", "Obsazený úsek", "Besetzter Abschnitt"), countedSections().map(s => s.sensor), s => ({occupied:s})]];
+  ["occupied", say("Occupied section", "Obsazený úsek", "Besetzter Abschnitt"), countedSections().map(s => s.sensor), s => ({occupied:s})],
+  ["consent", say("Line", "Trať", "Strecke"), (plan.arrows || []).some(a => a.consent) || state && state.lines.length ? [0] : [], () => "consent"]];
 const switchTitle = address => { const v = plan.switches.find(v => v.address === address); return v ? switchName(v) : `${address}`; };
-const conditionText = c => c.switch ? `${switchTitle(c.switch[0])} ${positionLabel(c.switch[1])}` : c.free ? say(`${trackName(c.free)} free`, `${trackName(c.free)} volný`, `${trackName(c.free)} frei`) : say(`${trackName(c.occupied)} occupied`, `${trackName(c.occupied)} obsazený`, `${trackName(c.occupied)} besetzt`);
+const conditionText = c => c === "consent" ? say("consent given before", "souhlas udělený předem", "Erlaubnis vorher erteilt") : c.switch ? `${switchTitle(c.switch[0])} ${positionLabel(c.switch[1])}` : c.free ? say(`${trackName(c.free)} free`, `${trackName(c.free)} volný`, `${trackName(c.free)} frei`) : say(`${trackName(c.occupied)} occupied`, `${trackName(c.occupied)} obsazený`, `${trackName(c.occupied)} besetzt`);
 const routePlace = (place, fallback) => place.signal ?? place.track ?? (place.sensor ? trackName(place.sensor) : fallback.name || say("without a name", "bez názvu", "ohne Namen"));
 const startName = e => { const n = plan.signals[e.r.signal]; return e.key.from.signal ? n.name : `${routePlace(e.key.from, n)} ${n.left ? SIDES[0][1] : SIDES[1][1]}`; };
 const targetOf = e => routePlace(e.key.to, plan.sections[e.r.target]);
@@ -69,7 +70,7 @@ function conditionForm(e) {
     const [kind, n] = add.value.split(" "), c = conditionKinds().find(k => k[0] === kind)[3](+n), same = x => c.switch ? x.switch && x.switch[0] === c.switch[0] : JSON.stringify(x) === JSON.stringify(c);
     // one switch can not have two positions
     setConditions(e, [...list.filter(x => !same(x)), c]);
-  }}, html("option", {value:"", textContent:name}), ...conditionKinds().filter(k => k[2].length).map(([kind, title, all]) => html("optgroup", {label:title}, ...all.map(n => html("option", {value:`${kind} ${n}`, textContent:kind === "free" || kind === "occupied" ? trackName(n) : switchTitle(n)})))));
+  }}, html("option", {value:"", textContent:name}), ...conditionKinds().filter(k => k[2].length).map(([kind, title, all]) => html("optgroup", {label:title}, ...all.map(n => html("option", {value:`${kind} ${n}`, textContent:kind === "consent" ? conditionText("consent") : kind === "free" || kind === "occupied" ? trackName(n) : switchTitle(n)})))));
   add.dataset.focus = "condition";
   return html("div", {className:"conditions"}, ...list.map((c, i) => html("div", {}, html("span", {textContent:conditionText(c)}), iconButton("close", say("Remove the condition", "Odebrat podmínku", "Bedingung entfernen"), () => setConditions(e, list.filter((_, k) => k !== i))))), add);
 }
