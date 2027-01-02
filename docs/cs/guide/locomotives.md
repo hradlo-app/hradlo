@@ -15,6 +15,19 @@ Když adresu neznáte, nechte ji Hradlo přečíst:
 Když má stejnou adresu lokomotiva v seznamu, Hradlo napíše její jméno. Tato funkce potřebuje
 centrálu, která vrací přečtené hodnoty.
 
+## Lokomotivy z centrály Märklin
+
+Central Station 2 nebo 3 umí poslat svůj seznam lokomotiv:
+
+1. Klikněte na „+“ nad seznamem lokomotiv.
+2. Klikněte na „Načíst z centrály“.
+3. Vyberte lokomotivu. Hradlo vyplní jméno, dekodér a adresu.
+4. Klikněte na „Uložit“.
+
+Dekodér DCC, Motorola nebo mfx můžete vybrat i sami. Adresa lokomotivy mfx je číslo, které jí
+přidělila Central Station (SID). Lokomotivy Motorola mají jen funkce F0 až F4. Programovat umí
+Hradlo jen dekodéry DCC.
+
 ## Číslo vlaku
 
 Lokomotiva může mít číslo svého vlaku, například „Os 3712“:

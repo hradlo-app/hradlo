@@ -15,6 +15,19 @@ If you do not know the address, let Hradlo read it:
 If a locomotive in the list has the same address, Hradlo tells you its name. This function needs a
 command station that returns the values.
 
+## Locomotives of a Märklin Central Station
+
+A Central Station 2 or 3 can send its list of locomotives:
+
+1. Click "+" above the list of locomotives.
+2. Click "Read from the command station".
+3. Choose the locomotive. Hradlo fills in the name, the decoder and the address.
+4. Click "Save".
+
+You can also choose the decoder DCC, Motorola or mfx yourself. The address of an mfx locomotive is
+the number that the Central Station gave it (SID). Motorola locomotives have only functions F0 to
+F4. Hradlo can program only DCC decoders.
+
 ## Train number
 
 A locomotive can have the number of its train, for example "Os 3712":

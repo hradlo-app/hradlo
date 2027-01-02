@@ -15,6 +15,19 @@ Kennen Sie die Adresse nicht, lassen Sie sie von Hradlo auslesen:
 Hat eine Lok in der Liste dieselbe Adresse, nennt Hradlo ihren Namen. Diese Funktion braucht eine
 Zentrale, die die gelesenen Werte zurückgibt.
 
+## Loks aus einer Märklin Central Station
+
+Eine Central Station 2 oder 3 kann ihre Lokliste senden:
+
+1. Klicken Sie über der Liste der Loks auf „+“.
+2. Klicken Sie auf „Aus der Zentrale lesen“.
+3. Wählen Sie die Lok. Hradlo trägt den Namen, den Decoder und die Adresse ein.
+4. Klicken Sie auf „Speichern“.
+
+Sie können den Decoder DCC, Motorola oder mfx auch selbst wählen. Die Adresse einer mfx-Lok ist die
+Nummer, die ihr die Central Station gegeben hat (SID). Motorola-Loks haben nur die Funktionen F0 bis
+F4. Programmieren kann Hradlo nur DCC-Decoder.
+
 ## Zugnummer
 
 Eine Lok kann die Nummer ihres Zuges haben, zum Beispiel „Os 3712“:

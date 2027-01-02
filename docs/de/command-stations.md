@@ -42,6 +42,13 @@ Zentralen von NCE und Märklin melden den Zustand der Gleisspannung nicht. Schal
 einmal mit der Schaltfläche in der Kopfzeile ein. Bis dahin kennt Hradlo den Zustand nicht. NCE hat
 keinen Befehl, der alle Züge anhält. Stop schaltet dort daher die Gleisspannung aus.
 
+Mit einer Märklin Central Station 2 oder 3 steuert Hradlo Loks mit DCC, Motorola und mfx. Es kann
+auch die Lokliste aus der Zentrale lesen, siehe [Loks](guide/locomotives.md). Loks mit Selectrix
+unterstützt Hradlo nicht. All das haben wir nur mit einer Nachbildung erprobt.
+
+Haben die Weichen und Signale Motorola-Decoder, öffnen Sie das Bearbeiten des Gleisplans. Haken Sie
+„Weichen und Signale haben Motorola-Decoder“ an. Ohne das Häkchen sendet Hradlo DCC-Befehle.
+
 An DCC-EX sendet Hradlo jede Minute der Modellzeit diese Zeit. DCC-EX gibt sie dann an die
 verbundenen Fahrregler und an die Decoder auf dem Gleis weiter. Das ursprüngliche DCC++ hat weder
 diese Funktion noch eigene Drehscheiben. Die Drehscheiben beschreibt

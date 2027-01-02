@@ -39,6 +39,13 @@ Centrály NCE a Märklin nehlásí stav napájení kolejí. Zapněte napájení 
 té doby Hradlo jeho stav nezná. NCE nemá povel k zastavení všech vlaků. Stop tam proto vypne
 napájení kolejí.
 
+S centrálou Märklin Central Station 2 nebo 3 řídí Hradlo lokomotivy DCC, Motorola i mfx. Umí z ní
+také načíst seznam lokomotiv, viz [Lokomotivy](guide/locomotives.md). Lokomotivy Selectrix Hradlo
+nepodporuje. Všechno jsme zkoušeli jen s napodobeninou.
+
+Když mají výhybky a návěstidla dekodéry Motorola, otevřete úpravu plánu. Zaškrtněte „Výhybky a
+návěstidla mají dekodéry Motorola“. Bez zaškrtnutí Hradlo posílá povely DCC.
+
 Do DCC-EX Hradlo posílá každou minutu modelového času tento čas. DCC-EX ho pak předává připojeným
 ovladačům a dekodérům na koleji. Původní DCC++ tuto funkci ani vlastní točny nemá. Točny popisuje
 [Plán kolejiště](guide/layout-plan.md). Modelový čas i točny jsme zkoušeli jen s napodobeninou

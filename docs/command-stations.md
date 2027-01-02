@@ -39,6 +39,13 @@ NCE and Märklin stations do not report the state of the track power. Turn the p
 the button in the header. Until then, Hradlo does not know the state. NCE has no command to stop all
 trains. Thus Stop turns the track power off there.
 
+With a Märklin Central Station 2 or 3, Hradlo controls DCC, Motorola and mfx locomotives. It can
+also read the list of locomotives from the command station, see [Locomotives](guide/locomotives.md).
+Hradlo does not support Selectrix locomotives. We tested all of this only with an imitation.
+
+If the switches and signals have Motorola decoders, open the editor of the plan. Tick "Switches and
+signals have Motorola decoders". Without the tick, Hradlo sends DCC commands.
+
 Hradlo sends its model time to DCC-EX every minute of the model time. DCC-EX then gives it to the
 connected throttles and to the decoders on the track. The original DCC++ does not have this function
 or its own turntables. For turntables, see [Layout plan](guide/layout-plan.md). We tested the model
