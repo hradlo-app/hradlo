@@ -163,6 +163,8 @@ pub(super) struct Run {
     /// The latest route: lock, node where it starts, move.
     pub(super) lock: u16,
     pub(super) last_move: (usize, usize),
+    /// It has gone by this route. After a restart on a track only the place is known.
+    rode: bool,
     /// Speed the train should have, as coded in LocoNet, and the last one sent.
     pub(super) speed: u8,
     pub(super) sent: Option<u8>,
@@ -232,8 +234,8 @@ pub(super) struct Run {
 }
 
 /// How Hradlo has brought a train to the track where it stands, so its direction is sure until
-/// somebody drives it by hand. Not stored.
-struct Brought {
+/// somebody may have moved it. Not stored.
+pub(super) struct Brought {
     track: usize,
     from: usize,
     /// Direction of the locomotive during the ride.
@@ -244,7 +246,7 @@ struct Brought {
 
 #[derive(Default)]
 pub(super) struct Automation {
-    brought: BTreeMap<u16, Brought>,
+    pub(super) brought: BTreeMap<u16, Brought>,
     pub(super) runs: BTreeMap<u16, Run>,
     /// Section -> train that stands there, is going there or has not left it yet.
     pub(super) owners: BTreeMap<usize, u16>,
@@ -303,6 +305,7 @@ impl Run {
             node: 0,
             lock: 0,
             last_move: (0, 0),
+            rode: false,
             speed: 0,
             sent: None,
             stopped: clock,
@@ -641,7 +644,7 @@ impl Controller {
             Spot::Node(n, None) => (n, Resumed::Waiting),
             Spot::Node(n, Some(arrival)) => (n, Resumed::Arriving(arrival)),
             Spot::Route(n, index, _) => {
-                run.last_move = (n, index);
+                (run.last_move, run.rode) = ((n, index), true);
                 (run.trip.nodes[n].moves[index].to, Resumed::Riding)
             }
         };
@@ -862,6 +865,7 @@ impl Controller {
 
     fn forget_train(&mut self, now: Instant, address: u16) {
         self.auto.runs.remove(&address);
+        self.forget_arrival(address);
         self.auto.owners.retain(|_, o| *o != address);
         self.drop_train_routes(now, address, None);
     }
@@ -899,7 +903,7 @@ impl Controller {
     /// The user takes a parked locomotive elsewhere, so it does not keep its track.
     pub(super) fn driven_by_hand(&mut self, now: Instant, address: u16) {
         self.forget_positions(Some(address));
-        self.auto.brought.remove(&address);
+        self.forget_arrival(address);
         if self
             .auto
             .runs
@@ -910,9 +914,11 @@ impl Controller {
         }
     }
 
-    /// Somebody has moved the trains, so they may be turned round.
-    pub(super) fn forget_arrivals(&mut self) {
-        self.auto.brought.clear();
+    /// Somebody has moved the locomotive, also one coupled to another.
+    pub(super) fn forget_arrival(&mut self, address: u16) {
+        let mut brought = std::mem::take(&mut self.auto.brought);
+        brought.retain(|a, _| !self.members(*a).contains(&address));
+        self.auto.brought = brought;
     }
 
     /// Ends the automatic operation without waiting for anything.
@@ -1076,14 +1082,26 @@ impl Controller {
 
     /// A standing train that somebody moves, also by another throttle, may be turned round.
     fn watch_brought(&mut self) {
-        let slots = &self.state.slots;
-        self.auto.brought.retain(|a, b| {
-            let mut own = slots.values().filter(|l| l.address == Some(*a));
-            let moves = own.any(|l| l.speed > 1);
+        // without power anybody may lift it from the track
+        if self.state.power == Some(false) {
+            return self.auto.brought.clear();
+        }
+        let mut brought = std::mem::take(&mut self.auto.brought);
+        brought.retain(|a, b| {
+            // other systems say nothing about a locomotive that Hradlo has released
+            if self.state.bridged && !self.throttles.contains_key(a) {
+                return false;
+            }
+            let own = self.members(*a);
+            // a slot without an address may be anybody
+            let mine = |x: Option<u16>| x.is_none_or(|x| own.contains(&x));
+            let mut slots = self.state.slots.values();
+            let moves = slots.any(|l| l.speed > 1 && mine(l.address));
             let keep = !(moves && b.stood);
             b.stood |= !moves;
             keep
         });
+        self.auto.brought = brought;
     }
 
     /// Sections behind the trains are free for others once they are really empty.
@@ -1460,9 +1478,8 @@ impl Controller {
     }
 
     fn note_arrival(&mut self, run: &Run) {
-        // after a restart on the way its route is not known
         let ridden = run.origin().moves.get(run.last_move.1);
-        let ridden = ridden.filter(|m| m.to == run.node);
+        let ridden = ridden.filter(|m| run.rode && m.to == run.node);
         let brought = ridden.and_then(|m| {
             Some(Brought {
                 track: run.place().section,
@@ -1998,6 +2015,7 @@ impl Controller {
 
     fn depart(&mut self, now: Instant, run: &mut Run) {
         let forward = run.origin().moves[run.last_move.1].forward;
+        run.rode = true;
         self.face(now, run.address, forward);
         self.note_delay(run);
         if run.origin().standing {
@@ -3906,6 +3924,38 @@ mod tests {
         z.report(from, true);
         z.run(OVERRUN + 0.5);
         faulty(&z, 17, "it left to the other side");
+    }
+
+    /// Whoever may have been lifted from the track may be turned round.
+    #[test]
+    fn arrival_is_forgotten() {
+        let brought = || {
+            let mut z = Bench::with(&[17]);
+            z.send(17, 6, &[7]);
+            z.arrives(17, 7);
+            assert!(z.r.auto.brought.contains_key(&17));
+            z
+        };
+        let known = |z: &Bench| z.r.auto.brought.contains_key(&17);
+        let mut z = brought();
+        z.command("train-clear 17 1").unwrap();
+        assert!(!known(&z));
+        let mut z = brought();
+        z.power_cut(1.0);
+        assert!(!known(&z));
+        // others do not report a released locomotive
+        let mut z = brought();
+        z.r.state.bridged = true;
+        z.run(0.5);
+        assert!(!known(&z));
+        // a slot about which only the speed is known
+        let mut z = brought();
+        z.receive(&encode::with_checksum(&[0xA0, 99, 40]));
+        z.run(0.5);
+        assert!(!known(&z));
+        let mut z = brought();
+        z.restart();
+        assert!(!known(&z));
     }
 
     #[test]

@@ -344,6 +344,7 @@ impl Controller {
     }
 
     fn know(&mut self, a: u16, sensor: u16) {
+        self.forget_arrival(a);
         let known = &mut self.whereabouts.known;
         if sensor == 0 {
             known.insert(a, Known::new([], Trust::Told));
