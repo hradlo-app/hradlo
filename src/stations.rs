@@ -384,6 +384,16 @@ pub enum Report {
     Name(String),
     /// Something the user should know.
     Notice(String),
+    /// Locomotives in the list of the command station.
+    Locomotives(Vec<Listed>),
+}
+
+/// A locomotive in the list of the command station. The address is that of
+/// [`vehicle_address`](crate::vehicle_address).
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct Listed {
+    pub address: u16,
+    pub name: String,
 }
 
 /// State of a locomotive; None = not said.
@@ -547,6 +557,8 @@ pub trait Station: Send {
     }
     /// Sensors used in the plan.
     fn sensors(&mut self, _used: &[u16]) {}
+    /// Accessories have Motorola decoders.
+    fn motorola(&mut self, _on: bool) {}
     /// Messages are lines of text, not bytes.
     fn is_text(&self) -> bool {
         false
@@ -576,6 +588,8 @@ pub struct Settings {
     /// The two outputs of switches and signals are the other way round. Protocols
     /// number them 1 and 2 and do not say which one is the straight way.
     pub swapped: bool,
+    /// Accessories have Motorola decoders, see `Plan::motorola_accessories`.
+    pub motorola: bool,
 }
 
 /// One connection as seen by `link.rs`.
@@ -793,6 +807,10 @@ impl Bridge {
             })),
             Report::Name(n) => o.lines.push(format!("VERSION {n}")),
             Report::Notice(n) => o.lines.push(format!("NOTICE {n}")),
+            Report::Locomotives(all) => {
+                let all = serde_json::to_string(&all).expect("names are plain data");
+                o.lines.push(format!("LOCOMOTIVES {all}"));
+            }
         }
     }
 
@@ -1201,6 +1219,7 @@ impl Protocol for Bridge {
 
     fn follow(&mut self, plan: &Settings) {
         self.station.sensors(&plan.sensors);
+        self.station.motorola(plan.motorola);
         self.swapped = plan.swapped;
     }
 
@@ -1226,6 +1245,7 @@ mod tests {
         let settings = Settings {
             sensors: vec![],
             swapped,
+            motorola: false,
         };
         p.follow(&settings);
         let mut o = Out::default();
@@ -1244,6 +1264,7 @@ mod tests {
             let settings = Settings {
                 sensors: (1..=40).collect(),
                 swapped: false,
+                motorola: false,
             };
             p.follow(&settings);
             let mut o = Out::default();

@@ -914,6 +914,7 @@ class Editor {
         }
         d.push(html("label", {title:say("For speeds in km/h and real lengths", "Pro rychlosti v km/h a skutečné délky", "Für Geschwindigkeiten in km/h und wirkliche Längen")}, say("Scale of the layout", "Měřítko kolejiště", "Maßstab der Anlage"), scaleChoice()));
         if (state.bridged) checkbox(say("Swap straight and diverging for all switches and signals", "Prohodit přímo a odbočku u všech výhybek a návěstidel", "Gerade und abzweigend für alle Weichen und Signale vertauschen"), this.p.swapped_outputs, x => this.p.swapped_outputs = x);
+        if (state.protocols || this.p.motorola_accessories) checkbox(say("Switches and signals have Motorola decoders", "Výhybky a návěstidla mají dekodéry Motorola", "Weichen und Signale haben Motorola-Decoder"), !!this.p.motorola_accessories, x => { if (x) this.p.motorola_accessories = true; else delete this.p.motorola_accessories; });
         d.push(html("button", {type:"button", className:"danger", textContent:say("Start with an empty plan", "Začít s prázdným plánem", "Mit leerem Gleisplan beginnen"),
           onclick:() => { this.change(p => { p.sections = []; p.switches = []; p.labels = []; p.signals = []; p.trains = []; for (const l of p.locomotives) if (l.drive) delete l.drive.stops; delete p.turntables; delete p.structures; delete p.arrows; delete p.distant_signals; delete p.rules; }); toast(say("The plan is empty. Get it back by the arrow Undo.", "Plán je prázdný. Vrátíte ho šipkou Zpět.", "Der Gleisplan ist leer. Zurück holen Sie ihn mit dem Pfeil Rückgängig.")); }}));
       }
@@ -1104,7 +1105,7 @@ function couplingChoice(address) {
   const check = (name, h, key) => html("label", {className:"inline"}, html("input", {type:"checkbox", checked:!!h[key], onchange:e => { if (e.target.checked) h[key] = true; else delete h[key]; }}), name);
   const draw = () => {
     const others = free(), add = html("select", {ariaLabel:say("Couple a locomotive", "Přivěsit lokomotivu", "Lok kuppeln"), onchange:() => { all.push({address:others[add.selectedIndex - 1].address, functions:true}); draw(); }},
-      html("option", {textContent:say("Couple a locomotive…", "Přivěsit lokomotivu…", "Lok kuppeln…"), selected:true}), ...others.map(l => html("option", {textContent:`${l.name} (${l.address})`})));
+      html("option", {textContent:say("Couple a locomotive…", "Přivěsit lokomotivu…", "Lok kuppeln…"), selected:true}), ...others.map(l => html("option", {textContent:`${l.name} (${shownAddress(l.address)})`})));
     box.replaceChildren(html("h4", {textContent:say("Several locomotives in one train", "Více lokomotiv v jednom vlaku", "Mehrere Loks in einem Zug")}),
       ...(leader !== null ? [html("p", {textContent:say(`It is coupled to ${locoName(leader)}, which leads the train.`, `Je přivěšená k ${locoName(leader)}, která vlak vede.`, `Sie ist an ${locoName(leader)} gekuppelt, diese führt den Zug.`)})] : [
         ...all.map((h, i) => html("div", {className:"step"}, html("b", {textContent:locoName(h.address)}),
@@ -1157,7 +1158,19 @@ async function openProgramming(form, address, store) {
 function editLoco(address, draft = {}) {
   const v = plan.locomotives.find(l => l.address === address), o = $("#dialog");
   const [nameLabel, name] = field(say("Name", "Jméno", "Name"), v ? v.name : draft.name, null, {maxLength:60, required:true});
-  const [addressLabel, addr] = field(say("DCC address", "DCC adresa", "DCC-Adresse"), address ?? draft.address, null, {type:"number", min:1, max:9983, required:true});
+  // only the Central Station 2 and 3 know other decoders than DCC
+  const kinds = state.protocols || address !== null && !isDcc(address), first = address ?? (draft.address || null);
+  const [addressLabel, addr] = field(kinds ? say("Address", "Adresa", "Adresse") : say("DCC address", "DCC adresa", "DCC-Adresse"), first && first - protocolOf(first)[1], null, {type:"number", min:1, required:true});
+  const protocol = html("select", {onchange:() => follow()}, ...PROTOCOLS.map(p => html("option", {textContent:p[0], selected:p === protocolOf(first)})));
+  const reader = address !== null || isDemo ? null : decoderReader(addr), programming = html("button", {type:"button", className:"open-decoder", textContent:say("Programming…", "Programování…", "Programmierung…")});
+  const follow = () => {
+    const [name, , last] = PROTOCOLS[protocol.selectedIndex];
+    addr.max = last;
+    addressLabel.title = name === "mfx" ? say("The number that the Central Station has given it (SID). Reading from the command station fills it in.", "Číslo, které jí přidělila Central Station (SID). Vyplní ho načtení z centrály.", "Die Nummer, die ihr die Central Station gegeben hat (SID). Das Lesen aus der Zentrale trägt sie ein.") : "";
+    programming.hidden = name !== "DCC";
+    if (reader) reader.hidden = name !== "DCC";
+  };
+  follow();
   const [numberLabel, number] = field(say("Train number", "Číslo vlaku", "Zugnummer"), v && v.train_number || "", null, {maxLength:20});
   numberLabel.title = say("The plan and the departure board show it instead of the name", "Plánek a odjezdová tabule ho ukazují místo jména", "Gleisplan und Abfahrtstafel zeigen sie statt des Namens");
   const names = html("div", {className:"fields names"}), fnFields = [];
@@ -1178,7 +1191,7 @@ function editLoco(address, draft = {}) {
     const functions = fnFields.map(x => x.value.trim());
     // older versions can open the plan when only F0-F8 have names
     while (functions.length > 9 && !functions[functions.length - 1]) functions.pop();
-    const n = {address:+addr.value, name:name.value.trim(), functions}, helpers = coupling.get();
+    const n = {address:+addr.value + PROTOCOLS[protocol.selectedIndex][1], name:name.value.trim(), functions}, helpers = coupling.get();
     if (number.value.trim()) n.train_number = number.value.trim();
     if (helpers.length) n.helpers = helpers;
     if (Object.keys(details.get()).length) n.details = details.get();
@@ -1204,9 +1217,13 @@ function editLoco(address, draft = {}) {
   };
   const before = JSON.stringify(entered());
   const program = () => openProgramming(f, address, picture.changed() || before !== JSON.stringify(entered()) || service.written() ? store : null);
-  const f = html("form", {onsubmit:e => { e.preventDefault(); store(); }}, html("div", {className:"head"}, picture.img, html("div", {}, html("h3", {textContent:v ? v.name : say("New locomotive", "Nová lokomotiva", "Neue Lok")}), ...(v ? [html("p", {textContent:say(`DCC address ${address}`, `DCC adresa ${address}`, `DCC-Adresse ${address}`)})] : []))),
+  programming.onclick = program;
+  const listed = address !== null || !state.protocols ? null : stationReader((a, called) => {
+    name.value = called; protocol.selectedIndex = PROTOCOLS.indexOf(protocolOf(a)); addr.value = a - protocolOf(a)[1]; follow();
+  });
+  const f = html("form", {onsubmit:e => { e.preventDefault(); store(); }}, html("div", {className:"head"}, picture.img, html("div", {}, html("h3", {textContent:v ? v.name : say("New locomotive", "Nová lokomotiva", "Neue Lok")}), ...(v ? [html("p", {textContent:isDcc(address) ? say(`DCC address ${address}`, `DCC adresa ${address}`, `DCC-Adresse ${address}`) : say(`Address ${shownAddress(address)}`, `Adresa ${shownAddress(address)}`, `Adresse ${shownAddress(address)}`)})] : []))),
     ...formTabs([
-      [say("Locomotive", "Lokomotiva", "Lok"), [...(v ? [] : [vehicleKind(false, name, addr)]), nameLabel, html("div", {className:"fields two"}, addressLabel, numberLabel), ...(v || isDemo ? [] : [decoderReader(addr)]), picture.box, coupling.box]],
+      [say("Locomotive", "Lokomotiva", "Lok"), [...(v ? [] : [vehicleKind(false, name, addr)]), ...(listed ? [listed] : []), nameLabel, html("div", {className:kinds ? "fields" : "fields two"}, ...(kinds ? [html("label", {}, say("Decoder", "Dekodér", "Decoder"), protocol)] : []), addressLabel, numberLabel), ...(reader ? [reader] : []), picture.box, coupling.box]],
       [say("Driving", "Jízda", "Fahrt"), [driving.box]],
       [say("Functions", "Funkce", "Funktionen"), [html("p", {textContent:say("Names of functions, empty ones stay as F1, F2…", "Popisky funkcí, prázdné zůstanou jen jako F1, F2…", "Namen der Funktionen, leere bleiben F1, F2…")}), names]],
       [say("Model", "Model", "Modell"), details.box],
@@ -1222,7 +1239,7 @@ function editLoco(address, draft = {}) {
           for (const w of p.wagons || []) if (w.locomotive === address) delete w.locomotive;
         });
       }})] : []),
-      ...(v && !isDemo ? [html("button", {type:"button", className:"open-decoder", textContent:say("Programming…", "Programování…", "Programmierung…"), onclick:program})] : []),
+      ...(v && !isDemo ? [programming] : []),
       html("button", {type:"button", textContent:say("Cancel", "Zrušit", "Abbrechen"), onclick:() => o.close()}),
       html("button", {className:"primary", textContent:say("Save", "Uložit", "Speichern")})));
   f.className = "vehicle"; name.autofocus = !v;

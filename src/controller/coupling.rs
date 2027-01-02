@@ -50,6 +50,7 @@ impl Controller {
                 w.name
             ));
         }
+        self.can_address(address)?;
         let Some(leader) = self.plan.leader_of(address) else {
             return Ok(());
         };

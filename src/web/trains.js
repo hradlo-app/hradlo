@@ -4,8 +4,13 @@
 const copy = x => JSON.parse(JSON.stringify(x));
 const run = address => state && state.automation.trains.find(t => t.address === address);
 const isAutomatic = address => { const r = run(address); return !!r && r.stage !== "parked" && r.stage !== "faulty"; };
+/// Kinds of decoders with what is added to their numbers, see vehicle_address.rs
+const PROTOCOLS = [["DCC", 0, 9983], ["Motorola", 10000, 255], ["mfx", 11000, 5000]];
+const protocolOf = address => PROTOCOLS.findLast(p => address > p[1]) || PROTOCOLS[0];
+const isDcc = address => protocolOf(address) === PROTOCOLS[0];
+const shownAddress = address => isDcc(address) ? `${address}` : `${protocolOf(address)[0].replace("Motorola", "MM")} ${address - protocolOf(address)[1]}`;
 const vehicle = address => plan.locomotives.find(l => l.address === address) || wagonOf(address);
-const locoName = address => (vehicle(address) || {name:say(`Locomotive ${address}`, `Lokomotiva ${address}`, `Lok ${address}`)}).name;
+const locoName = address => (vehicle(address) || {name:say(`Locomotive ${shownAddress(address)}`, `Lokomotiva ${shownAddress(address)}`, `Lok ${shownAddress(address)}`)}).name;
 /// The locomotive to which this one is coupled, or null
 const leaderOf = address => (plan.locomotives.find(l => (l.helpers || []).some(h => h.address === address)) || {address:null}).address;
 const helpersOf = address => ((plan.locomotives.find(l => l.address === address) || {}).helpers || []).map(h => h.address);
@@ -73,7 +78,7 @@ function renderTrains() {
     const functions = html("div", {className:"fns"});
     r.f = functionButtons(functions, a, loco ? loco.functions : NO_FUNCTIONS, "ctl");
     r.more = html("tr", {className:"more", hidden:true}, html("td"), html("td", {colSpan:5}, functions));
-    r.tr = html("tr", {ondblclick:e => { if (loco && !e.target.closest("button")) editLoco(a); }}, html("td", {}, r.picture), html("td", {className:"num", textContent:a}),
+    r.tr = html("tr", {ondblclick:e => { if (loco && !e.target.closest("button")) editLoco(a); }}, html("td", {}, r.picture), html("td", {className:"num", textContent:shownAddress(a)}),
       html("td", {className:"name", title:loco ? say("Double click: edit the locomotive", "Dvojklik: upravit lokomotivu", "Doppelklick: Lok bearbeiten") : ""}, html("b", {textContent:[locoName(a), ...coupledNames(a)].join(" + ")}), ...(trainNumber(a) ? [html("span", {className:"quiet number", title:say("Train number", "Číslo vlaku", "Zugnummer"), textContent:trainNumber(a)})] : []), r.due), r.speed,
       html("td", {className:"what", title:t.stops ? route(t) : ""}, r.text, r.tune),
       // these are always there and have their places, so that the same buttons are under each other
@@ -533,7 +538,7 @@ class Timetable {
     f.replaceChildren(
       html("h3", {textContent:this.old === null ? say("New timetable", "Nový jízdní řád", "Neuer Fahrplan") : say(`Timetable: ${loco.name}`, `Jízdní řád: ${loco.name}`, `Fahrplan: ${loco.name}`)}),
       ...(this.old === null ? [html("label", {}, say("Locomotive", "Lokomotiva", "Lok"), html("select", {onchange:e => { t.address = +e.target.value; this.takeDrive(); this.changed(); }},
-        ...choices.map(l => html("option", {value:l.address, textContent:`${l.name} (${l.address})`, selected:l.address === t.address}))))] : []),
+        ...choices.map(l => html("option", {value:l.address, textContent:`${l.name} (${shownAddress(l.address)})`, selected:l.address === t.address}))))] : []),
       ...t.stops.map((s, k) => this.stopView(s, k)),
       html("button", {type:"button", textContent:say("Add a stop", "Přidat zastávku", "Halt hinzufügen"), onclick:() => { this.addStop(); this.changed(); }}),
       html("p", {textContent:say("From the last stop the train returns to its home track and goes again.", "Z poslední zastávky se vlak vrací na výchozí kolej a jede znovu.", "Vom letzten Halt kehrt der Zug auf sein Heimatgleis zurück und fährt erneut los.")}),

@@ -23,6 +23,8 @@ pub enum Line {
     Version(String),
     /// From the drivers of other systems: something for the user to read.
     Notice(String),
+    /// From the drivers as well: the list of locomotives, see `stations::Report::Locomotives`.
+    Locomotives(String),
     /// From the drivers as well: what really goes through the wire.
     Wire(String),
     Other,
@@ -45,6 +47,7 @@ pub fn parse_line(line: &str) -> Line {
         }
         Some("VERSION") => Line::Version(words.collect::<Vec<_>>().join(" ")),
         Some("NOTICE") => Line::Notice(words.collect::<Vec<_>>().join(" ")),
+        Some("LOCOMOTIVES") => Line::Locomotives(words.collect::<Vec<_>>().join(" ")),
         Some("WIRE") => Line::Wire(words.collect::<Vec<_>>().join(" ")),
         _ => Line::Other,
     }

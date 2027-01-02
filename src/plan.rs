@@ -16,6 +16,7 @@ use crate::rules::Rule;
 use crate::signals::{Aspect, Command, Limit, Signalling, Speed};
 use crate::stations::{Settings, System};
 use crate::turntables::Turntable;
+use crate::vehicle_address;
 
 /// Minutes of a day.
 const DAY: u16 = 24 * 60;
@@ -39,6 +40,10 @@ pub struct Plan {
     /// See `stations::Settings::swapped`; LocoNet does not need it.
     #[serde(default)]
     pub swapped_outputs: bool,
+    /// Switches, signals and lights have Motorola decoders, not DCC ones. Only the Central
+    /// Station 2 and 3 of Märklin make a difference between them.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub motorola_accessories: bool,
     /// Trains go from section to section and signals are only an addition. Otherwise a route
     /// leads only from a signal to a signal, and other sections are passed. A plan without
     /// signals always has it, and keeps it when signals are added, until the user turns it off.
@@ -573,6 +578,7 @@ impl Default for Plan {
             command_station_system: loconet(),
             command_station_name: String::new(),
             swapped_outputs: false,
+            motorola_accessories: false,
             by_sections: true,
             signal_system: Signalling::default(),
             scale: None,
@@ -819,6 +825,7 @@ impl Plan {
         Settings {
             sensors: all.into_iter().collect(),
             swapped: self.swapped_outputs,
+            motorola: self.motorola_accessories,
         }
     }
 
@@ -1280,19 +1287,13 @@ impl Plan {
     fn validate_locomotives(&self) -> Result<BTreeSet<u16>, String> {
         let mut addresses = BTreeSet::new();
         for l in &self.locomotives {
-            if !(1..=9983).contains(&l.address) {
-                return Err(tr!(
-                    "the address of a locomotive must be 1 to 9983",
-                    "adresa lokomotivy musí být 1 až 9983",
-                    "die Adresse einer Lok muss 1 bis 9983 sein"
-                ));
-            }
+            vehicle_address::check(l.address)?;
             if !addresses.insert(l.address) {
                 return Err(tr!(
                     "two locomotives have the address {}",
                     "adresu {} mají dvě lokomotivy",
                     "zwei Loks haben die Adresse {}",
-                    l.address
+                    vehicle_address::shown(l.address)
                 ));
             }
             if l.name.trim().is_empty() || !valid_name(&l.name) {
@@ -1300,7 +1301,7 @@ impl Plan {
                     "locomotive {}: fill in the name",
                     "lokomotiva {}: vyplňte jméno",
                     "Lok {}: Geben Sie den Namen ein",
-                    l.address
+                    vehicle_address::shown(l.address)
                 ));
             }
             if l.train_number.chars().count() > MAX_TRAIN_NUMBER {
@@ -1522,9 +1523,10 @@ impl Plan {
         let v = all.iter().find(|v| v.0 == address);
         v.map_or(
             tr!(
-                "locomotive {address}",
-                "lokomotiva {address}",
-                "Lok {address}"
+                "locomotive {}",
+                "lokomotiva {}",
+                "Lok {}",
+                vehicle_address::shown(address)
             ),
             |v| v.1.into(),
         )

@@ -549,7 +549,7 @@ function makeCard(l) {
   named.forEach((b, i) => { b.classList.add("named"); b.classList.toggle("alone", i === named.length - 1 && i % 2 === 0); });
   functions.prepend(...named);
   k.el = html("div", {className:"card"},
-    html("div", {className:"head"}, html("b", {textContent:`${a}  ${[v.name, ...coupledNames(a)].join(" + ")}${v.train_number ? `, ${v.train_number}` : ""}`}),
+    html("div", {className:"head"}, html("b", {textContent:`${shownAddress(a)}  ${[v.name, ...coupledNames(a)].join(" + ")}${v.train_number ? `, ${v.train_number}` : ""}`}),
       html("button", {textContent:say("Edit", "Upravit", "Bearbeiten"), onclick:() => editLoco(a)}),
       html("button", {textContent:say("Release", "Pustit", "Abgeben"), title:say("Stop it and give up control", "Zastavit a přestat řídit", "Anhalten und die Steuerung abgeben"), onclick:() => command(`release ${a}`)})),
     html("div", {className:"body"}, k.picture, html("div", {className:"readout"}, say("Speed", "Rychlost", "Geschwindigkeit"), k.real, k.r), k.s,

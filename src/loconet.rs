@@ -2,6 +2,7 @@
 
 use crate::lang::pick;
 use crate::tr;
+use crate::vehicle_address::shown;
 use std::fmt;
 
 /// Slot of the command station that programs decoders.
@@ -174,7 +175,8 @@ fn higher_functions(b: &[u8]) -> Option<Message> {
     let packet: Vec<u8> = packet.map(|(i, x)| x | (b[4] >> i & 1) << 7).collect();
     let (locomotive, rest) = match *packet.get(..bytes)? {
         [a @ 1..=127, ref rest @ ..] => (a.into(), rest),
-        [high @ 0xC0..=0xE7, low, ref rest @ ..] => (u16::from_be_bytes([high & 0x3F, low]), rest),
+        // real long addresses end at E7, above are those of `vehicle_address`
+        [high @ 0xC0..=0xFE, low, ref rest @ ..] => (u16::from_be_bytes([high & 0x3F, low]), rest),
         _ => return None,
     };
     let (mask, functions) = match *rest {
@@ -391,7 +393,7 @@ impl fmt::Display for Message {
             } => {
                 let (first, count) = (mask.trailing_zeros(), mask.count_ones());
                 let (last, width) = (first + count - 1, count as usize);
-                let bits = functions >> first;
+                let (bits, locomotive) = (functions >> first, shown(*locomotive));
                 f.write_str(&tr!(
                     "locomotive {locomotive}: F{first}–F{last} {bits:0width$b}",
                     "lokomotiva {locomotive}: F{first}–F{last} {bits:0width$b}",
@@ -406,9 +408,10 @@ impl fmt::Display for Message {
                 in_use,
                 ..
             } => f.write_str(&tr!(
-                "slot {slot}: locomotive {locomotive}, speed {speed}, {}{}",
-                "slot {slot}: lokomotiva {locomotive}, rychlost {speed}, {}{}",
-                "Slot {slot}: Lok {locomotive}, Geschwindigkeit {speed}, {}{}",
+                "slot {slot}: locomotive {}, speed {speed}, {}{}",
+                "slot {slot}: lokomotiva {}, rychlost {speed}, {}{}",
+                "Slot {slot}: Lok {}, Geschwindigkeit {speed}, {}{}",
+                shown(*locomotive),
                 direction(forward),
                 if *in_use {
                     ""

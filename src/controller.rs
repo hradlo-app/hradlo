@@ -18,6 +18,7 @@ use crate::routes::Tracks;
 use crate::signals::{self, Aspect};
 use crate::state::State;
 use crate::stations::System;
+use crate::vehicle_address::{shown, split};
 
 mod aspects;
 mod automation;
@@ -30,6 +31,7 @@ mod drivers;
 mod feedback;
 mod interlocking;
 mod journeys;
+mod listing;
 pub mod marks;
 mod measuring;
 mod peers;
@@ -47,6 +49,8 @@ mod upkeep;
 mod wagons;
 mod waiting;
 mod whereabouts;
+
+use listing::Listing;
 
 /// Without a live page in a browser trains are stopped after this time.
 pub const PANEL_TIMEOUT: Duration = Duration::from_secs(6);
@@ -208,6 +212,7 @@ pub struct Controller {
     ask_bridges: bool,
     /// Locomotives with a picture and a number that changes with it.
     pub pictures: BTreeMap<u16, u64>,
+    listing: Listing,
     /// Grows with every change of the plan; tells the pages when to reload it.
     pub version: u64,
 }
@@ -310,6 +315,7 @@ impl Controller {
             ask_bridges: true,
             told_minute: None,
             pictures: BTreeMap::new(),
+            listing: Listing::default(),
             version: 0,
         }
     }
@@ -576,6 +582,7 @@ impl Controller {
                 self.lit.clear();
                 self.told_minute = None;
                 self.forget_bridges();
+                self.end_listing(None);
                 self.forget_rules();
                 self.empty_queue();
                 self.remember(now, true);
@@ -608,6 +615,7 @@ impl Controller {
                     }
                     Line::Notice(text) => return self.notify(text),
                     Line::Wire(text) => return self.wire(&text),
+                    Line::Locomotives(json) => return self.locomotives_listed(&json),
                     _ => return,
                 };
                 self.echo_heard(&b);
@@ -737,6 +745,7 @@ impl Controller {
                     .map(|l| *l.0)
                 {
                     self.throttles.remove(&a);
+                    let a = shown(a);
                     self.notify(tr!(
                         "locomotive {a}: the command station gave the slot to another one",
                         "lokomotiva {a}: centrála slot přidělila jiné",
@@ -750,6 +759,7 @@ impl Controller {
                     if in_use && !l.force {
                         self.throttles.remove(&locomotive);
                         self.foreign.insert(locomotive);
+                        let locomotive = shown(locomotive);
                         self.notify(tr!(
                             "locomotive {locomotive} is already controlled by another throttle",
                             "lokomotivu {locomotive} už řídí jiný ovladač",
@@ -920,12 +930,14 @@ impl Controller {
         self.update_distant_signals(now);
         for a in give_up {
             self.throttles.remove(&a);
+            let a = shown(a);
             self.notify(tr!(
                 "locomotive {a}: the command station did not provide it",
                 "lokomotiva {a}: centrála ji nepřidělila",
                 "Lok {a}: Die Zentrale hat sie nicht bereitgestellt"
             ));
         }
+        self.watch_listing(now);
         self.remember(now, false);
     }
 
@@ -1165,7 +1177,7 @@ impl Controller {
             ("dispatch", [a, force @ ..]) if force.len() < 2 => {
                 self.dispatch(now, *a, !force.is_empty())?;
             }
-            ("acquire", [a @ 1..=9983, force @ ..]) if force.len() < 2 => {
+            ("acquire", [a, force @ ..]) if split(*a).is_some() && force.len() < 2 => {
                 for a in self.members(*a) {
                     self.foreign.remove(&a);
                 }
@@ -1186,6 +1198,7 @@ impl Controller {
                 self.switch_train(now, *a, *on == 1, !force.is_empty())?;
             }
             ("restore", trains @ [_, ..]) => self.restore_trains(now, trains)?,
+            ("ask-locomotives", []) => self.ask_locomotives(now)?,
             ("stands", [a, sensor]) => self.put_at(now, *a, *sensor)?,
             ("forget-positions", []) => self.forget_positions(None),
             ("trains-off", []) => self.switch_trains_off(),
@@ -1412,7 +1425,9 @@ impl Controller {
     }
 
     fn own(&mut self, a: u16) -> Result<(u8, &mut Throttle), String> {
-        match self.throttles.get_mut(&a) {
+        let throttle = self.throttles.get_mut(&a);
+        let a = shown(a);
+        match throttle {
             Some(l) if l.owned => match l.slot {
                 Some(s) => Ok((s, l)),
                 None => Err(tr!(
@@ -1520,7 +1535,7 @@ impl Controller {
                 .map(|(n, t, h)| format!("[{n},{t},{}]", text_json(h))),
         );
         format!(
-            "{{\"language\":\"{}\",\"control\":\"{}\",\"version\":{},\"connected\":{},\"error\":{},\"address\":{},\"station\":{},\"system\":{},\"sensorNumbers\":{},\"bridged\":{},\"simulator\":{},\
+            "{{\"language\":\"{}\",\"control\":\"{}\",\"version\":{},\"connected\":{},\"error\":{},\"address\":{},\"station\":{},\"system\":{},\"sensorNumbers\":{},\"bridged\":{},\"protocols\":{},\"listed\":{},\"simulator\":{},\
              \"power\":{},\"unresponsive\":{},\"received\":{},\"invalid\":{},\"disconnects\":{},\"stops\":{},\
              \"sensors\":{{{blocks}}},\"switches\":{{{switches}}},\"lastSwitches\":{{{last_switches}}},\"contacts\":{{{contacts}}},\"aspects\":{{{aspects}}},\"distant\":{{{distant}}},\"blocks\":{{{blocks_shown}}},\"lines\":[{lines_shown}],\"arrows\":{{{}}},\"stations\":[{}],\"routes\":[{}],\"throttles\":[{throttles}],\"foreign\":[{}],\
              \"automation\":{},\"upkeep\":{},\"positions\":{},\"detectors\":{},\"clock\":{},\"programming\":{},\"rules\":[{}],\"turntables\":[{}],\"whereabouts\":[{}],\"wagons\":{{{}}},\"marks\":[{}],\"queue\":[{}],\"notices\":[{notices}]}}",
@@ -1534,6 +1549,8 @@ impl Controller {
             text_json(self.system.info().name.get()),
             text_json(self.system.info().sensors.get()),
             s.bridged,
+            self.has_protocols(),
+            self.listing_json(),
             self.simulator,
             or_null(s.power),
             self.unanswered >= 3,
@@ -1665,6 +1682,7 @@ mod tests {
             let settings = Settings {
                 sensors: (1..=40).map(used).collect(),
                 swapped: false,
+                motorola: false,
             };
             z.through(|p, t, o| {
                 p.follow(&settings);

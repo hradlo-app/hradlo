@@ -57,7 +57,7 @@ function editWagon(address, draft = {}) {
   const [nameLabel, name] = field(say("Name", "Jméno", "Name"), w ? w.name : draft.name, null, {maxLength:60, required:true});
   const [addressLabel, addr] = field(say("DCC address", "DCC adresa", "DCC-Adresse"), address ?? draft.address, null, {type:"number", min:1, max:9983, required:true});
   const locos = plan.locomotives.slice().sort((a, b) => a.name.localeCompare(b.name, LOCALE));
-  const pulls = html("select", {onchange:() => follow.hidden = !pulls.selectedIndex}, html("option", {textContent:say("none", "žádnou", "keiner")}), ...locos.map(l => html("option", {textContent:`${l.name} (${l.address})`, selected:!!w && w.locomotive === l.address})));
+  const pulls = html("select", {onchange:() => follow.hidden = !pulls.selectedIndex}, html("option", {textContent:say("none", "žádnou", "keiner")}), ...locos.map(l => html("option", {textContent:`${l.name} (${shownAddress(l.address)})`, selected:!!w && w.locomotive === l.address})));
   const names = html("div", {className:"fields"}), inputs = [];
   fillFunctions(names, w ? w.functions : NO_FUNCTIONS, i => {
     const [label, input] = field(`F${i}`, w ? w.functions[i] : i ? "" : say("Lights", "Osvětlení", "Licht"), null, {maxLength:60});

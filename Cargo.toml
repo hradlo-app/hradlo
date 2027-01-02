@@ -15,6 +15,7 @@ serde_json = "1.0.157"
 sha2 = "0.11.3"
 getrandom = "0.4"
 qrcodegen = "1.8"
+miniz_oxide = "0.9.1"
 
 # the demo on the website has only the simulator, see demo/
 [target.'cfg(not(target_family = "wasm"))'.dependencies]

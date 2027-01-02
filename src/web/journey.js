@@ -180,7 +180,7 @@ class JourneyForm {
     f.replaceChildren(html("h3", {textContent:say("Send a train", "Poslat vlak", "Zug senden")}),
       html("p", {textContent:say("Click the destination on the plan. With more tracks, the last one is the destination, the train goes through the others and can stop on them.", "Klikněte v plánku na cíl. Při více kolejích je cíl ta poslední, přes ostatní vlak projede a může na nich zastavit.", "Klicken Sie im Gleisplan auf das Ziel. Bei mehreren Gleisen ist das letzte das Ziel, durch die anderen fährt der Zug hindurch und kann dort anhalten.")}),
       html("label", {}, say("Locomotive", "Lokomotiva", "Lok"), html("select", {onchange:e => { this.points = []; this.choosing = false; this.choose(+e.target.value); }},
-        ...this.choices().map(l => html("option", {value:l.address, textContent:`${l.name} (${l.address})`, selected:l.address === this.address})))),
+        ...this.choices().map(l => html("option", {value:l.address, textContent:`${l.name} (${shownAddress(l.address)})`, selected:l.address === this.address})))),
       this.list, this.shuntBox, speedNote(this.speeds),
       functionChoice(loco.functions, this.functions, on => { this.functions = on; this.check(); }),
       html("div", {className:"result"}, this.result, html("div", {className:"actions"},

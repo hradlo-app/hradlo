@@ -271,7 +271,7 @@ impl Journey {
                 "locomotive {} is not in the list of locomotives",
                 "lokomotiva {} není v seznamu lokomotiv",
                 "Lok {} ist nicht in der Liste der Loks",
-                self.address
+                crate::vehicle_address::shown(self.address)
             ));
         }
         if self.points.is_empty() {

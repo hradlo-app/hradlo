@@ -33,4 +33,5 @@ pub mod transfer;
 pub mod trips;
 pub mod turntables;
 pub mod updates;
+pub mod vehicle_address;
 pub mod web;

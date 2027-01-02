@@ -151,7 +151,7 @@ class DecoderDialog {
       const {value} = e.target, {main} = this;
       this.close(); openDecoder(value === "" ? null : value[0] === "m" ? value : +value);
       if (main && typeof decoderDialog.owner === "number") { decoderDialog.main = true; decoderDialog.render(); }
-    }}, ...(plan.locomotives.length ? [html("optgroup", {label:say("Locomotives", "Lokomotivy", "Loks")}, ...byName().map(l => option(l.address)))] : []),
+    }}, ...(plan.locomotives.length ? [html("optgroup", {label:say("Locomotives", "Lokomotivy", "Loks")}, ...byName().filter(l => isDcc(l.address)).map(l => option(l.address)))] : []),
       ...((plan.wagons || []).length ? [html("optgroup", {label:say("Wagons", "Vagony", "Wagen")}, ...byName(plan.wagons).map(w => option(w.address)))] : []),
       html("optgroup", {label:say("Modules for switches and signals", "Moduly výhybek a návěstidel", "Module für Weichen und Signale")}, ...modules().map(option), html("option", {value:"", textContent:say("Add a module…", "Přidat modul…", "Modul hinzufügen…"), selected:this.owner === null})));
   }
@@ -456,6 +456,30 @@ function decoderReader(address) {
   }});
   return html("div", {className:"reader"}, button, html("span", {className:"quiet", textContent:say("Only this vehicle may be on the programming track.", "Na programovací koleji smí být jen toto vozidlo.", "Auf dem Programmiergleis darf nur dieses Fahrzeug stehen.")}), out);
 }
+/// In the form of a new locomotive: the list of the Central Station fills in the name and the address
+let listing = null;                                  // waits for the list
+function stationReader(fill) {
+  const out = html("div", {role:"status"});
+  const show = () => {
+    const all = state.listed.all || [], free = all.filter(([a]) => !vehicle(a));
+    if (!state.listed.all) return out.replaceChildren(html("p", {className:"error", textContent:say("The command station has not sent its list.", "Centrála svůj seznam neposlala.", "Die Zentrale hat ihre Liste nicht gesendet.")}));
+    if (!free.length) return out.replaceChildren(html("p", {textContent:all.length ? say("All its locomotives are in the list already.", "Všechny její lokomotivy už v seznamu jsou.", "Alle ihre Loks sind bereits in der Liste.") : say("The command station has no locomotives.", "Centrála nemá žádné lokomotivy.", "Die Zentrale hat keine Loks.")}));
+    const choice = html("select", {ariaLabel:say("Locomotive of the command station", "Lokomotiva z centrály", "Lok aus der Zentrale"), onchange:() => choice.selectedIndex && fill(...free[choice.selectedIndex - 1])},
+      html("option", {textContent:say("Choose a locomotive…", "Vyberte lokomotivu…", "Lok wählen…")}), ...free.map(([a, name]) => html("option", {textContent:`${name} (${shownAddress(a)})`})));
+    out.replaceChildren(choice);
+  };
+  const button = html("button", {type:"button", className:"ctl", textContent:say("Read from the command station", "Načíst z centrály", "Aus der Zentrale lesen"), onclick:async () => {
+    if (listing) return;
+    const last = state.listed.ends;
+    out.replaceChildren(html("p", {textContent:say("Reading…", "Čtu…", "Wird gelesen…")}));
+    if (!await command("ask-locomotives")) return out.replaceChildren();
+    listing = () => {
+      if (!out.isConnected) listing = null;
+      else if (state.listed.ends !== last) { listing = null; show(); }
+    };
+  }});
+  return html("div", {className:"reader"}, button, out);
+}
 /// The tab with modules; their settings are changed only in the window for programming
 LISTS.modules = {
   empty:say("There are no modules. \"Add\" makes one, such as a module that controls switches or signals.", "Žádné moduly tu nejsou. „Přidat“ založí třeba modul, který ovládá výhybky nebo návěstidla.", "Es gibt keine Module. „Hinzufügen“ legt eines an, etwa für Weichen oder Signale."),
@@ -472,6 +496,7 @@ let loadingDecoders = false;
 function refreshDecoders() {
   if (decoderDialog && (editor || timetable)) decoderDialog.close();
   if (reading) reading();
+  if (listing) listing();
   if (typeof decoderDialog?.owner === "number") followDecoder();
   if (decodersVersion !== state.programming.stored && !loadingDecoders) {
     loadingDecoders = true;

@@ -866,9 +866,34 @@ impl Emulator for Marklin {
         let (command, length) = (b[1] >> 1, usize::from(b[4]));
         let d = &b[5..5 + length];
         assert!(b[5 + length..].iter().all(|x| *x == 0));
-        let a = d.get(..4).map_or(0, |d| be(d[2] & 0x3F, d[3]));
+        // a locomotive of the plan: DCC from C000, mfx from 4000, Motorola from 0
+        let a = d.get(..4).map_or(0, |d| match be(d[2], d[3]) {
+            n @ 0xC000.. => n - 0xC000,
+            n @ 0x4000..=0x7FFF => n - 0x4000 + 11_000,
+            n => n + 10_000,
+        });
         let same = || vec![can(command, d)];
         match (command, length) {
+            (0x20, 8) => {
+                assert_eq!(d, b"loks\0\0\0\0");
+                let text = "[lokomotive]\nlokomotive\n.uid=0xc003\n.name=V 200\n.typ=dcc\n\
+                     lokomotive\n.uid=0x18\n.name=BR 24 \"alt\"\n.typ=mm2_prg\n\
+                     lokomotive\n.uid=0x4005\n.name=Ae 6/6 Zürich\n.typ=mfx\n";
+                let mut file = (text.len() as u32).to_be_bytes().to_vec();
+                file.extend(miniz_oxide::deflate::compress_to_vec_zlib(
+                    text.as_bytes(),
+                    6,
+                ));
+                let head = [&(file.len() as u32).to_be_bytes()[..], &[0, 0]].concat();
+                let mut all = same();
+                all.push(can(0x21, &head));
+                for part in file.chunks(8) {
+                    let mut part = part.to_vec();
+                    part.resize(8, 0);
+                    all.push(can(0x21, &part));
+                }
+                all
+            }
             (0x18, 0) => vec![can(0x18, &[0x47, 0x43, 1, 2, 4, 3, 0xFF, 0xFF])],
             (0x00, 5) => {
                 match d[4] {
@@ -912,7 +937,7 @@ impl Emulator for Marklin {
                 same()
             }
             (0x0B, 6) => {
-                assert_eq!(d[2] & 0xF8, 0x38);
+                assert!(matches!(d[2] & 0xF8, 0x30 | 0x38));
                 if d[5] != 0 {
                     switch(w, be(d[2] & 7, d[3]) + 1, d[4] == 1);
                 }

@@ -21,6 +21,7 @@ use crate::cv::Cv;
 use crate::decoders::{Backup, Change, Cvs, Decoders, Model, Owner};
 use crate::encode;
 use crate::loconet::UNSUPPORTED;
+use crate::vehicle_address;
 
 /// The command station must accept a task within this time...
 const ACCEPT: Duration = Duration::from_secs(8);
@@ -652,6 +653,13 @@ impl Controller {
 
     /// Locomotives are listed in the plan, modules here.
     fn listed(&self, owner: Owner) -> Result<Owner, String> {
+        if matches!(owner, Owner::Locomotive(a) if !vehicle_address::is_dcc(a)) {
+            return Err(tr!(
+                "only DCC decoders can be programmed, set this one in the command station",
+                "programovat jde jen dekodéry DCC, tenhle nastavte v centrále",
+                "nur DCC-Decoder lassen sich programmieren, stellen Sie diesen in der Zentrale ein"
+            ));
+        }
         let (known, what) = match owner {
             Owner::Locomotive(a) => {
                 let mut all = self.plan.locomotives.iter();

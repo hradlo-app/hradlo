@@ -288,7 +288,7 @@ impl State {
                 })
             }
             Event::Line(r) => match parse_line(r) {
-                Line::Other | Line::Wire(_) => None,
+                Line::Other | Line::Wire(_) | Line::Locomotives(_) => None,
                 Line::Notice(text) => Some(text),
                 Line::Version(v) => {
                     self.version = Some(v.clone());

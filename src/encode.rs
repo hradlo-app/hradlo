@@ -173,6 +173,8 @@ pub enum Inner {
     },
     /// Model time: the minute of the day and how many times it is faster than the real one.
     Time { minute: u16, rate: u8 },
+    /// Which locomotives does the command station have in its list?
+    AskLocomotives,
 }
 
 /// What the bridge of a turntable does.
@@ -197,6 +199,7 @@ pub fn inner(what: Inner) -> Vec<u8> {
             moves,
         } => (3, table, position, moves as u8),
         Inner::Time { minute, rate } => (4, minute, rate, 0),
+        Inner::AskLocomotives => (5, 0, 0, 0),
     };
     let mut b = INNER.to_vec();
     b.extend([kind, (number >> 7) as u8 & 0x7F, number as u8 & 0x7F]);
@@ -228,6 +231,7 @@ pub fn read_inner(b: &[u8]) -> Option<Inner> {
             minute: number,
             rate: x,
         },
+        5 => Inner::AskLocomotives,
         _ => return None,
     })
 }
@@ -254,6 +258,7 @@ mod tests {
                 minute: 1439,
                 rate: 10,
             },
+            Inner::AskLocomotives,
         ] {
             let b = inner(i);
             assert!(matches!(decode(&b), Ok(Message::Other { .. })), "{b:02X?}");
@@ -293,7 +298,7 @@ mod tests {
             })
         );
         let on = 1 << 9 | 1 << 12 | 1 << 13 | 1 << 20 | 1 << 21 | 1 << 28;
-        for locomotive in [1, 11, 127, 128, 3632, 9983] {
+        for locomotive in [1, 11, 127, 128, 3632, 9983, 10_024, 16_000] {
             for mask in GROUPS {
                 assert_eq!(
                     decode(&function_packet(locomotive, mask, on)),

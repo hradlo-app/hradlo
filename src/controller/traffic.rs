@@ -338,6 +338,9 @@ impl Controller {
                 table(n)
             ),
             Inner::Time { .. } => pick("model time", "modelový čas", "Modellzeit").into(),
+            Inner::AskLocomotives => {
+                pick("list of locomotives", "seznam lokomotiv", "Lokliste").into()
+            }
         }
     }
 

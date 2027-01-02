@@ -415,7 +415,7 @@ impl Station for DccEx {
                 }
                 Inner::AskTable(table) => self.send(&format!("JO {table}")),
                 Inner::Time { minute, rate } => self.send(&format!("JC {minute} {rate}")),
-                Inner::Table { .. } => {}
+                Inner::Table { .. } | Inner::AskLocomotives => {}
             },
             Request::Inner(_) => {}
         }
