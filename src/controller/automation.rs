@@ -69,6 +69,9 @@ const TAKEN: &str = "taken";
 /// A section beyond the end of a route must be occupied for so long, so that a flicker does
 /// not stop a train that is still in front of it.
 const OVERRUN: f64 = 1.0;
+/// The section from which the train has come may flicker under its end while it leaves. Only when
+/// it stays occupied for so long, the train goes back into it.
+const GOES_BACK: f64 = 4.0;
 /// A train that turns above a switch stops at the latest when it has passed this part of the
 /// section, unless the switch is still not clear. Estimated from its speed before.
 const FARTHEST: f64 = 0.6;
@@ -171,6 +174,8 @@ pub(super) struct Run {
     /// Sections on the other side of the track where it starts that were free then. It gets
     /// there only when it stands the other way round.
     opposite: Vec<usize>,
+    /// The one of them from which Hradlo has brought it, see `Brought`.
+    came_from: Option<usize>,
     /// Since when one of them has been occupied.
     backwards: Option<(usize, f64)>,
     /// While stopping it has rolled into the route that the user had set for it in advance.
@@ -226,8 +231,20 @@ pub(super) struct Run {
     pub(super) extra: Vec<(usize, StopTrack)>,
 }
 
+/// How Hradlo has brought a train to the track where it stands, so its direction is sure until
+/// somebody drives it by hand. Not stored.
+struct Brought {
+    track: usize,
+    from: usize,
+    /// Direction of the locomotive during the ride.
+    forward: bool,
+    /// The command station has already said that it stands.
+    stood: bool,
+}
+
 #[derive(Default)]
 pub(super) struct Automation {
+    brought: BTreeMap<u16, Brought>,
     pub(super) runs: BTreeMap<u16, Run>,
     /// Section -> train that stands there, is going there or has not left it yet.
     pub(super) owners: BTreeMap<usize, u16>,
@@ -292,6 +309,7 @@ impl Run {
             leaving: vec![],
             beyond: vec![],
             opposite: vec![],
+            came_from: None,
             backwards: None,
             entered: false,
             trail: vec![],
@@ -881,6 +899,7 @@ impl Controller {
     /// The user takes a parked locomotive elsewhere, so it does not keep its track.
     pub(super) fn driven_by_hand(&mut self, now: Instant, address: u16) {
         self.forget_positions(Some(address));
+        self.auto.brought.remove(&address);
         if self
             .auto
             .runs
@@ -889,6 +908,11 @@ impl Controller {
         {
             self.forget_train(now, address);
         }
+    }
+
+    /// Somebody has moved the trains, so they may be turned round.
+    pub(super) fn forget_arrivals(&mut self) {
+        self.auto.brought.clear();
     }
 
     /// Ends the automatic operation without waiting for anything.
@@ -961,6 +985,9 @@ impl Controller {
                 _ => gone.push(run.address),
             }
         }
+        if redrawn {
+            self.auto.brought.clear();
+        }
         for a in gone {
             self.auto.runs.remove(&a);
             self.auto.owners.retain(|_, o| *o != a);
@@ -978,6 +1005,7 @@ impl Controller {
 
     /// Nobody watched the trains, so those on the way need a check by the user.
     pub(super) fn trains_lost(&mut self, now: Instant) {
+        self.auto.brought.clear();
         for a in self.auto.runs.keys().copied().collect::<Vec<_>>() {
             let run = &self.auto.runs[&a];
             let on_way =
@@ -1010,6 +1038,7 @@ impl Controller {
             self.clock.advance(passed);
             self.release_owned(now);
         }
+        self.watch_brought();
         for a in self.auto.runs.keys().copied().collect::<Vec<_>>() {
             let mut run = self.auto.runs[&a].clone();
             if !held && !matches!(run.stage, Stage::Faulty(_)) {
@@ -1043,6 +1072,18 @@ impl Controller {
                 self.auto.runs.insert(a, run);
             }
         }
+    }
+
+    /// A standing train that somebody moves, also by another throttle, may be turned round.
+    fn watch_brought(&mut self) {
+        let slots = &self.state.slots;
+        self.auto.brought.retain(|a, b| {
+            let mut own = slots.values().filter(|l| l.address == Some(*a));
+            let moves = own.any(|l| l.speed > 1);
+            let keep = !(moves && b.stood);
+            b.stood |= !moves;
+            keep
+        });
     }
 
     /// Sections behind the trains are free for others once they are really empty.
@@ -1411,9 +1452,28 @@ impl Controller {
         self.watch_behind(run);
         self.stops_rolling(run.address);
         self.note_ride(run);
+        self.note_arrival(run);
         self.set_due(run);
         run.stage = Stage::Standing {
             until: clock + run.train.stops[run.place().stop].wait,
+        };
+    }
+
+    fn note_arrival(&mut self, run: &Run) {
+        // after a restart on the way its route is not known
+        let ridden = run.origin().moves.get(run.last_move.1);
+        let ridden = ridden.filter(|m| m.to == run.node);
+        let brought = ridden.and_then(|m| {
+            Some(Brought {
+                track: run.place().section,
+                from: self.before_last(run)?,
+                forward: m.forward,
+                stood: false,
+            })
+        });
+        match brought {
+            Some(b) => self.auto.brought.insert(run.address, b),
+            None => self.auto.brought.remove(&run.address),
         };
     }
 
@@ -1957,9 +2017,14 @@ impl Controller {
             true => self.opposite_to(run),
             false => vec![],
         };
+        let start = run.origin().section;
+        let brought = self.auto.brought.remove(&run.address);
+        let brought = brought.filter(|b| b.track == start && b.forward == forward);
+        run.came_from = brought.map(|b| b.from);
+        // the others have to be seen first
+        run.opposite.sort_by_key(|s| run.came_from == Some(*s));
         (run.backwards, run.asked, run.late) = (None, None, false);
         run.entered = false;
-        let start = run.origin().section;
         if run.trail.last().is_none_or(|t| t.0 != start) {
             run.trail.push((start, now));
         }
@@ -1993,7 +2058,7 @@ impl Controller {
     }
 
     /// The section into which the train has gone instead of its route.
-    fn left_backwards(&self, run: &mut Run) -> Option<usize> {
+    fn left_backwards(&self, now: Instant, run: &mut Run) -> Option<usize> {
         let clock = self.auto.clock;
         let entered = |s: &usize| self.occupied(*s) && self.belongs_to_nobody(*s);
         let entered = run.opposite.iter().copied().find(entered);
@@ -2001,9 +2066,17 @@ impl Controller {
             Some((before, since)) if before == s => (s, since),
             _ => (s, clock),
         });
-        let (s, _) = run.backwards.filter(|b| clock - b.1 >= OVERRUN)?;
+        let (s, since) = run.backwards.filter(|b| clock - b.1 >= OVERRUN)?;
+        let start = run.origin().section;
+        if run.came_from == Some(s) && clock - since < GOES_BACK {
+            let freed = self.sensor(start).and_then(|x| self.cleared.get(&x));
+            let long = |t: &Instant| now.saturating_duration_since(*t).as_secs_f64() >= OVERRUN;
+            if self.occupied(start) || !freed.is_none_or(long) {
+                return None; // its end has a contact there again
+            }
+        }
         // somebody else may drive there by hand
-        let left = !self.occupied(run.origin().section);
+        let left = !self.occupied(start);
         (left || !self.others_move()).then_some(s)
     }
 
@@ -2092,7 +2165,7 @@ impl Controller {
                 run.trail.push((s, now));
             }
         } else if visited == 0 {
-            if let Some(s) = self.left_backwards(run) {
+            if let Some(s) = self.left_backwards(now, run) {
                 self.auto.owners.insert(s, run.address);
                 run.unseen.push(s);
                 self.memory.facing.remove(&run.address);
@@ -3762,6 +3835,77 @@ mod tests {
         assert!(z.r.faces_left(11, section).is_none());
         z.command("train-clear 11 1").unwrap();
         assert!(z.r.locks.is_empty() && z.r.auto.owners.is_empty());
+    }
+
+    /// Brings a train by a journey and sends it on in the same direction. Returns the section
+    /// from which it came.
+    fn sent_on(z: &mut Bench, between: impl Fn(&mut Bench)) -> u16 {
+        z.send(17, 6, &[7]);
+        z.arrives(17, 7);
+        let from = z.r.sensor(z.r.auto.brought[&17].from).unwrap();
+        between(z);
+        z.send(17, 7, &[11, 6]);
+        for _ in 0..600 {
+            if matches!(z.stage(17), Stage::Riding { .. }) {
+                assert!(!z.at(17).contains(&from));
+                return from;
+            }
+            z.run(0.1);
+        }
+        panic!("{}", z.r.automation_json());
+    }
+
+    /// The last wagon gets a contact again in the section from which the train has come.
+    #[test]
+    fn end_of_a_leaving_train_flickers() {
+        let mut z = Bench::with(&[17]);
+        let from = sent_on(&mut z, |_| {});
+        for _ in 0..3 {
+            z.report(from, true);
+            z.run(0.2);
+            z.report(from, false);
+            z.run(0.1);
+        }
+        z.report(from, true);
+        z.run(2.0);
+        z.report(from, false);
+        z.arrives(17, 6);
+        assert!(!z.said("other side"), "{:?}", z.r.notices);
+    }
+
+    /// Somebody has turned it round on the track to which Hradlo has brought it.
+    #[test]
+    fn brought_train_leaves_to_the_other_side() {
+        let mut z = Bench::with(&[17]);
+        let from = sent_on(&mut z, |z| z.s.turn_round(17));
+        let mut wrong = 0.0;
+        while z.r.auto.runs[&17].active() {
+            z.run(0.1);
+            wrong += if z.at(17).contains(&from) { 0.1 } else { 0.0 };
+            assert!(wrong < GOES_BACK + 1.0, "{:?}", z.at(17));
+        }
+        faulty(&z, 17, "it left to the other side");
+        assert!(wrong > 0.0);
+    }
+
+    /// After driving by hand nothing is known about its direction.
+    #[test]
+    fn brought_train_driven_by_hand() {
+        let mut z = Bench::with(&[17]);
+        let from = sent_on(&mut z, |z| {
+            z.command("acquire 17").unwrap();
+            z.run(2.0);
+            z.command("speed 17 10").unwrap();
+            z.run(0.3);
+            z.command("speed 17 0").unwrap();
+            z.run(2.0);
+            assert!(!z.r.auto.brought.contains_key(&17));
+            z.command("release 17").unwrap();
+            z.run(1.0);
+        });
+        z.report(from, true);
+        z.run(OVERRUN + 0.5);
+        faulty(&z, 17, "it left to the other side");
     }
 
     #[test]

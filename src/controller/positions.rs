@@ -667,6 +667,7 @@ impl Controller {
         let other = |a: u16| only.is_some_and(|x| x != a);
         if only.is_none() {
             // somebody has moved them, so they may be turned round as well
+            self.forget_arrivals();
             let offered: Vec<u16> = self.offered().collect();
             for a in offered {
                 self.memory.facing.remove(&a);

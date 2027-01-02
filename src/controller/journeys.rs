@@ -621,7 +621,7 @@ mod tests {
             self.r.send_journey(self.t, &json(j))
         }
 
-        fn send(&mut self, address: u16, from: u16, points: &[u16]) {
+        pub fn send(&mut self, address: u16, from: u16, points: &[u16]) {
             self.send_journey(&journey(address, from, points)).unwrap();
         }
 
@@ -637,7 +637,7 @@ mod tests {
         }
 
         /// Lets the trains go until this one stands at its destination.
-        fn arrives(&mut self, address: u16, at: u16) {
+        pub fn arrives(&mut self, address: u16, at: u16) {
             for _ in 0..600 {
                 if !self.r.auto.runs.contains_key(&address) {
                     panic!("{:#?}", self.r.notices);
